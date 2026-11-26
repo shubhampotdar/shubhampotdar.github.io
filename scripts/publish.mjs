@@ -27,8 +27,9 @@ for (const f of walk(dir)) {
   if (/\.(html|js|css|txt|svg)$/.test(f) && /(\+91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/.test(readFileSync(f, "utf8"))) throw new Error("phone number in " + f);
 }
 
+const files = walk(dir);
 await git.init({ fs, dir, defaultBranch: "gh-pages" });
-for (const f of walk(dir)) await git.add({ fs, dir, filepath: f.slice(dir.length + 1) });
+for (const f of files) await git.add({ fs, dir, filepath: f.slice(dir.length + 1) });
 await git.commit({ fs, dir, message: "Publish " + new Date().toISOString(), author: { name: "Shubham Potdar", email: "22751544+shubhampotdar@users.noreply.github.com" } });
 await git.addRemote({ fs, dir, remote: "origin", url: REMOTE });
 const token = execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim();
