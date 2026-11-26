@@ -21,9 +21,16 @@ npm run preview    # serves dist/ at http://localhost:4330
 
 ## Publishing
 
-Live at **https://shubhampotdar.github.io**. Every push to `main` runs `.github/workflows/deploy.yml`, which builds the
-site on GitHub and publishes it to GitHub Pages (repository settings: Pages source "GitHub Actions"). A run takes about
-a minute; watch it in the repository's Actions tab.
+Live at **https://shubhampotdar.github.io**, served by GitHub Pages from the `gh-pages` branch. `main` holds the
+source; `gh-pages` holds only the built site.
+
+```bash
+node scripts/publish.mjs   # builds, checks for a phone number, pushes dist/ to gh-pages; live in about a minute
+```
+
+The site is built here rather than on GitHub because GitHub Actions jobs do not start on this account while it has a
+billing lock. `.github/workflows/deploy.yml` (build on GitHub on every push to `main`) is kept but switched off; once
+the lock is cleared, turn it on in the Actions tab and set Pages' source to "GitHub Actions" to publish on every push.
 
 ## Edit the copy
 

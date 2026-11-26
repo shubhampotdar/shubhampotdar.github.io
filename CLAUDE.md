@@ -6,7 +6,7 @@ Shubham Potdar's one-page portfolio. Notion's look, and one thread that starts a
 
 - **Decide, don't ask.** Shubham has said plainly that he does not want to be asked about folders, names, tooling, defaults or similar choices, and does not want to approve steps along the way. Pick the option that makes the site better, carry on, and mention the choice in your report. Stop for him only before something that cannot be undone or that publishes or sends anything outside this machine.
 - **The bar is how it feels.** Smooth, seamless, crisp, minimal. Judge it in a real browser by scrolling it at desktop and phone widths, not from the code.
-- The site is public at https://shubhampotdar.github.io, from the public repository `shubhampotdar/shubhampotdar.github.io`. Every push to `main` publishes it (GitHub Actions), so a push is a publish: push only finished, checked work.
+- The site is public at https://shubhampotdar.github.io, from the public repository `shubhampotdar/shubhampotdar.github.io`. `main` is the source; the live site is the `gh-pages` branch, written by `node scripts/publish.mjs` (builds here: GitHub Actions jobs are blocked on his account by a billing lock). Publishing is outward-facing: run it only for finished, checked work.
 
 ## Privacy
 
