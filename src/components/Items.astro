@@ -1,0 +1,21 @@
+---
+import type { Item } from '../data/site';
+
+interface Props {
+  items: readonly Item[];
+}
+
+const { items } = Astro.props;
+// Two columns on wide screens once a role has four or more items.
+---
+
+<dl class:list={['items', { 'items--two': items.length >= 4 }]}>
+  {
+    items.map((it) => (
+      <div class="item">
+        <dt>{it.heading}</dt>
+        <dd>{it.body}</dd>
+      </div>
+    ))
+  }
+</dl>

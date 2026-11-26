@@ -1,0 +1,13 @@
+---
+// An empty, correctly sized slot. The thread engine finds every [data-draw] in document order and knits a drawing into it.
+import type { DrawingName } from '../data/site';
+
+interface Props {
+  draw: DrawingName;
+  size: 'company' | 'phase' | 'early' | 'plane';
+}
+
+const { draw, size } = Astro.props;
+---
+
+<div class={`station station--${size}`} data-draw={draw} aria-hidden="true"></div>

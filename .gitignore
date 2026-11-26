@@ -1,0 +1,22 @@
+# dependencies and build output
+node_modules/
+dist/
+.astro/
+
+# local environment and OS files
+.env
+.env.*
+.DS_Store
+.claude/settings.local.json
+
+# private, never in the (public) repository: the résumé PDF carries a phone number, and the portrait's source
+# drawing is not shipped (PLAN.md). The two preview renders of that drawing in spike/ stay out with it.
+reference/
+spike/portrait-trace/preview-original.png
+spike/portrait-trace/preview-face-original.png
+
+# local check output (screenshots, reports)
+checks/
+
+# generated single-file copy for the Claude artifact (node scripts/artifact.mjs)
+artifact/

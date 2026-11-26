@@ -1,0 +1,56 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import interLatin from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
+import { site } from '../data/site';
+import Nav from '../components/Nav.astro';
+import Hero from '../components/Hero.astro';
+import About from '../components/About.astro';
+import Experience from '../components/Experience.astro';
+import Early from '../components/Early.astro';
+import Closer from '../components/Closer.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.meta.title}</title>
+    <meta name="description" content={site.meta.description} />
+    <meta name="author" content={site.name} />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={site.meta.title} />
+    <meta property="og:description" content={site.meta.description} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Progressive enhancement: the thread engine takes over only if it actually starts.
+      document.documentElement.classList.add('js');
+      setTimeout(function () {
+        if (!window.__thread) document.documentElement.classList.remove('js');
+      }, 2000);
+    </script>
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">Skip to content</a>
+    <Nav />
+    <main id="main" class="wrap" tabindex="-1">
+      <Hero />
+      <About />
+      <Experience />
+      <Early />
+      <Closer />
+    </main>
+    <Footer />
+    <svg id="thread" aria-hidden="true" focusable="false"></svg>
+    <script>
+      import '../thread/engine';
+    </script>
+  </body>
+</html>

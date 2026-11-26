@@ -1,0 +1,16 @@
+---
+import { site } from '../data/site';
+import Portrait from './Portrait.astro';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <h1 class="display" id="hero-title">{site.hero.title}</h1>
+  <p class="hero__sub">{site.hero.sub}</p>
+  <div class="btns">
+    <a class="btn btn--primary" href={site.mailto}>{site.hero.primary}</a>
+    <a class="btn btn--quiet" href={site.linkedin} rel="me noopener">{site.hero.secondary}</a>
+  </div>
+  <div class="portrait-wrap">
+    <Portrait alt={site.hero.portraitAlt} />
+  </div>
+</section>

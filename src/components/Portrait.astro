@@ -1,0 +1,152 @@
+---
+// The portrait, rendered at build time as an inline SVG so it is there without JavaScript.
+//   shown:        the exact drawing, split into one filled piece of ink per traced stroke (tools/split_portrait.py)
+//   controlling:  one <mask> per stroke holding that stroke's centreline. While a stroke is part-drawn, the engine
+//                 applies its mask to its own piece and animates the dash, so each stroke only ever reveals its own
+//                 ink. A stroke that is fully drawn shows its piece unmasked; one that is not drawn is hidden.
+//   shared:       loose ink that two strokes come near (a little loop, a stub where lines cross) is its own group,
+//                 nested in both strokes' masks, so it shows only while both are there.
+import data from '../thread/portrait.strokes.json';
+
+interface Props {
+  alt: string;
+}
+
+const { alt } = Astro.props;
+
+type Pt = [number, number];
+
+// Compact path writer: absolute moveto, then relative linetos in tenths of a pixel. Deltas are taken between rounded
+// absolute points, so rounding never accumulates along a stroke.
+const num = (v: number) => {
+  const s = (Math.round(v) / 10).toString();
+  return s.replace(/^(-?)0\./, '$1.');
+};
+const join = (vals: number[]) =>
+  vals.reduce((out, v, i) => {
+    const s = num(v);
+    return out + (i === 0 || s.startsWith('-') ? s : ' ' + s);
+  }, '');
+
+function polyline(pts: Pt[]) {
+  const r = pts.map(([x, y]) => [Math.round(x * 10), Math.round(y * 10)] as Pt);
+  let d = 'M' + join(r[0]);
+  let len = 0;
+  for (let i = 1; i < r.length; i++) {
+    const dx = r[i][0] - r[i - 1][0];
+    const dy = r[i][1] - r[i - 1][1];
+    d += (i === 1 ? 'l' : dx < 0 ? '' : ' ') + join([dx, dy]);
+    len += Math.hypot(dx, dy) / 10;
+  }
+  return { d, len };
+}
+
+// Outlines (M ... L ... Z) to the same compact relative form.
+function compactOutline(src: string) {
+  let out = '';
+  let cur: Pt = [0, 0];
+  let start: Pt = [0, 0];
+  let inRun = false;
+  for (const m of src.matchAll(/([MLZ])([^MLZ]*)/g)) {
+    const cmd = m[1];
+    if (cmd === 'Z') {
+      out += 'z';
+      cur = start;
+      inRun = false;
+      continue;
+    }
+    const [x, y] = m[2].trim().split(/[\s,]+/).map((v) => Math.round(Number(v) * 10));
+    if (cmd === 'M') {
+      out += 'M' + join([x, y]);
+      start = [x, y];
+      inRun = false;
+    } else {
+      const dx = x - cur[0];
+      const dy = y - cur[1];
+      const s = join([dx, dy]);
+      out += inRun ? (s.startsWith('-') ? s : ' ' + s) : 'l' + s;
+      inRun = true;
+    }
+    cur = [x, y];
+  }
+  return out;
+}
+
+const [cx0, cy0, cx1, cy1] = data.crop as [number, number, number, number];
+const w = cx1 - cx0;
+const h = cy1 - cy0;
+const fadeLen = 40; // source px: the table line's left end trails off instead of stopping at the crop edge
+
+const pieces = (data.strokes as Pt[][]).map((pts, i) => {
+  const band = (data.pieceWidth as number[])[i];
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const pad = band / 2 + 2;
+  const x = Math.floor(Math.min(...xs) - pad);
+  const y = Math.floor(Math.min(...ys) - pad);
+  return {
+    stroke: polyline(pts),
+    band,
+    box: { x, y, w: Math.ceil(Math.max(...xs) + pad) - x, h: Math.ceil(Math.max(...ys) + pad) - y },
+    ink: compactOutline((data.pieces as string[])[i]),
+    fade: Math.min(...xs) < cx0 + fadeLen,
+  };
+});
+const shared = (data.shared as { a: number; b: number; d: string }[]).map((x) => ({ ...x, ink: compactOutline(x.d) }));
+---
+
+<figure
+  class="portrait"
+  id="portrait"
+  role="img"
+  aria-label={alt}
+  data-crop={[cx0, cy0, cx1, cy1].join(' ')}
+  data-exit={data.exitPoint.join(' ')}
+  data-tangent={data.exitTangent.join(' ')}
+  data-line={data.lineWidth}
+>
+  <svg
+    viewBox={`${cx0} ${cy0} ${w} ${h}`}
+    width={Math.round(w)}
+    height={Math.round(h)}
+    aria-hidden="true"
+    focusable="false"
+  >
+    <defs>
+      <linearGradient id="portrait-fade-g" gradientUnits="userSpaceOnUse" x1={cx0} y1="0" x2={cx0 + fadeLen} y2="0">
+        <stop offset="0" stop-color="#000"></stop>
+        <stop offset="1" stop-color="#fff"></stop>
+      </linearGradient>
+      <mask id="portrait-fade" maskUnits="userSpaceOnUse" x={cx0 - 20} y={cy0 - 20} width={w + 40} height={h + 40}>
+        <rect x={cx0 - 20} y={cy0 - 20} width={w + 40} height={h + 40} fill="url(#portrait-fade-g)"></rect>
+      </mask>
+      {
+        pieces.map((p, i) => (
+          <mask id={`pm${i}`} maskUnits="userSpaceOnUse" x={p.box.x} y={p.box.y} width={p.box.w} height={p.box.h}>
+            <path d={p.stroke.d} data-l={p.stroke.len.toFixed(1)} stroke-width={p.band} />
+          </mask>
+        ))
+      }
+    </defs>
+    <g class="portrait__ink">
+      {
+        pieces.map((p) =>
+          p.fade ? (
+            <g mask="url(#portrait-fade)">
+              <path class="portrait__piece" d={p.ink} />
+            </g>
+          ) : (
+            <path class="portrait__piece" d={p.ink} />
+          ),
+        )
+      }
+      {
+        shared.map((x) => (
+          <g class="portrait__shared" data-a={x.a}>
+            <path class="portrait__piece" data-b={x.b} d={x.ink} />
+          </g>
+        ))
+      }
+    </g>
+  </svg>
+</figure>

@@ -1,0 +1,13 @@
+---
+import { site } from '../data/site';
+---
+
+<header class="nav" id="nav">
+  <div class="wrap nav__in">
+    <a class="nav__name" href="#top">{site.name}</a>
+    <nav class="nav__links" aria-label="Primary">
+      {site.nav.links.map((l) => <a class="nav__link" href={l.href}>{l.label}</a>)}
+      <a class="nav__pill" href={site.mailto}>{site.nav.cta}</a>
+    </nav>
+  </div>
+</header>

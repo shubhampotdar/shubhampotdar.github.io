@@ -1,0 +1,19 @@
+---
+import { site } from '../data/site';
+---
+
+<section class="about row" aria-label="About">
+  <div class="text">
+    <p class="lead">{site.about.lead}</p>
+    <ul class="stats">
+      {
+        site.about.figures.map((f) => (
+          <li class="tile">
+            <span class="tile__fig">{f.figure}</span>
+            <span class="tile__cap">{f.caption}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

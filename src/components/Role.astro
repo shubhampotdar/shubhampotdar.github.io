@@ -1,0 +1,33 @@
+---
+import type { Company } from '../data/site';
+import Items from './Items.astro';
+import Phase from './Phase.astro';
+import Station from './Station.astro';
+import Meta from './Meta.astro';
+
+interface Props {
+  company: Company;
+}
+
+const { company: c } = Astro.props;
+const headId = `${c.id}-title`;
+---
+
+<article class:list={['role', { 'role--parent': !!c.phases }]} aria-labelledby={headId}>
+  <div class="row">
+    <div class="text">
+      <header class="role__head">
+        <h2 class="company" id={headId}>
+          {c.name}{c.tag && <span class="tag">{c.tag}</span>}
+        </h2>
+        {c.role && <p class="role__title">{c.role}</p>}
+        <Meta text={c.meta} />
+      </header>
+      <p class="role__line">{c.line}</p>
+      {c.items && <Items items={c.items} />}
+      {c.footnote && <p class="footnote">{c.footnote}</p>}
+    </div>
+    <Station draw={c.drawing} size="company" />
+  </div>
+  {c.phases && c.phases.map((p) => <Phase phase={p} />)}
+</article>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thread spike</title>
+<!--
+  FEASIBILITY SPIKE, not the site. It proves three things for the build:
+    1. the portrait JPG can be shown as an exact vector and drawn / un-drawn by traced centreline strokes (SVG mask)
+    2. one thread, laid out in document space from live DOM positions, can run down the page and form drawings
+    3. two numbers per frame (head line, tail line) are enough to drive the whole thing from native scroll
+  Serve the spike/ folder over http (the page fetches portrait-trace/portrait.strokes.json).
+-->
+<style>
+  :root { --ink: rgba(0,0,0,.95); --ink-2: rgba(0,0,0,.54); --warm: #f6f5f4; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; position: relative; background: #fff; color: var(--ink);
+         font: 400 16px/24px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         -webkit-font-smoothing: antialiased; }
+  #thread { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  .tag { position: fixed; left: 16px; bottom: 16px; z-index: 2; font-size: 12px; line-height: 16px; color: var(--ink-2);
+         background: var(--warm); border-radius: 999px; padding: 4px 10px; }
+  .hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; text-align: center;
+          padding-top: clamp(72px, 13vh, 140px); }
+  h1 { margin: 0 0 20px; font-weight: 500; font-size: clamp(44px, 6.4vw, 80px); line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+  .sub { margin: 0 0 28px; max-width: 34em; font-size: 18px; line-height: 28px; color: rgba(0,0,0,.9); text-wrap: pretty; }
+  .btns { display: flex; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; height: 44px; padding: 0 24px; border-radius: 999px; background: #000; color: #fff;
+         font-weight: 500; text-decoration: none; }
+  .btn.quiet { background: var(--warm); color: #000; }
+  .portrait { width: min(760px, 100%); aspect-ratio: 1182 / 763; margin-top: auto; }
+  .role { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 96px; padding: 150px 0 70px; }
+  .role h2 { margin: 0 0 8px; font-weight: 500; font-size: 54px; line-height: 56px; letter-spacing: -.03em; }
+  .meta { margin: 0 0 32px; color: var(--ink-2); }
+  .role ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 20px; max-width: 34em; }
+  .role li b { display: block; font-weight: 500; }
+  .role li span { color: var(--ink-2); }
+  .slot { width: min(300px, 100%); aspect-ratio: 1; justify-self: center; }
+  .end { height: 55vh; }
+  @media (max-width: 760px) {
+    .role { grid-template-columns: 1fr; row-gap: 20px; padding-top: 110px; }
+    .slot { width: 170px; justify-self: end; order: -1; }
+    .role h2 { font-size: 40px; line-height: 44px; }
+    .role ul { padding-right: 36px; }
+  }
+</style>
+</head>
+<body>
+<span class="tag">Feasibility spike · scroll slowly · not the final design</span>
+
+<div class="wrap">
+  <header class="hero">
+    <h1>Hi, I’m Shubham.</h1>
+    <p class="sub">Senior full-stack engineer. Six years of product and platform work, from device management at Rippling to payroll and stablecoin infrastructure at Toku.</p>
+    <div class="btns"><a class="btn" href="#">Get in touch</a><a class="btn quiet" href="#">LinkedIn</a></div>
+    <div class="portrait" id="portrait"></div>
+  </header>
+
+  <section class="role">
+    <div>
+      <h2>Toku</h2>
+      <p class="meta">Senior Software Engineer · Apr 2025 – Present · Remote</p>
+      <ul>
+        <li><b>Contractor stablecoin payroll, end to end</b><span>Wallets, settlements over Mesh, Anchorage, Ripple, Safe and Fireblocks, multi-currency invoicing.</span></li>
+        <li><b>Led the tax-engine migration</b><span>Seven phases behind parity gates, with live client orgs promoted one at a time.</span></li>
+        <li><b>About 1,100 PRs in 19 months</b><span>Directing coding agents through large, well-gated changes.</span></li>
+      </ul>
+    </div>
+    <div class="slot" data-draw="coin"></div>
+  </section>
+
+  <section class="role">
+    <div>
+      <h2>Firstwork</h2>
+      <p class="meta">Founding Engineer, Frontend · Oct 2024 – Mar 2025 · Bengaluru</p>
+      <ul>
+        <li><b>A grid table that stays smooth past a million rows</b><span>Client-side, with column grouping and aggregation.</span></li>
+        <li><b>The web app’s foundations, from zero</b><span>Eighth engineer. Core infrastructure, shared components and architecture.</span></li>
+      </ul>
+    </div>
+    <div class="slot" data-draw="grid"></div>
+  </section>
+  <div class="end"></div>
+</div>
+
+<svg id="thread" aria-hidden="true"></svg>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const INK = 'rgba(0,0,0,.95)';
+const HEAD_LINE = 0.72;  // the thread's tip rides this far down the viewport
+const TAIL_LINE = 0.10;  // whatever rises above this line is pulled back out
+const UNRAVEL = 0.62;    // viewport-heights of scroll that pull the whole portrait out
+const INTRO_MS = 2800;   // the one time-based animation: the portrait drawing itself on load
+
+const svg = document.getElementById('thread');
+const portraitEl = document.getElementById('portrait');
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const el = (name, attrs, parent) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const dOf = pts => 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+const lenOf = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
+
+// ---- tiny one-line drawing kit (unit square, thread enters at top centre, leaves at bottom centre) -------------
+const line = (a, b) => { const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / .012)); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+const cubic = (a, c1, c2, b, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u*u*u*a[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*b[0], u*u*u*a[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*b[1]]; });
+const ring = (cx, cy, r0, r1, a0, a1) => { const n = Math.ceil(Math.abs(a1 - a0) / 6); return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = (a0 + (a1 - a0) * t) * Math.PI / 180, r = (r0 + (r1 - r0) * t) * (1 + .014 * Math.sin(a * 2.3 + r0 * 9)); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }); };
+const chaikin = (pts, rounds = 2) => { for (let k = 0; k < rounds; k++) { const out = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; out.push([x0 * .75 + x1 * .25, y0 * .75 + y1 * .25], [x0 * .25 + x1 * .75, y0 * .25 + y1 * .75]); } out.push(pts[pts.length - 1]); pts = out; } return pts; };
+
+const DRAW = {
+  // Toku: a stablecoin. The thread drops through the rim and becomes the bar of the $.
+  coin() {
+    const cx = .5, cy = .5;
+    const S = Array.from({ length: 31 }, (_, i) => { const u = 1.12 - 1.24 * i / 30; return [cx - .085 * Math.sin(2 * Math.PI * u), cy - .115 + .23 * u]; });
+    return chaikin([
+      ...line([cx, 0], [cx, cy + .19]),
+      ...S,
+      ...ring(cx, cy, .24, .24, -45, 315),
+      ...ring(cx, cy, .24, .35, 315, 405),
+      ...ring(cx, cy, .35, .35, 405, 720),
+      ...cubic([cx + .35, cy], [cx + .36, cy + .34], [cx + .02, cy + .36], [cx, 1], 24),
+    ]);
+  },
+  // Firstwork: the thread weaves a table (the million-row grid).
+  grid() {
+    const x0 = .14, x1 = .86, y0 = .18, y1 = .84, rows = 6, cols = 4, bulge = .055, pts = [...line([.5, 0], [.5, .07])];
+    for (let r = 0; r < rows; r++) {
+      const y = y0 + (y1 - y0) * r / (rows - 1), ltr = r % 2 === 0;
+      if (r) pts.push([ltr ? x0 - bulge : x1 + bulge, y - (y1 - y0) / (rows - 1) / 2]);
+      pts.push(...line(ltr ? [x0, y] : [x1, y], ltr ? [x1, y] : [x0, y]));
+    }
+    for (let c = 0; c < cols; c++) {
+      const x = x0 + (x1 - x0) * c / (cols - 1), up = c % 2 === 0;
+      if (c) pts.push([x - (x1 - x0) / (cols - 1) / 2, up ? y1 + bulge : y0 - bulge]);
+      pts.push(...line(up ? [x, y1] : [x, y0], up ? [x, y0] : [x, y1]));
+    }
+    pts.push(...cubic([x1, y1], [x1, y1 + .16], [.5, y1 + .02], [.5, 1], 18));
+    return chaikin(pts);
+  },
+};
+
+// A stretch of loose thread from a to b: leaves along `tan`, arrives vertically, with a lazy sway pinned at both ends.
+function connector(a, tan, b) {
+  const dy = b[1] - a[1], reach = Math.min(180, dy * .4);
+  const pts = cubic(a, [a[0] + tan[0] * reach, a[1] + tan[1] * reach], [b[0], b[1] - dy * .45], b, Math.max(24, Math.round(dy / 5)));
+  return pts.map(([x, y], i) => [x + Math.sin(i / (pts.length - 1) * Math.PI) ** 2 * 7 * Math.sin(y / 53), y]);
+}
+
+// ---- the engine ------------------------------------------------------------------------------------------------
+let data, portraitSegs = [], lineSegs = [], intro = 0, hint = 0;
+
+// Show only the stretch a..b (fractions of its length) of one segment.
+// Uses a positive dashoffset (no zero-length dash, no negative offset): both render stray dots / break in some browsers.
+function show(seg, a, b) {
+  if (seg.a === a && seg.b === b) return;
+  seg.a = a; seg.b = b;
+  const A = a * seg.len, B = (b - a) * seg.len, G = seg.len + 20;
+  if (B < .5) { seg.path.setAttribute('visibility', 'hidden'); return; }
+  seg.path.setAttribute('visibility', 'visible');
+  seg.path.setAttribute('stroke-dasharray', B.toFixed(1) + ' ' + G.toFixed(1));
+  seg.path.setAttribute('stroke-dashoffset', (B + G - A).toFixed(1));
+}
+
+function layout() {
+  svg.replaceChildren();
+  svg.setAttribute('width', 0); svg.setAttribute('height', 0);
+  const W = document.documentElement.clientWidth, H = document.documentElement.scrollHeight, vh = innerHeight;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const box = n => { const r = n.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
+
+  // 1. Portrait: the exact drawing (filled outline) shown through a mask made of the traced strokes.
+  const [cx0, cy0, cx1, cy1] = data.crop, slot = box(portraitEl);
+  const s = slot.w / (cx1 - cx0), tx = slot.x - cx0 * s, ty = slot.y - cy0 * s, m = data.maskWidth;
+  const mask = el('mask', { id: 'reveal', maskUnits: 'userSpaceOnUse', x: cx0 - m, y: cy0 - m, width: cx1 - cx0 + 2 * m, height: cy1 - cy0 + 2 * m }, el('defs', {}, svg));
+  const g = el('g', { transform: `translate(${tx} ${ty}) scale(${s})` }, svg);
+  el('path', { d: data.art, fill: INK, 'fill-rule': 'evenodd', mask: 'url(#reveal)' }, g);
+  const total = data.strokes.reduce((t, p) => t + lenOf(p), 0);
+  let acc = 0;
+  portraitSegs = data.strokes.map(pts => {
+    const len = lenOf(pts), seg = { len, c0: acc / total, c1: (acc + len) / total,
+      path: el('path', { d: dOf(pts), fill: 'none', stroke: '#fff', 'stroke-width': m, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', visibility: 'hidden' }, mask) };
+    acc += len;
+    return seg;
+  });
+
+  // 2. The thread itself: connector -> drawing -> connector -> ... all in document coordinates, read from the DOM.
+  const lines = el('g', { fill: 'none', stroke: INK, 'stroke-width': Math.max(1.2, data.lineWidth * s).toFixed(2), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+  lineSegs = [];
+  const add = (pts, y0, y1, t0 = y0) => lineSegs.push({ len: lenOf(pts), y0, y1, t0, path: el('path', { d: dOf(pts), visibility: 'hidden' }, lines) });
+  let from = [tx + data.exitPoint[0] * s, ty + data.exitPoint[1] * s], tan = data.exitTangent, first = true;
+  for (const slotEl of document.querySelectorAll('.slot')) {
+    const b = box(slotEl), top = [b.x + b.w / 2, b.y], bottom = [b.x + b.w / 2, b.y + b.h];
+    add(connector(from, tan, top), from[1], top[1], first ? Math.min(from[1], HEAD_LINE * vh) : from[1]);
+    add(DRAW[slotEl.dataset.draw]().map(([u, v]) => [b.x + u * b.w, b.y + v * b.h]), top[1], bottom[1]);
+    from = bottom; tan = [0, 1]; first = false;
+  }
+  add(connector(from, tan, [from[0], H - 40]), from[1], H - 40);
+  frame();
+}
+
+// Every segment owns a vertical band of the document. The head line sweeping down through that band draws it;
+// the tail line sweeping through the same band pulls it back out. That is the whole animation.
+function frame() {
+  const vh = innerHeight, P = scrollY + HEAD_LINE * vh, Q = scrollY + TAIL_LINE * vh, u = clamp01(scrollY / (UNRAVEL * vh));
+  for (const g of portraitSegs) { const k = g.c1 - g.c0; show(g, clamp01((u - g.c0) / k), clamp01((intro - g.c0) / k)); }
+  lineSegs.forEach((g, i) => show(g, clamp01((Q - g.y0) / (g.y1 - g.y0)), Math.max(i ? 0 : hint, clamp01((P - g.t0) / (g.y1 - g.t0)))));
+}
+
+function playIntro() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || scrollY > 4) { intro = 1; hint = .06; return frame(); }
+  const t0 = performance.now();
+  const step = now => {
+    const t = clamp01((now - t0) / INTRO_MS);
+    intro = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    hint = .06 * clamp01((t - .9) / .1);
+    frame();
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+let ticking = false, resizeTimer;
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; frame(); }); } }, { passive: true });
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
+
+fetch('portrait-trace/portrait.strokes.json').then(r => r.json()).then(d => {
+  data = d;
+  portraitEl.style.aspectRatio = `${d.crop[2] - d.crop[0]} / ${d.crop[3] - d.crop[1]}`;
+  layout();
+  playIntro();
+});
+</script>
+</body>
+</html>

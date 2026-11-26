@@ -1,0 +1,23 @@
+---
+import type { EarlyRole } from '../data/site';
+import Station from './Station.astro';
+import Meta from './Meta.astro';
+
+interface Props {
+  role: EarlyRole;
+}
+
+const { role: r } = Astro.props;
+---
+
+<article class="early-role row">
+  <div class="text">
+    <div>
+      <h3 class="early-role__org">{r.org}</h3>
+      <p class="early-role__role">{r.role}</p>
+      <Meta text={r.meta} />
+    </div>
+    <p class="early-role__body">{r.body}</p>
+  </div>
+  <Station draw={r.drawing} size="early" />
+</article>

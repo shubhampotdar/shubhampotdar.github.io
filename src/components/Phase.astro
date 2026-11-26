@@ -1,0 +1,23 @@
+---
+import type { Phase } from '../data/site';
+import Items from './Items.astro';
+import Station from './Station.astro';
+import Meta from './Meta.astro';
+
+interface Props {
+  phase: Phase;
+}
+
+const { phase: p } = Astro.props;
+const headId = `${p.id}-title`;
+---
+
+<section class="phase row" aria-labelledby={headId}>
+  <div class="text">
+    <h3 class="phase__title" id={headId}>{p.title}</h3>
+    <Meta text={p.meta} />
+    <Items items={p.items} />
+    {p.footnote && <p class="footnote">{p.footnote}</p>}
+  </div>
+  <Station draw={p.drawing} size="phase" />
+</section>

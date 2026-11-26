@@ -1,0 +1,70 @@
+/* Design tokens. Measured from notion.com (2026-11-25); Inter stands in for Notion's licensed display face. */
+:root {
+  /* colour: monochrome, the focus ring is the only colour on the page */
+  --ink: rgba(0, 0, 0, 0.95);
+  --ink-solid: #0d0d0d; /* --ink composited on white, for shapes that overlap */
+  --ink-body: rgba(0, 0, 0, 0.9);
+  --ink-muted: rgba(0, 0, 0, 0.54);
+  --ink-faint: oklch(0.7003 0.0079 80.7);
+  --paper: #fff;
+  --paper-warm: #f6f5f4;
+  --paper-warm-hover: #efedeb;
+  --hairline: rgba(0, 0, 0, 0.1);
+  --hairline-soft: oklch(0.9523 0.0028 84.6);
+  --focus: #0075de;
+  --shadow: 0 0.175px 1.041px rgba(0, 0, 0, 0.01), 0 0.8px 2.925px rgba(0, 0, 0, 0.02),
+    0 2.025px 7.847px rgba(0, 0, 0, 0.027), 0 4px 18px rgba(0, 0, 0, 0.04);
+
+  /* type */
+  --font: 'Inter Variable', Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial,
+    sans-serif;
+  --fs-display: clamp(44px, 6.4vw, 80px);
+  --fs-company: clamp(38px, 4.2vw, 54px);
+  --fs-lead: clamp(20px, 2.2vw, 28px);
+
+  /* layout */
+  --max: 1200px;
+  --pad: clamp(20px, 5vw, 48px);
+  --nav-h: 64px;
+  --col-gap: 24px;
+  --lane: 0px; /* phone only: the strip at the right edge that the thread runs down */
+
+  /* drawing slots (also capped at 30svh where they are used) */
+  --slot-company: 280px;
+  --slot-phase: 160px;
+  --slot-early: 120px;
+  --plane-w: 220px;
+  --plane-h: 150px;
+
+  /* vertical rhythm */
+  --gap-section: 160px;
+  --gap-company: 120px;
+  --gap-phase: 72px;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --slot-company: 200px;
+    --slot-phase: 128px;
+    --slot-early: 104px;
+    --plane-w: 180px;
+    --plane-h: 120px;
+    --gap-section: 128px;
+    --gap-company: 104px;
+    --gap-phase: 64px;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --slot-company: 148px;
+    --slot-phase: 104px;
+    --slot-early: 88px;
+    --plane-w: 150px;
+    --plane-h: 100px;
+    --gap-section: 96px;
+    --gap-company: 88px;
+    --gap-phase: 56px;
+    --lane: 44px;
+  }
+}

@@ -1,0 +1,14 @@
+---
+import { site } from '../data/site';
+import Station from './Station.astro';
+---
+
+<section class="closer" id="contact" aria-labelledby="contact-title">
+  <Station draw="plane" size="plane" />
+  <h2 class="display" id="contact-title">{site.closer.title}</h2>
+  <p class="closer__sub">{site.closer.sub}</p>
+  <div class="btns">
+    <a class="btn btn--primary" href={site.mailto}>{site.closer.primary}</a>
+    <a class="btn btn--quiet" href={site.linkedin} rel="me noopener">{site.closer.secondary}</a>
+  </div>
+</section>
