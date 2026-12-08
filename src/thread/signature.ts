@@ -56,8 +56,12 @@ const toPx = (p: Pen): Pen => {
 const UNDER: Pen[] = [[SIGN_W, 80.5], [SIGN_W - 18, 80.6], [220, 82], [130, 83.4], [70, 83.3], [38, 82.6], [20, 78], [19, 70.5]];
 const WORD: Pen[] = [...UNDER, ...[...S, ...H1, ...U, ...B, ...H2, ...A, ...M].map(toPx)];
 
-/** Centripetal Catmull-Rom through the points (px), split into separate runs at corners. */
-function spline(pts: Pen[]): Pt[] {
+/**
+ * Centripetal Catmull-Rom through the points (px), split into separate runs at corners. The first `skip` spans are
+ * not drawn: they are there only to bend the next one, so a later stretch of a stroke comes out exactly as it does
+ * in the whole.
+ */
+function spline(pts: Pen[], skip = 0): Pt[] {
   const out: Pt[] = [];
   const runs: Pt[][] = [];
   let cur: Pt[] = [];
@@ -78,7 +82,7 @@ function spline(pts: Pen[]): Pt[] {
     if (s.length < 2) continue;
     const n = s.length;
     const P: Pt[] = [[2 * s[0][0] - s[1][0], 2 * s[0][1] - s[1][1]], ...s, [2 * s[n - 1][0] - s[n - 2][0], 2 * s[n - 1][1] - s[n - 2][1]]];
-    for (let i = 1; i < P.length - 2; i++) {
+    for (let i = s === runs[0] ? 1 + skip : 1; i < P.length - 2; i++) {
       const [p0, p1, p2, p3] = [P[i - 1], P[i], P[i + 1], P[i + 2]];
       const t1 = knot(p0, p1);
       const t2 = t1 + knot(p1, p2);
@@ -117,7 +121,8 @@ const kick = (t: number, at: number) => {
   return (1 - x) * (1 - x) * (1 + 2 * x) * Math.cos(1.2 * Math.PI * x);
 };
 
-export function signature(t = 0): Pt[] {
+/** The part that moves when the plane is sent, px: the loop's pen points pulled toward the fold, then the plane. */
+function flight(t: number) {
   const dart = kick(t, 0.3);
   const c = Math.cos(HEADING);
   const s = Math.sin(HEADING);
@@ -136,7 +141,21 @@ export function signature(t = 0): Pt[] {
     const ly = from[1] + (fold[1] - from[1]) * f;
     return [lx + (x - lx) * slack, ly + (y - ly) * slack];
   });
-  const written = spline([...WORD, ...pulled, fold]);
-  const plane = rounded([fold, wing, nose, keel, fold, nose], 1.2, 1.5);
-  return join(written, plane).map(([x, y]) => [x / SIGN_W, y / SIGN_H] as Pt);
+  return { loop: [...pulled, fold], plane: rounded([fold, wing, nose, keel, fold, nose], 1.2, 1.5) };
+}
+
+const unit = (pts: Pt[]) => pts.map(([x, y]) => [x / SIGN_W, y / SIGN_H] as Pt);
+
+export function signature(t = 0): Pt[] {
+  const { loop, plane } = flight(t);
+  return unit(join(spline([...WORD, ...loop]), plane));
+}
+
+/**
+ * Only what moves when the plane is sent: from the m's last pen point but one to the nose. It lies exactly on
+ * signature(t), so the name can stay drawn as it is while this part is redrawn.
+ */
+export function signatureTail(t = 0): Pt[] {
+  const { loop, plane } = flight(t);
+  return unit(join(spline([...M.slice(-3).map(toPx), ...loop], 1), plane));
 }

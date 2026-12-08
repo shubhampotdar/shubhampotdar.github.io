@@ -52,7 +52,8 @@ const lines = () =>
 const offset = (now, rest) => {
   let m = 0;
   now.forEach((pts, i) => {
-    const r = rest[i];
+    // while the plane answers, its moving end is drawn on a path of its own, after the last one
+    const r = rest[i] ?? rest[rest.length - 1];
     if (!r) return;
     if (r.length === pts.length) {
       for (let k = 0; k < pts.length; k++) m = Math.max(m, Math.hypot(pts[k][0] - r[k][0], pts[k][1] - r[k][1]));

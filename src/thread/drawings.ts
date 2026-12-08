@@ -11,7 +11,7 @@
 // every motion is shaped to end in exactly the pose it started from.
 
 import { arc, cubic, join, line, rounded, smoothstep as ss, type Pt } from './kit';
-import { signature } from './signature';
+import { signature, signatureTail } from './signature';
 
 export interface Drawing {
   /** the polyline, unit coordinates; x spans the slot width, y the slot height. t: the reaction, 0..1 (0 = at rest) */
@@ -26,6 +26,11 @@ export interface Drawing {
   wobble?: number;
   /** how far through the drawing its wash starts to come in (default 0.55); the signature's waits for the plane */
   washFrom?: number;
+  /**
+   * When only the end of a drawing moves as it answers: that end, from a point on the still part to the last point,
+   * lying exactly on pts(t). The engine then keeps the rest as it is drawn and redraws only this, each frame.
+   */
+  moves?: (t: number) => Pt[];
 }
 
 const cx = 0.5;
@@ -459,5 +464,5 @@ export const DRAWINGS: Record<string, Drawing> = {
   blocks: { pts: blocks, ms: 650, enter: 'top' },
   cup: { pts: cup, ms: 900, enter: 'top' },
   cap: { pts: cap, ms: 850, enter: 'top' },
-  plane: { pts: signature, ms: 800, enter: 'right', final: true, wobble: 0.4, washFrom: 0.86 },
+  plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', final: true, wobble: 0.4, washFrom: 0.86 },
 };

@@ -14,7 +14,7 @@
 import { DRAWINGS } from './drawings';
 import { clamp01, lenOf, smoothstep, type Pt } from './kit';
 import { MODES, PLUCK_END, pluck, pluckAt, spring, xAt, type Run, type Spring } from './life';
-import { entryOf, placeDrawing, type Box } from './place';
+import { entryOf, placeDrawing, placeMoving, type Box } from './place';
 import { midiFor, pluckNote, soundState } from './sound';
 import { connector, knotAt, type Box2 } from './route';
 
@@ -106,6 +106,7 @@ interface LineSeg extends Seg {
   bent: boolean; // its path is not restD right now
   run?: Run; // connectors: the free run that can sway
   strs?: string[]; // its points as path commands, to rewrite a bent connector quickly
+  still?: string; // a drawing whose end alone moves as it answers: its rest shape up to where that end begins
 }
 
 let pSegs: PortraitSeg[] = [];
@@ -145,7 +146,8 @@ let swingMax = 0; // rad: the most it may swing before it would come near the la
 let looseN = 0; // points of the first connector that make up the loose end at the top of the page
 let stressK = 0; // test hook: every run and the loose end at full stretch (+1 or -1)
 let frozen = false; // test hook: the clock only moves when advance() is called (for film strips)
-let act: { seg: LineSeg; t0: number; ms: number } | null = null; // the drawing answering the reader, one at a time
+// the drawing answering the reader, one at a time; `part`: the path that draws the end of one whose end alone moves
+let act: { seg: LineSeg; t0: number; ms: number; part?: SVGPathElement } | null = null;
 const coef = new Float64Array(MODES);
 let lastStim = 0; // simT of the reader's last stimulus
 let valves = 0; // how often the safety valve has had to stop the clock
@@ -757,15 +759,22 @@ function answer() {
   const l = act.seg;
   const t = (simT - act.t0) / act.ms;
   if (t >= 1 || !(l.a === 0 && l.b === 1) || reduced.matches || !l.name || !l.box) {
-    l.path.setAttribute('d', l.restD);
-    l.bent = false;
-    l.el?.style.removeProperty('--r');
-    act = null;
+    hush();
     return;
   }
   if (t <= 0) return;
   // only while the drawing is whole, so its dash (worked out from the rest length, which is left alone) is not in use
-  l.path.setAttribute('d', dOf(placeDrawing(l.name, l.box, t)));
+  if (DRAWINGS[l.name]?.moves) {
+    // only its end moves (the plane, not the name): the rest stays drawn, cut where the end begins, and the end
+    // alone is redrawn, on a path of its own
+    const part = placeMoving(l.name, l.box, t, l.rest[0]);
+    if (!act.part) {
+      l.path.setAttribute('d', stillOf(l, part[0]));
+      act.part = document.createElementNS(NS, 'path');
+      l.path.after(act.part);
+    }
+    act.part.setAttribute('d', dOf(part));
+  } else l.path.setAttribute('d', dOf(placeDrawing(l.name, l.box, t)));
   l.bent = true;
   // the wash answers too: up to 1.06 and back
   l.el?.style.setProperty('--r', Math.sin(Math.PI * t).toFixed(3));
@@ -855,12 +864,35 @@ function toRest() {
     l.run.bow.x = l.run.bow.v = 0;
     l.run.plucks = [];
   }
-  if (act) {
-    act.seg.path.setAttribute('d', act.seg.restD);
-    act.seg.bent = false;
-    act.seg.el?.style.removeProperty('--r');
-    act = null;
-  }
+  hush();
+}
+
+/** The answering drawing back exactly to its rest shape. */
+function hush() {
+  if (!act) return;
+  const l = act.seg;
+  l.path.setAttribute('d', l.restD);
+  act.part?.remove();
+  l.bent = false;
+  l.el?.style.removeProperty('--r');
+  act = null;
+}
+
+/**
+ * A drawing's rest shape up to where its moving end begins (at, which lies on it), as path data. Worked out once:
+ * the commands for the rest points before the nearest one are the start of restD as it stands, so it is cut from that.
+ */
+function stillOf(l: LineSeg, at: Pt) {
+  if (l.still) return l.still;
+  let k = 1;
+  let best = Infinity;
+  l.rest.forEach(([x, y], i) => {
+    const d = (x - at[0]) ** 2 + (y - at[1]) ** 2;
+    if (i && d < best) [best, k] = [d, i];
+  });
+  let cut = 0;
+  for (let i = 0; i < k; i++) cut = l.restD.indexOf('L', cut + 1);
+  return (l.still = l.restD.slice(0, cut) + cmd(1, at[0], at[1]));
 }
 
 /** Pluck a run at height y, h px. `voiced`: a click or a tap, which (with sound on) plays the run's note. */
