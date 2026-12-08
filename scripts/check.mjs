@@ -1,6 +1,6 @@
 // Acceptance checks (PLAN.md section 12, plus PLAN-v2.md section 8), run against a served build in headless Chrome.
 //   npm run build && npm run preview   (v2's preview, http://localhost:4331/)
-//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,v1]
+//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,valve,v1]
 // Writes screenshots to checks/accept/ and a JSON report to checks/report.json. Needs Google Chrome installed.
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -24,7 +24,7 @@ const SIZES = [
 ];
 const out = 'checks/accept';
 mkdirSync(out, { recursive: true });
-const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, v1: {} };
+const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, v1: {} };
 const log = (...a) => console.log(...a);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -535,7 +535,8 @@ for (const [w, h] of run('rest') ? [[1440, 900], [375, 812]] : []) {
   });
   await page.waitForTimeout(2500);
   r.afterLife = await quiet();
-  r.ok = [r.afterScroll, r.afterLife].every((q) => q.domChanges === 0 && q.framesRequested === 0 && !q.active) && r.started.pluck && r.started.react;
+  r.valves = await page.evaluate(() => window.__thread.state().valves);
+  r.ok = [r.afterScroll, r.afterLife].every((q) => q.domChanges === 0 && q.framesRequested === 0 && !q.active) && r.started.pluck && r.started.react && r.valves === 0;
   log('rest', `${w}x${h}`, JSON.stringify(r));
   await ctx.close();
 }
@@ -615,9 +616,59 @@ for (const [w, h] of run('reactions') ? [[1440, 900], [375, 812]] : []) {
   r.portraitRedraws = await page.evaluate(() => !window.__thread.introDone() && window.__thread.portrait().some((p) => !(p.a === 0 && p.b === 1)));
   await introDone(page);
   r.portraitWholeAgain = await page.evaluate(() => window.__thread.portrait().every((p) => p.a === 0 && p.b === 1));
-  r.ok = r.allBack && r.pointerStarts && r.pointerBack && r.emailSendsPlane && r.planeBack && r.portraitRedraws && r.portraitWholeAgain;
-  log('reactions', `${w}x${h}`, JSON.stringify({ ok: r.ok, allBack: r.allBack, pointer: [r.pointerStarts, r.pointerBack], plane: [r.emailSendsPlane, r.planeBack], portrait: [r.portraitRedraws, r.portraitWholeAgain] }));
+  r.valves = await page.evaluate(() => window.__thread.state().valves);
+  r.ok = r.allBack && r.pointerStarts && r.pointerBack && r.emailSendsPlane && r.planeBack && r.portraitRedraws && r.portraitWholeAgain && r.valves === 0;
+  log('reactions', `${w}x${h}`, JSON.stringify({ ok: r.ok, valves: r.valves, allBack: r.allBack, pointer: [r.pointerStarts, r.pointerBack], plane: [r.emailSendsPlane, r.planeBack], portrait: [r.portraitRedraws, r.portraitWholeAgain] }));
   if (!r.allBack) log('  ', JSON.stringify(r.each));
+  await ctx.close();
+}
+
+// The safety valve (not in PLAN-v2.md section 8; asked for after Stage B): a clock that keeps running 4 s after the
+// reader's last input puts everything back to rest and stops. A test hook jams the clock (every run bowed halfway, and
+// claiming to move for ever); the page must go still on its own, every path back to its rest string, and stay still.
+for (const [w, h] of run('valve') ? [[1440, 900], [375, 812]] : []) {
+  const v = (report.valve[`${w}x${h}`] = {});
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.__raf = 0;
+    window.requestAnimationFrame = (cb) => {
+      window.__raf++;
+      return raf(cb);
+    };
+  });
+  await page.goto(url, { waitUntil: 'load' });
+  await introDone(page);
+  await toDrawing(page, 'globe');
+  const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path')].map((p) => p.getAttribute('d')));
+  const rest = await ds();
+  // the clock may already have run a while since the last input (settling the scroll): the valve allows 4 s in all
+  v.runSinceInputMs = await page.evaluate(() => window.__thread.state().sinceStim);
+  v.jammed = await page.evaluate(() => window.__thread.jam());
+  await page.waitForTimeout(400);
+  v.bentWhileJammed = (await ds()).filter((d, i) => d !== rest[i]).length;
+  v.activeWhileJammed = await page.evaluate(() => window.__thread.active());
+  const t0 = Date.now();
+  await page.waitForFunction(() => !window.__thread.active(), null, { timeout: 10000 }).catch(() => {});
+  v.stoppedAfterMs = Date.now() - t0 + 400;
+  v.state = await page.evaluate(() => window.__thread.state());
+  v.backAtRest = (await ds()).every((d, i) => d === rest[i]);
+  v.quiet = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        let changes = 0;
+        const mo = new MutationObserver((l) => (changes += l.length));
+        for (const el of [document.querySelector('#thread'), document.querySelector('#portrait'), ...document.querySelectorAll('.station')]) mo.observe(el, { attributes: true, childList: true, subtree: true });
+        const raf0 = window.__raf;
+        setTimeout(() => {
+          mo.disconnect();
+          done({ domChanges: changes, framesRequested: window.__raf - raf0, active: window.__thread.active() });
+        }, 2000);
+      }),
+  );
+  v.ok = v.jammed && v.bentWhileJammed > 0 && v.activeWhileJammed && Math.abs(v.stoppedAfterMs - (4000 - v.runSinceInputMs)) < 900 && v.backAtRest && v.state.valves === 1 && !v.state.jammed && v.quiet.domChanges === 0 && v.quiet.framesRequested === 0 && !v.quiet.active;
+  log('valve', `${w}x${h}`, JSON.stringify({ ok: v.ok, bent: v.bentWhileJammed, runSinceInputMs: Math.round(v.runSinceInputMs), stoppedAfterMs: v.stoppedAfterMs, backAtRest: v.backAtRest, valves: v.state.valves, quiet: v.quiet }));
   await ctx.close();
 }
 

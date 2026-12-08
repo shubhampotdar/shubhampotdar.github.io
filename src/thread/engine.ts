@@ -51,6 +51,10 @@ const PEND_FADE = 60; // px of scroll over which the swing fades out
 const PULL_FADE = 80; // px of scroll over which the label fades out
 const PULL_RATE = 1.4; // px of scroll per px of drag on the loose end
 const GRAB_R = 12; // px: how close to the loose end a mouse can grab it
+// The safety valve: if the clock has run this long since the reader last did anything (scrolled, moved or pressed a
+// pointer, plucked, set off a reaction) and the draw-in is over, everything goes back to rest and the clock stops. In
+// normal use nothing lasts half this long; it is there so that "nothing loops forever" does not rest on finding every bug.
+const VALVE_MS = 4000;
 
 const NS = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -139,6 +143,12 @@ let stressK = 0; // test hook: every run and the loose end at full stretch (+1 o
 let frozen = false; // test hook: the clock only moves when advance() is called (for film strips)
 let act: { seg: LineSeg; t0: number; ms: number } | null = null; // the drawing answering the reader, one at a time
 const coef = new Float64Array(MODES);
+let lastStim = 0; // simT of the reader's last stimulus
+let valves = 0; // how often the safety valve has had to stop the clock
+let jammed = false; // test hook: everything claims to be moving, forever, until the valve lets go
+const stim = () => {
+  lastStim = simT;
+};
 
 // With ?perf in the URL, the time each frame's script takes is recorded (scripts/check.mjs reads it).
 const perf: number[] | null = location.search.includes('perf') ? [] : null;
@@ -181,6 +191,9 @@ const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
     drag: !!drag,
     pend: [pend.x, pend.v],
     bows: lSegs.filter((l) => l.run && (l.run.bow.x || l.run.bow.v)).length,
+    sinceStim: simT - lastStim,
+    valves,
+    jammed,
     plucks: lSegs.reduce((n, l) => n + (l.run?.plucks.length ?? 0), 0),
   }),
   /** Every run and the loose end at their largest displacement, one way (1) or the other (-1); 0 to let go. */
@@ -200,8 +213,17 @@ const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
   },
   swing: (v: number) => {
     if (reduced.matches) return;
+    stim();
     pend.v += v;
     request();
+  },
+  /** The safety valve's test: bow every run halfway and keep claiming to move, as a stuck clock would. */
+  jam: () => {
+    if (reduced.matches) return false;
+    jammed = true;
+    for (const l of lSegs) if (l.run?.amp) l.run.bow.x = l.run.amp / 2;
+    request();
+    return true;
   },
   /** Film strips: stop the clock, then move it on by hand. */
   freeze: (on: boolean) => {
@@ -772,7 +794,9 @@ function step(dt: number) {
   lastY = y;
   vel += (raw - vel) * (1 - Math.exp(-dt / 0.09));
   if ((raw === 0 && Math.abs(vel) < 3) || !Number.isFinite(vel)) vel = 0;
-  let moving = vel !== 0 || !!drag || !!act;
+  if (jammed) return true;
+  // (holding the loose end still is not motion: the page only moves when the pointer does, and that is a scroll)
+  let moving = vel !== 0 || !!act;
   for (const l of lSegs) {
     const r = l.run;
     if (!r || !r.amp) continue;
@@ -790,13 +814,34 @@ function step(dt: number) {
   if (y > PEND_FADE) pend.x = pend.v = 0;
   else if (pend.x !== 0 || pend.v !== 0) {
     spring(pend, 0, dt, PEND_W, PEND_Z);
-    if (Math.abs(pend.x) * leanMax < 0.03 && Math.abs(pend.v) * leanMax < 0.3) pend.x = pend.v = 0;
+    // let go below a tenth of a pixel at the knot: settled in about 3 seconds from the swing after the draw-in
+    if (Math.abs(pend.x) * leanMax < 0.1 && Math.abs(pend.v) * leanMax < 1) pend.x = pend.v = 0;
     else moving = true;
   }
   return moving;
 }
 
+/** The safety valve: every run, the loose end and any drawing that is answering go back where scroll puts them. */
+function toRest() {
+  jammed = false;
+  vel = 0;
+  lastY = scrollY;
+  pend.x = pend.v = 0;
+  for (const l of lSegs) {
+    if (!l.run) continue;
+    l.run.bow.x = l.run.bow.v = 0;
+    l.run.plucks = [];
+  }
+  if (act) {
+    act.seg.path.setAttribute('d', act.seg.restD);
+    act.seg.bent = false;
+    act.seg.el?.style.removeProperty('--r');
+    act = null;
+  }
+}
+
 function pluckRun(r: Run, y: number, h: number) {
+  stim();
   const u0 = Math.min(0.97, Math.max(0.03, (y - r.y0) / (r.y1 - r.y0)));
   const hh = Math.sign(h) * Math.min(Math.abs(h), r.amp);
   r.plucks.push(pluck(u0, hh, simT));
@@ -810,6 +855,7 @@ function react(name: string) {
   if (reduced.matches || act) return false;
   const l = lSegs.find((s) => s.name === name);
   if (!l || !(l.a === 0 && l.b === 1) || !l.box) return false;
+  stim();
   act = { seg: l, t0: simT, ms: DRAWINGS[name]?.ms ?? 800 };
   request();
   return true;
@@ -853,6 +899,7 @@ const stationAt = (x: number, y: number) =>
 
 function onMove(e: PointerEvent) {
   if (reduced.matches) return;
+  stim();
   if (drag) {
     scrollTo(0, Math.max(0, drag.s0 + (e.clientY - drag.y0) * PULL_RATE));
     return;
@@ -900,6 +947,7 @@ function onMove(e: PointerEvent) {
 
 function onDown(e: PointerEvent) {
   if (reduced.matches) return;
+  stim();
   const x = e.clientX + scrollX;
   const y = e.clientY + scrollY;
   if (e.pointerType === 'touch') {
@@ -927,6 +975,7 @@ function onDown(e: PointerEvent) {
 }
 
 function onUp(e: PointerEvent) {
+  stim();
   if (drag) {
     drag = null;
     root.classList.remove('is-grabbing');
@@ -968,7 +1017,13 @@ function advance(dt: number) {
       if (gap > 0) catchPx += Math.min(gap, Math.max((CATCH_MIN * dt) / 1000, gap * (1 - Math.exp(-dt / CATCH_TAU))));
     }
   }
+  if (!introDone) stim(); // the draw-in and its catch-up are the page's own doing, and never stuck
   live = step(dt / 1000);
+  if (live && simT - lastStim > VALVE_MS) {
+    toRest();
+    live = false;
+    valves++;
+  }
   frame();
   if (perf) {
     const ms = performance.now() - t0;
@@ -1004,7 +1059,14 @@ function start() {
   portrait?.classList.add('is-live');
   request();
 
-  addEventListener('scroll', request, { passive: true });
+  addEventListener(
+    'scroll',
+    () => {
+      stim();
+      request();
+    },
+    { passive: true },
+  );
   addEventListener('resize', () => {
     // a height-only change on a phone is its toolbar sliding; the stable vh does not move, so only the end ramp needs it
     if (root.clientWidth === width && Math.abs(stableVh() - vh) < 1) {

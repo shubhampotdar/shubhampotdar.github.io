@@ -6,6 +6,17 @@ one-line drawing for each chapter of the career, then ends as a paper plane besi
 
 Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI framework, no animation library.
 
+## Versions
+
+- **v1** is the live site: branch `main`, tag `v1.0`, published on `gh-pages`, with a frozen built copy in
+  `versions/v1/site` (serve it with `node scripts/serve-static.mjs versions/v1/site 4330`). It is not changed.
+- **v2** is built on branch `v2` to `PLAN-v2.md` and is not published yet. It adds colour (a soft wash behind each
+  drawing, a disc behind the portrait, tinted tiles and tags, a progress line under the nav, loops and a knotted loose
+  end on the thread) and life: the free runs of thread bow when you scroll and can be plucked, the loose end swings and
+  can be pulled (with a "Pull the thread" link to About), each drawing answers a hover or tap once, the portrait redraws
+  when clicked, and "Email me" sends the paper plane on its dart. Every motion is a short answer to the reader and ends
+  exactly where scroll puts the thread; a few seconds after the reader stops, nothing moves and no frame is requested.
+
 ## Run it
 
 Needs Node 22 or newer.
@@ -14,7 +25,7 @@ Needs Node 22 or newer.
 npm install
 npm run dev        # http://localhost:4321, live reload
 npm run build      # type-checks, then writes the static site to dist/
-npm run preview    # serves dist/ at http://localhost:4330
+npm run preview    # serves dist/ at http://localhost:4331 (v2)
 ```
 
 `dist/` is plain static files (one HTML page, two small scripts, one font file) and can go on any static host.
@@ -58,6 +69,10 @@ items, the early experience, the closer and the footer. Change it there; the mar
   screens, down a 44px lane at the right edge on phones, never across text.
 - `src/thread/kit.ts` is the small drawing kit (lines, curves, arcs, rounded corners, a hand-drawn warp).
 - With `prefers-reduced-motion`, everything is drawn and nothing moves.
+- v2's motion (`src/thread/life.ts` and the "life" half of `engine.ts`) runs on one `requestAnimationFrame` clock
+  that only runs while something moves. Each connector's free run bows on a spring and sums the modes of a plucked
+  string; each drawing in `drawings.ts` is a function of a pose `t` from 0 to 1 that is exactly its rest shape at both
+  ends. A safety valve puts everything back to rest and stops the clock if it ever runs 4 seconds without input.
 
 `PLAN.md` is the full build spec.
 
@@ -69,6 +84,17 @@ items, the early experience, the closer and the footer. Change it there; the mar
   touches text at four widths, scrubbing, reduced motion, no JavaScript, copy matches `CONTENT.md`, no phone number in
   the output, performance. It drives the installed Google Chrome through `playwright-core` and writes screenshots and a
   report to `checks/` (git-ignored).
+
+- `window.__thread` is a small test interface the scripts use: `active()` and `state()` (is the clock running, and
+  why), `stress(k)` (every run at full stretch), `react(name)`, `runs()`, `pluck(y, h)`, `swing(v)`, `jam()` (a
+  stuck clock, for the valve's check), and `freeze(on)` with `advance(ms)` to step the clock by hand.
+- `node scripts/film.mjs [url] [out] [width] [names…]` shoots film strips of the sway, a pluck, the loose end's swing
+  and each drawing's reaction, frame by frame on a frozen clock, to `checks/v2/film-<width>-<name>.png`.
+- `node scripts/soak.mjs [url] [rounds] [widths] [cpu]` runs the rest and reaction flows over and over (with CPU
+  throttling) and reports any time the page fails to go still.
+- v2's checks in `scripts/check.mjs` add: washes clear of text, the thread clear of text at full stretch, still at
+  rest, every reaction back to its exact rest shape, reduced motion, motion budgets, the safety valve, and v1
+  untouched.
 
 - `node scripts/artifact.mjs` (after `npm run build`) writes `artifact/portfolio.html` (git-ignored): the whole site in
   one file, with the font and scripts inlined, for publishing as a Claude artifact so it opens from a link on a phone.
