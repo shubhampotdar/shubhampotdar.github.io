@@ -1,25 +1,34 @@
-// Single-file copy of the built site, for publishing as a Claude artifact (a private link that also opens on a phone).
-//   npm run build && node scripts/artifact.mjs
-// The artifact viewer supplies its own document shell and loads nothing from beside the page, so this reads dist/,
-// inlines the font and the scripts, drops <html>, <head> and <body>, and writes artifact/portfolio.html (git-ignored).
-// The site in dist/ is not changed.
+// Single-file copy of the built site, for publishing as a Claude artifact (a link that also opens on a phone).
+//   npm run build && node scripts/artifact.mjs ["Artifact title"]
+// An artifact is one complete HTML document that loads nothing from beside it, so this reads dist/, inlines the font
+// and the scripts, and writes artifact/portfolio.html (git-ignored). The site in dist/ is not changed.
+// The v1 artifact is frozen: publish what this writes to the v2 artifact only (see CLAUDE.md, "Versions").
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { rolldown } from 'rolldown';
 
 const DIST = 'dist';
 const OUT = 'artifact/portfolio.html';
-const TITLE = 'Shubham Potdar Portfolio';
+const TITLE = process.argv[2] || 'Shubham Potdar Portfolio v2';
+// What the page is, for the artifact gallery's search. Plain sentences, nothing the page itself does not show.
+const SEARCH =
+  'A one-page portfolio website for Shubham Potdar, a senior full-stack engineer. You scroll, and a single thread ' +
+  'unwinds from a line-drawn portrait and runs down the page, knitting itself into a small drawing with a patch of ' +
+  'colour for each job: a coin, a table, a laptop, a padlock, a globe, a trophy and more. Black line art on white ' +
+  'with soft pastel shapes. A personal site, résumé page or CV.';
 
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');
 const need = (m, what) => {
   if (!m) throw new Error(`artifact: could not find ${what} in ${DIST}/index.html`);
   return m;
 };
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const head = need(html.match(/<head[^>]*>([\s\S]*?)<\/head>/), 'the head')[1];
+const bodyTag = need(html.match(/<body[^>]*>/), 'the body tag')[0];
 const bodyRaw = need(html.match(/<body[^>]*>([\s\S]*)<\/body>/), 'the body')[1];
 const lang = html.match(/<html[^>]*\blang="([^"]+)"/)?.[1] ?? 'en';
-const bodyId = html.match(/<body[^>]*\bid="([^"]+)"/)?.[1] ?? '';
+const viewport = head.match(/<meta name="viewport"[^>]*>/)?.[0] ?? '<meta name="viewport" content="width=device-width, initial-scale=1">';
+if (/viewport-fit/.test(viewport)) throw new Error('artifact: viewport-fit=cover needs safe-area padding; the site does not use it');
 
 // Styles: inline <style> blocks and any linked stylesheet, with the font file embedded.
 const linked = [...head.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="(\/[^"]+\.css)"[^>]*>/g)].map((m) =>
@@ -36,7 +45,7 @@ const headScripts = [...head.matchAll(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/sc
 const entries = [];
 const strip = (s) => s.replace(/<script[^>]*\bsrc="(\/[^"]+)"[^>]*><\/script>/g, (_, p) => (entries.push(join(DIST, p)), ''));
 strip(head);
-const body = strip(bodyRaw);
+let body = strip(bodyRaw).trim();
 need(entries.length, 'the engine script');
 let js = '';
 for (const input of entries) {
@@ -47,27 +56,33 @@ for (const input of entries) {
 }
 const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
 
-const page = `<title>${TITLE}</title>
-<script>
-  // The artifact viewer supplies <html> and <body>: restore what the site sets on them.
-  document.documentElement.lang = ${JSON.stringify(lang)};
-  ${bodyId ? `document.body.id = ${JSON.stringify(bodyId)};` : ''}
-</script>
+// mailto: links do nothing for many people inside the artifact viewer, so the address is also shown as text there.
+// If the site already shows it as text somewhere, nothing is added.
+const mail = body.match(/href="mailto:([^"?]+)"/)?.[1];
+if (mail && !body.replace(/href="mailto:[^"]*"/g, '').includes(mail)) {
+  const at = need(body.match(/<section class="closer"[\s\S]*?<\/section>/), 'the closer');
+  const withText = at[0].replace(/<\/section>$/, `<p class="meta" style="margin-top:20px;user-select:all">${esc(mail)}</p></section>`);
+  body = body.replace(at[0], withText);
+}
+
+const page = `<!DOCTYPE html>
+<html lang="${esc(lang)}">
+<head>
+<meta charset="utf-8">
+${viewport}
+<title>${esc(TITLE)}</title>
+<meta name="claude:search" content="${esc(SEARCH)}">
 ${headScripts}
 <style>${css}</style>
-<style>
-  /* Artifact copy only. The viewer pads :root by the phone's safe-area insets, so keep the thread overlay in
-     document coordinates and keep the sticky nav below the phone's status bar. Outside a phone app the insets are 0. */
-  body { position: static; }
-  html { scroll-padding-top: calc(var(--nav-h) + 32px + env(safe-area-inset-top, 0px)); }
-  .nav { top: env(safe-area-inset-top, 0px); }
-  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
-</style>
-${body.trim()}
+</head>
+${bodyTag}
+${body}
 <script>${safe(js)}</script>
+</body>
+</html>
 `;
 
 if (/(src|href)="\/(?!\/)/.test(page)) throw new Error('artifact: the page still points at a file beside it');
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, page);
-console.log(`${OUT}  ${(page.length / 1024).toFixed(0)} KB  (css ${(css.length / 1024).toFixed(0)} KB with font, js ${(js.length / 1024).toFixed(1)} KB)`);
+console.log(`${OUT}  "${TITLE}"  ${(page.length / 1024).toFixed(0)} KB  (css ${(css.length / 1024).toFixed(0)} KB with font, js ${(js.length / 1024).toFixed(1)} KB)`);
