@@ -76,6 +76,8 @@ export const site = {
       { label: 'Contact', href: '#contact' },
     ],
     cta: 'Get in touch',
+    // the night toggle's name (an icon button: a moon by day, a sun by night; pressed when night is on)
+    night: 'Dark mode',
   },
 
   hero: {

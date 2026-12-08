@@ -19,7 +19,7 @@ Left out on purpose, per Shubham: Skills and Education sections.
 
 ## Nav
 
-`Shubham Potdar` (left) · `Experience` · `Contact` · pill button `Get in touch` (mailto)
+`Shubham Potdar` (left) · `Experience` · `Contact` · pill button `Get in touch` (mailto) · night toggle, an icon button named `Dark mode` (a moon by day, a sun by night; shown only with JavaScript)
 
 ## 1. Hero
 

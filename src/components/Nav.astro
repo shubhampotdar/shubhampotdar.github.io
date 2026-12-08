@@ -8,6 +8,51 @@ import { site } from '../data/site';
     <nav class="nav__links" aria-label="Primary">
       {site.nav.links.map((l) => <a class="nav__link" href={l.href}>{l.label}</a>)}
       <a class="nav__pill" href={site.mailto}>{site.nav.cta}</a>
+      <button class="nav__theme" type="button" aria-pressed="false" aria-label={site.nav.night} title={site.nav.night} hidden>
+        <svg class="nav__moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M13.3 10.2A5.6 5.6 0 0 1 5.8 2.7a5.6 5.6 0 1 0 7.5 7.5Z"></path>
+        </svg>
+        <svg class="nav__sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <circle cx="8" cy="8" r="2.9"></circle>
+          <path d="M8 1.4v1.5M8 13.1v1.5M1.4 8h1.5M13.1 8h1.5M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M3.3 12.7l1.1-1.1M11.6 4.4l1.1-1.1"></path>
+        </svg>
+      </button>
     </nav>
   </div>
 </header>
+
+<script>
+  // The night toggle. Pressed means night. Choosing what the system already shows forgets the choice, so the page goes
+  // back to following the system; choosing the other one is kept. The change cross-fades where the browser can.
+  const button = document.querySelector<HTMLButtonElement>('.nav__theme');
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const night = () => (root.dataset.theme ? root.dataset.theme === 'dark' : system.matches);
+  const sync = () => button?.setAttribute('aria-pressed', String(night()));
+  const apply = (dark: boolean) => {
+    const keep = dark !== system.matches;
+    if (keep) root.dataset.theme = dark ? 'dark' : 'light';
+    else delete root.dataset.theme;
+    try {
+      if (keep) localStorage.setItem('theme', root.dataset.theme!);
+      else localStorage.removeItem('theme');
+    } catch {
+      // private mode: the choice lasts until the page is closed
+    }
+    for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+      m.content = keep ? (dark ? '#191919' : '#ffffff') : m.media.includes('dark') ? '#191919' : '#ffffff';
+    }
+    sync();
+  };
+  if (button) {
+    button.hidden = false;
+    sync();
+    system.addEventListener('change', sync);
+    button.addEventListener('click', () => {
+      const dark = !night();
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !still) document.startViewTransition(() => apply(dark));
+      else apply(dark);
+    });
+  }
+</script>

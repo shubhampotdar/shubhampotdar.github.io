@@ -1,4 +1,4 @@
-// Full-page screenshot cut into slices (dev tool). node scripts/slices.mjs <url> <prefix> <w>x<h> [sliceH] [dpr] [--wait=ms] [--reduced] [--js=off]
+// Full-page screenshot cut into slices (dev tool). node scripts/slices.mjs <url> <prefix> <w>x<h> [sliceH] [dpr] [--wait=ms] [--reduced] [--js=off] [--dark]
 setTimeout(() => { console.log('timeout'); process.exit(2); }, Number(process.env.TIMEOUT ?? 100000)).unref();
 import { chromium } from 'playwright-core';
 const [url, prefix, size, sliceArg, dprArg] = process.argv.slice(2);
@@ -9,7 +9,8 @@ const dpr = Number(dprArg && !dprArg.startsWith('--') ? dprArg : 1);
 const waitFlag = flags.find((f) => f.startsWith('--wait='));
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: w < 640, hasTouch: w < 640,
-  reducedMotion: flags.includes('--reduced') ? 'reduce' : 'no-preference', javaScriptEnabled: !flags.includes('--js=off') });
+  reducedMotion: flags.includes('--reduced') ? 'reduce' : 'no-preference', javaScriptEnabled: !flags.includes('--js=off'),
+  colorScheme: flags.includes('--dark') ? 'dark' : 'light' });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text()));

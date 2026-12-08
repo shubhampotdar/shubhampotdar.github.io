@@ -21,8 +21,9 @@ import Footer from '../components/Footer.astro';
     <title>{site.meta.title}</title>
     <meta name="description" content={site.meta.description} />
     <meta name="author" content={site.name} />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={site.meta.title} />
     <meta property="og:description" content={site.meta.description} />
@@ -37,6 +38,17 @@ import Footer from '../components/Footer.astro';
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
     <script is:inline>
+      // Day or night, before the first paint: a choice made with the toggle in the nav is kept (and the browser's bar
+      // follows it); with none, the system setting decides, live.
+      try {
+        var theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.content = theme === 'dark' ? '#191919' : '#ffffff';
+          });
+        }
+      } catch (e) {}
       // Progressive enhancement: the thread engine takes over only if it actually starts.
       document.documentElement.classList.add('js');
       setTimeout(function () {

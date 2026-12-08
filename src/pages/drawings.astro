@@ -24,8 +24,8 @@ const sizes: Record<string, number[][]> = { coin: company, table: company, lapto
       .sheet { display: grid; gap: 20px; }
       .r { display: flex; align-items: flex-end; gap: 28px; }
       .r b { width: 70px; font: 500 13px/18px var(--font); color: var(--ink-muted); }
-      .cell { position: relative; outline: 1px dashed rgba(0, 0, 0, 0.08); }
-      .cell svg { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); overflow: visible; }
+      .cell { position: relative; outline: 1px dashed var(--hairline); }
+      .cell svg { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); overflow: visible; color: var(--ink); }
     </style>
   </head>
   <body>
@@ -63,7 +63,8 @@ const sizes: Record<string, number[][]> = { coin: company, table: company, lapto
             const path = document.createElementNS(NS, 'path');
             path.setAttribute('d', d(p as number[][]));
             path.setAttribute('fill', 'none');
-            path.setAttribute('stroke', p === pts ? 'rgba(0,0,0,.95)' : 'rgba(0,0,0,.25)');
+            path.setAttribute('stroke', 'currentColor');
+            path.setAttribute('opacity', p === pts ? '1' : '0.26');
             path.setAttribute('stroke-width', '1.3');
             path.setAttribute('stroke-linecap', 'round');
             path.setAttribute('stroke-linejoin', 'round');

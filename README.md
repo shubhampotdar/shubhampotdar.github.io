@@ -16,7 +16,8 @@ Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI f
   end on the thread) and life: the free runs of thread bow when you scroll and can be plucked, the loose end swings and
   can be pulled (with a "Pull the thread" link to About), each drawing answers a hover or tap once, the portrait redraws
   when clicked, and "Email me" sends the paper plane on its dart. The thread ends by signing "Shubham" under the
-  contact buttons as the reader reaches the end of the page, and the signature's last stroke folds into the plane. Every motion is a short answer to the reader and ends
+  contact buttons as the reader reaches the end of the page, and the signature's last stroke folds into the plane.
+  There is a night version: it follows the system setting, and a small toggle in the nav pins day or night. Every motion is a short answer to the reader and ends
   exactly where scroll puts the thread; a few seconds after the reader stops, nothing moves and no frame is requested.
 
 ## Run it
@@ -71,6 +72,9 @@ items, the early experience, the closer and the footer. Change it there; the mar
   screens, down a 44px lane at the right edge on phones, never across text.
 - `src/thread/kit.ts` is the small drawing kit (lines, curves, arcs, rounded corners, a hand-drawn warp).
 - With `prefers-reduced-motion`, everything is drawn and nothing moves.
+- Day and night come from one set of tokens in `src/styles/tokens.css`, each written `light-dark(day, night)`. The page
+  follows `prefers-color-scheme` (no JavaScript needed); the nav toggle sets `data-theme` on `<html>`, kept in
+  `localStorage` and applied by an inline script in `<head>` before the first paint.
 - v2's motion (`src/thread/life.ts` and the "life" half of `engine.ts`) runs on one `requestAnimationFrame` clock
   that only runs while something moves. Each connector's free run bows on a spring and sums the modes of a plucked
   string; each drawing in `drawings.ts` is a function of a pose `t` from 0 to 1 that is exactly its rest shape at both
@@ -96,8 +100,9 @@ items, the early experience, the closer and the footer. Change it there; the mar
 - `node scripts/soak.mjs [url] [rounds] [widths] [cpu]` runs the rest and reaction flows over and over (with CPU
   throttling) and reports any time the page fails to go still.
 - v2's checks in `scripts/check.mjs` add: washes clear of text, the thread clear of text at full stretch, still at
-  rest, every reaction back to its exact rest shape, reduced motion, motion budgets, the safety valve, and v1
-  untouched.
+  rest, every reaction back to its exact rest shape, reduced motion, motion budgets, the safety valve, the night
+  toggle (and text contrast in both themes), and v1 untouched. Every screenshot check runs by day and by night
+  (night shots in `checks/accept/<width>-dark/` and files ending `-dark`).
 
 - `node scripts/artifact.mjs` (after `npm run build`) writes `artifact/portfolio.html` (git-ignored): the whole site in
   one file, with the font and scripts inlined, for publishing as a Claude artifact so it opens from a link on a phone.

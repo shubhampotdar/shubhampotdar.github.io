@@ -1,6 +1,6 @@
 // Acceptance checks (PLAN.md section 12, plus PLAN-v2.md section 8), run against a served build in headless Chrome.
 //   npm run build && npm run preview   (v2's preview, http://localhost:4331/)
-//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,valve,v1]
+//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,valve,theme,v1]
 // Writes screenshots to checks/accept/ and a JSON report to checks/report.json. Needs Google Chrome installed.
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -23,8 +23,11 @@ const SIZES = [
   [375, 812],
 ];
 const out = 'checks/accept';
+// v2: every screenshot check runs by day and by night (the system setting, as a reader's browser would report it)
+const THEMES = ['light', 'dark'];
+const sfx = (theme) => (theme === 'dark' ? '-dark' : '');
 mkdirSync(out, { recursive: true });
-const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, v1: {} };
+const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, v1: {} };
 const log = (...a) => console.log(...a);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -68,9 +71,9 @@ const THREAD_VS_TEXT_NO_NAV = THREAD_VS_TEXT.replace(
   "document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')].filter(e => !e.closest('#nav'))",
 );
 
-for (const [w, h] of run('viewports') ? SIZES : []) {
-  const v = (report.viewports[`${w}x${h}`] = { errors: [] });
-  const ctx = await ctxFor(w, h);
+for (const [theme, [w, h]] of run('viewports') ? THEMES.flatMap((t) => SIZES.map((s) => [t, s])) : []) {
+  const v = (report.viewports[`${w}x${h}${sfx(theme)}`] = { errors: [] });
+  const ctx = await ctxFor(w, h, { colorScheme: theme });
   const page = await ctx.newPage();
   page.on('console', (m) => m.type() === 'error' && v.errors.push(m.text()));
   page.on('pageerror', (e) => v.errors.push(e.message));
@@ -83,7 +86,7 @@ for (const [w, h] of run('viewports') ? SIZES : []) {
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(3600);
   v.cls = await page.evaluate(() => window.__cls);
-  const dir = `${out}/${w}`;
+  const dir = `${out}/${w}${sfx(theme)}`;
   mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: `${dir}/01-hero.png` });
 
@@ -147,18 +150,15 @@ for (const [w, h] of run('viewports') ? SIZES : []) {
     return { a: s.a, b: +s.b.toFixed(4), px: +(s.b * s.len).toFixed(1) };
   });
   await page.screenshot({ path: `${dir}/15-back-at-top.png` });
-  log(`${w}x${h}`, JSON.stringify({ threadVsText: v.threadVsText, sweep: v.threadVsTextSweep, partial: violations.length, plane: v.planeAtBottom, portrait: v.portraitWholeAtTop, errors: v.errors.length, cls: v.cls }));
+  log(`${w}x${h}${sfx(theme)}`, JSON.stringify({ threadVsText: v.threadVsText, sweep: v.threadVsTextSweep, partial: violations.length, plane: v.planeAtBottom, portrait: v.portraitWholeAtTop, errors: v.errors.length, cls: v.cls }));
   await ctx.close();
 }
 
 // check 5 (and v2 check 5): reduced motion. Everything drawn, and nothing moves: not with time, not with scrolling,
 // not with the pointer (hover on a drawing, a fast move across a run, a click on the portrait).
-for (const [w, h] of !run('reduced') ? [] : [
-  [1440, 900],
-  [375, 812],
-]) {
-  const r = (report.reduced[`${w}x${h}`] = {});
-  const ctx = await ctxFor(w, h, { reducedMotion: 'reduce' });
+for (const [theme, [w, h]] of !run('reduced') ? [] : THEMES.flatMap((t) => [[t, [1440, 900]], [t, [375, 812]]])) {
+  const r = (report.reduced[`${w}x${h}${sfx(theme)}`] = {});
+  const ctx = await ctxFor(w, h, { reducedMotion: 'reduce', colorScheme: theme });
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(600);
@@ -206,21 +206,18 @@ for (const [w, h] of !run('reduced') ? [] : [
   for (const f of [0.25, 0.5, 0.75, 1]) {
     await page.evaluate((ff) => scrollTo(0, ff * (document.documentElement.scrollHeight - innerHeight)), f);
     await settle(page);
-    await page.screenshot({ path: `${out}/reduced-${w}-${f}.png` });
+    await page.screenshot({ path: `${out}/reduced-${w}${sfx(theme)}-${f}.png` });
     same = same && (await snap()) === first;
   }
   r.nothingMoves = same && r.time.domChanges === 0 && !r.time.active && r.pointerMovesNothing && r.hooksRefused;
-  log('reduced', `${w}x${h}`, JSON.stringify(r));
+  log('reduced', `${w}x${h}${sfx(theme)}`, JSON.stringify(r));
   await ctx.close();
 }
 
 // check 6: JavaScript disabled, content and portrait present
-for (const [w, h] of !run('nojs') ? [] : [
-  [1440, 900],
-  [375, 812],
-]) {
-  const n = (report.noJs[`${w}x${h}`] = {});
-  const ctx = await ctxFor(w, h, { javaScriptEnabled: false });
+for (const [theme, [w, h]] of !run('nojs') ? [] : THEMES.flatMap((t) => [[t, [1440, 900]], [t, [375, 812]]])) {
+  const n = (report.noJs[`${w}x${h}${sfx(theme)}`] = {});
+  const ctx = await ctxFor(w, h, { javaScriptEnabled: false, colorScheme: theme });
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
   n.h1 = await page.textContent('h1');
@@ -234,8 +231,12 @@ for (const [w, h] of !run('nojs') ? [] : [
     return getComputedStyle(svg).visibility === 'visible' && r.width > 300 && pieces.length > 100 && ink > 10000 && pieces.every((p) => !p.hasAttribute('mask') && getComputedStyle(p).visibility === 'visible');
   });
   n.threadPaths = await page.$$eval('#thread path', (e) => e.length);
-  await page.screenshot({ path: `${out}/nojs-${w}.png`, fullPage: false });
-  log('no-js', `${w}x${h}`, JSON.stringify(n));
+  // night needs no JavaScript: the system setting alone turns the page
+  n.paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  n.paperOk = n.paper === (theme === 'dark' ? 'rgb(25, 25, 25)' : 'rgb(255, 255, 255)');
+  n.toggleHidden = await page.evaluate(() => document.querySelector('.nav__theme')?.hidden === true);
+  await page.screenshot({ path: `${out}/nojs-${w}${sfx(theme)}.png`, fullPage: false });
+  log('no-js', `${w}x${h}${sfx(theme)}`, JSON.stringify(n));
   await ctx.close();
 }
 
@@ -423,12 +424,12 @@ if (run('perf')) {
 
 // v2 check 1: no wash or disc box overlaps any text box (4px margin). Measured with reduced motion, where every wash
 // and the disc are fully in (--k = 1, scale 1, their largest), at the four sizes.
-for (const [w, h] of run('washes') ? SIZES : []) {
-  const ctx = await ctxFor(w, h, { reducedMotion: 'reduce' });
+for (const [theme, [w, h]] of run('washes') ? THEMES.flatMap((t) => SIZES.map((s) => [t, s])) : []) {
+  const ctx = await ctxFor(w, h, { reducedMotion: 'reduce', colorScheme: theme });
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(800);
-  const r = (report.washes[`${w}x${h}`] = await page.evaluate(() => {
+  const r = (report.washes[`${w}x${h}${sfx(theme)}`] = await page.evaluate(() => {
     const box = (e) => {
       const r = e.getBoundingClientRect();
       return { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY, w: r.width, h: r.height };
@@ -446,7 +447,8 @@ for (const [w, h] of run('washes') ? SIZES : []) {
     const shown = shapes.filter(([s, b]) => b.w > 0 && getComputedStyle(s).opacity === '1').length;
     return { shapes: shapes.length, shown, hits };
   }));
-  log('washes', `${w}x${h}`, JSON.stringify(r));
+  await page.screenshot({ path: `${out}/washes-${w}${sfx(theme)}.png`, fullPage: true });
+  log('washes', `${w}x${h}${sfx(theme)}`, JSON.stringify(r));
   await ctx.close();
 }
 
@@ -670,6 +672,76 @@ for (const [w, h] of run('valve') ? [[1440, 900], [375, 812]] : []) {
   v.ok = v.jammed && v.bentWhileJammed > 0 && v.activeWhileJammed && Math.abs(v.stoppedAfterMs - (4000 - v.runSinceInputMs)) < 900 && v.backAtRest && v.state.valves === 1 && !v.state.jammed && v.quiet.domChanges === 0 && v.quiet.framesRequested === 0 && !v.quiet.active;
   log('valve', `${w}x${h}`, JSON.stringify({ ok: v.ok, bent: v.bentWhileJammed, runSinceInputMs: Math.round(v.runSinceInputMs), stoppedAfterMs: v.stoppedAfterMs, backAtRest: v.backAtRest, valves: v.state.valves, quiet: v.quiet }));
   await ctx.close();
+}
+
+// v2 (Stage C): day and night. With no choice made the page follows the system; the toggle pins the other theme, which
+// survives a reload and is in place before anything is painted (the inline script in <head>); choosing the system's own
+// theme forgets the choice. In both themes the body text and the muted text keep at least 4.5:1 against the paper.
+if (run('theme')) {
+  const t = report.theme;
+  const look = (page) =>
+    page.evaluate(() => {
+      const b = document.querySelector('.nav__theme');
+      return {
+        theme: document.documentElement.dataset.theme ?? null,
+        pressed: b?.getAttribute('aria-pressed') ?? null,
+        shown: !!b && !b.hidden && b.getBoundingClientRect().width > 0,
+        paper: getComputedStyle(document.body).backgroundColor,
+        thread: getComputedStyle(document.querySelector('#thread')).color,
+        stored: localStorage.getItem('theme'),
+        bar: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content),
+      };
+    });
+  const contrast = (page) =>
+    page.evaluate(() => {
+      const rgba = (c) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const lum = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const paper = rgba(getComputedStyle(document.body).backgroundColor);
+      const out = {};
+      for (const sel of ['.closer__sub', 'dd', '.nav__link', '.footer p', '.closer__addr']) {
+        const e = document.querySelector(sel);
+        if (!e) continue;
+        const [r, g, b, a = 1] = rgba(getComputedStyle(e).color);
+        const ink = [r, g, b].map((v, i) => v * a + paper[i] * (1 - a));
+        const [hi, lo] = [lum(ink), lum(paper)].sort((x, y) => y - x);
+        out[sel] = +((hi + 0.05) / (lo + 0.05)).toFixed(2);
+      }
+      return out;
+    });
+  const paperOf = (dark) => (dark ? 'rgb(25, 25, 25)' : 'rgb(255, 255, 255)');
+  for (const system of THEMES) {
+    const ctx = await ctxFor(1440, 900, { colorScheme: system });
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    const r = (t[system] = {});
+    const night = system === 'dark';
+    r.start = await look(page);
+    r.contrastStart = await contrast(page);
+    await page.click('.nav__theme');
+    await page.waitForTimeout(700);
+    r.toggled = await look(page);
+    r.contrastToggled = await contrast(page);
+    // reload: the choice is on <html> and painted by the time the document has parsed
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    r.parsed = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme ?? null, paper: getComputedStyle(document.documentElement).backgroundColor }));
+    await page.waitForLoadState('load');
+    r.reloaded = await look(page);
+    await page.click('.nav__theme');
+    await page.waitForTimeout(700);
+    r.back = await look(page);
+    const other = night ? 'light' : 'dark';
+    const minContrast = Math.min(...Object.values(r.contrastStart), ...Object.values(r.contrastToggled));
+    r.ok =
+      r.start.shown && r.start.theme === null && r.start.pressed === String(night) && r.start.paper === paperOf(night) &&
+      r.toggled.theme === other && r.toggled.pressed === String(!night) && r.toggled.paper === paperOf(!night) && r.toggled.stored === other &&
+      r.toggled.bar.every((c) => c === (night ? '#ffffff' : '#191919')) &&
+      r.parsed.theme === other && r.parsed.paper === paperOf(!night) && r.reloaded.paper === paperOf(!night) &&
+      r.back.theme === null && r.back.stored === null && r.back.paper === paperOf(night) && r.back.pressed === String(night) &&
+      minContrast >= 4.5;
+    r.minContrast = minContrast;
+    log('theme', `system ${system}`, JSON.stringify({ ok: r.ok, start: r.start.paper, toggled: [r.toggled.theme, r.toggled.paper, r.toggled.stored, r.toggled.bar.join(' ')], parsed: r.parsed, back: [r.back.theme, r.back.stored, r.back.paper], thread: [r.start.thread, r.toggled.thread], minContrast }));
+    await ctx.close();
+  }
 }
 
 // v2 check 7: v1 untouched. main is still the v1.0 commit, the frozen copy is byte-for-byte the same, nothing pushed.

@@ -67,7 +67,7 @@ a {
 }
 
 ::selection {
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--selection);
 }
 
 .wrap {
@@ -85,8 +85,8 @@ a {
   z-index: 20;
   padding: 8px 14px;
   border-radius: 999px;
-  background: #000;
-  color: #fff;
+  background: var(--solid);
+  color: var(--on-solid);
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
@@ -120,17 +120,17 @@ a {
 }
 
 .btn--primary {
-  background: #000;
-  color: #fff;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 
 .btn--primary:hover {
-  background: #2c2c2b;
+  background: var(--solid-hover);
 }
 
 .btn--quiet {
   background: var(--paper-warm);
-  color: #000;
+  color: var(--ink);
 }
 
 .btn--quiet:hover {
@@ -201,7 +201,7 @@ a {
 }
 
 .nav__link:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--fill);
 }
 
 .nav__pill {
@@ -211,7 +211,7 @@ a {
   margin-left: 8px;
   padding: 0 14px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--fill-strong);
   color: var(--ink);
   font-size: 14px;
   line-height: 1;
@@ -221,7 +221,46 @@ a {
 }
 
 .nav__pill:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--fill-hover);
+}
+
+/* v2: day or night. A small round icon button after the pill: a line moon by day, a line sun by night. */
+.nav__theme {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav__theme[hidden] {
+  display: none;
+}
+
+.nav__theme:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.nav__theme svg {
+  grid-area: 1 / 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav__theme[aria-pressed='true'] .nav__moon,
+.nav__theme[aria-pressed='false'] .nav__sun {
+  visibility: hidden;
 }
 
 /* ---------------------------------------------------------------- shared type */
@@ -525,7 +564,8 @@ a {
 }
 
 /* One piece of ink per stroke. Neighbouring pieces overlap by a pixel so the whole drawing has no seams, so they are
-   painted in the solid equivalent of --ink on white (rgba(0,0,0,.95) over #fff), where overlaps cannot darken. */
+   painted in the solid equivalent of --ink on the paper (by day, rgba(0,0,0,.95) over #fff), where overlaps cannot
+   darken. */
 .portrait__piece {
   fill: var(--ink-solid);
   fill-rule: evenodd;

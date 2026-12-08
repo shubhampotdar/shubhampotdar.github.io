@@ -1,33 +1,50 @@
 /* Design tokens. Measured from notion.com (2026-11-25); Inter stands in for Notion's licensed display face. */
 :root {
-  /* colour: black line on white; colour only ever sits behind the line (v2), and the focus ring */
-  --ink: rgba(0, 0, 0, 0.95);
-  --ink-solid: #0d0d0d; /* --ink composited on white, for shapes that overlap */
-  --ink-body: rgba(0, 0, 0, 0.9);
-  --ink-muted: rgba(0, 0, 0, 0.54);
-  --ink-faint: oklch(0.7003 0.0079 80.7);
-  --paper: #fff;
-  --paper-warm: #f6f5f4;
-  --paper-warm-hover: #efedeb;
-  --hairline: rgba(0, 0, 0, 0.1);
-  --hairline-soft: oklch(0.9523 0.0028 84.6);
-  --focus: #0075de;
+  /* v2: day and night. Every colour below is light-dark(day, night): the page follows the reader's system setting,
+     and the toggle in the nav pins one or the other (data-theme on <html>, which sets color-scheme). Night is Notion's
+     dark: paper #191919, a white line, the washes in its dark tag colours. */
+  color-scheme: light dark;
 
-  /* v2: one flat wash of colour behind each drawing, tuned in OKLCH so all eight carry the same weight */
-  --wash-yellow: #fbe09f;
-  --wash-orange: #fdc89e;
-  --wash-red: #ffbdb3;
-  --wash-pink: #f9c3d6;
-  --wash-purple: #d6c6f5;
-  --wash-blue: #b4dcf7;
-  --wash-green: #b6e3c1;
-  --wash-brown: #e7c5a9;
-  --wash-disc: #fef0c9; /* behind the portrait: softer than the coin */
-  /* the palest versions, for the figure tiles and the tag */
-  --tint-yellow: #fbf3db;
-  --tint-purple: #f4f0f9;
-  --tint-orange: #fbecdd;
-  --tag-orange: #fadec9;
+  /* colour: a black line on white by day, a white line on near-black by night; colour only ever sits behind the line
+     (v2), and the focus ring */
+  --ink: light-dark(rgba(0, 0, 0, 0.95), rgba(255, 255, 255, 0.92));
+  --ink-solid: light-dark(#0d0d0d, #ececec); /* --ink composited on the paper, for shapes that overlap */
+  --ink-body: light-dark(rgba(0, 0, 0, 0.9), rgba(255, 255, 255, 0.81));
+  --ink-muted: light-dark(rgba(0, 0, 0, 0.54), rgba(255, 255, 255, 0.47));
+  --ink-faint: light-dark(oklch(0.7003 0.0079 80.7), oklch(0.44 0.006 80.7));
+  --paper: light-dark(#fff, #191919);
+  --paper-warm: light-dark(#f6f5f4, #252525);
+  --paper-warm-hover: light-dark(#efedeb, #2f2f2f);
+  --hairline: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1));
+  --hairline-soft: light-dark(oklch(0.9523 0.0028 84.6), oklch(0.265 0.002 84.6));
+  --focus: light-dark(#0075de, #3a92ea);
+  /* the solid button: ink on paper, inverted */
+  --solid: light-dark(#000, #ececec);
+  --solid-hover: light-dark(#2c2c2b, #d3d3d3);
+  --on-solid: light-dark(#fff, #191919);
+  /* faint fills for hovers and pills, and the text selection */
+  --fill: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.055));
+  --fill-strong: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.075));
+  --fill-hover: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.11));
+  --selection: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.16));
+
+  /* v2: one flat wash of colour behind each drawing, tuned in OKLCH so all eight carry the same weight. Night: the hues
+     of Notion's dark tag colours, evened out to one lightness (Notion's own run from 0.36 to 0.53, so its yellow
+     shouts and its purple sinks), sitting under the white line the way the day washes sit under the black one */
+  --wash-yellow: light-dark(#fbe09f, oklch(0.44 0.085 76));
+  --wash-orange: light-dark(#fdc89e, oklch(0.44 0.09 56));
+  --wash-red: light-dark(#ffbdb3, oklch(0.44 0.09 28));
+  --wash-pink: light-dark(#f9c3d6, oklch(0.44 0.09 352));
+  --wash-purple: light-dark(#d6c6f5, oklch(0.44 0.09 305));
+  --wash-blue: light-dark(#b4dcf7, oklch(0.44 0.08 256));
+  --wash-green: light-dark(#b6e3c1, oklch(0.44 0.075 157));
+  --wash-brown: light-dark(#e7c5a9, oklch(0.44 0.065 45));
+  --wash-disc: light-dark(#fef0c9, oklch(0.355 0.055 78)); /* behind the portrait: softer than the coin */
+  /* the palest versions, for the figure tiles and the tag (by night, the quietest: just off the paper) */
+  --tint-yellow: light-dark(#fbf3db, #2c271d);
+  --tint-purple: light-dark(#f4f0f9, #27232e);
+  --tint-orange: light-dark(#fbecdd, #2d241d);
+  --tag-orange: light-dark(#fadec9, #5c3b23);
   --shadow: 0 0.175px 1.041px rgba(0, 0, 0, 0.01), 0 0.8px 2.925px rgba(0, 0, 0, 0.02),
     0 2.025px 7.847px rgba(0, 0, 0, 0.027), 0 4px 18px rgba(0, 0, 0, 0.04);
 
@@ -80,4 +97,13 @@
     --gap-phase: 56px;
     --lane: 44px;
   }
+}
+
+/* the toggle in the nav pins a theme; with no choice made (or no JavaScript) the system setting decides */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
