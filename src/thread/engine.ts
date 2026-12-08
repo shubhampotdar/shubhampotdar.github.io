@@ -3,11 +3,17 @@
 // One thread: the portrait (drawn through a mask of its traced strokes), then for every station a connector and a
 // drawing, ending at the paper plane. Every segment owns a vertical band of the document. Two horizontal lines ride
 // the viewport: the head line draws a segment as it sweeps down through its band, the tail line pulls it back out.
-// Scroll position is the only clock (the portrait's one-off draw-in on load is the single exception), so the whole
-// thing reverses exactly.
+// Scroll position places the thread (the portrait's draw-in on load is the one exception), so the whole thing reverses
+// exactly.
+//
+// v2 adds life (PLAN-v2.md section 4). Time may add a short answer to something the reader did: the free runs bow when
+// the page scrolls and can be plucked, the loose end swings and can be pulled, each drawing answers a hover or a tap
+// once. Every answer decays back to exactly where scroll put the thread. One requestAnimationFrame loop serves all of
+// it, and once everything is at rest it requests nothing.
 
 import { DRAWINGS } from './drawings';
 import { clamp01, lenOf, smoothstep, type Pt } from './kit';
+import { MODES, PLUCK_END, pluck, pluckAt, spring, xAt, type Run, type Spring } from './life';
 import { entryOf, placeDrawing, type Box } from './place';
 import { connector, knotAt, type Box2 } from './route';
 
@@ -16,6 +22,7 @@ const TAIL_LINE = 0.1; // whatever rises above this line is pulled back out
 const UNRAVEL = 0.62; // viewport heights of scroll that pull the whole portrait out
 const RAMP = 0.6; // over the last RAMP viewport heights of scroll the head line slides to the bottom edge
 const INTRO_MS = 2800; // the portrait draws itself once on load
+const REDRAW_MS = 1900; // and again, a little quicker, when it is clicked
 // If the reader scrolls during the intro, the draw-in speeds up, and the thread then runs along its own length to catch
 // up with them: it closes the distance with a short exponential ease (CATCH_TAU) but never slower than CATCH_MIN.
 const INTRO_SCROLLED = 6;
@@ -28,12 +35,30 @@ const LOOP_D = 26; // px: loops on long runs of the rail (17 in the phone lane)
 const LOOP_D_PHONE = 17;
 const TEXT_CLEAR = 6; // px: a loop keeps at least this far from any text box
 
+// life (PLAN-v2.md section 4)
+const SWAY_GAIN = 0.012; // px of bow per px/s of scroll
+const SWAY_W = 2 * Math.PI * 2.4; // the bow's spring: about 2.4Hz
+const SWAY_Z = 0.32; // and its damping ratio
+const AMP_MAX = 9; // px: the most a run may move sideways
+const AMP_GAP = 6; // px: kept between a run at full stretch and the nearest text
+const AMP_MIN = 3; // px: a run with less room than this does not move at all
+const PLUCK_SPEED = 150; // px/s: a pointer crossing a run faster than this plucks it
+const TOUCH_R = 14; // px: a finger landing this close to a run plucks it
+const TOUCH_H = 8; // px: and how hard
+const PEND_W = 5; // rad/s: the loose end's swing (a period of about 1.3s)
+const PEND_Z = 0.3; // settled in about 3s
+const PEND_FADE = 60; // px of scroll over which the swing fades out
+const PULL_FADE = 80; // px of scroll over which the label fades out
+const PULL_RATE = 1.4; // px of scroll per px of drag on the loose end
+const GRAB_R = 12; // px: how close to the loose end a mouse can grab it
+
 const NS = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
 const svg = document.getElementById('thread') as unknown as SVGSVGElement | null;
 const portrait = document.getElementById('portrait');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
+const pull = document.querySelector<HTMLAnchorElement>('.pull');
 
 interface Seg {
   path: SVGPathElement;
@@ -67,6 +92,12 @@ interface LineSeg extends Seg {
   final: boolean;
   name?: string; // drawings only
   box?: Box;
+  rest: Pt[]; // where scroll puts it
+  restD: string;
+  restLen: number;
+  bent: boolean; // its path is not restD right now
+  run?: Run; // connectors: the free run that can sway
+  strs?: string[]; // its points as path commands, to rewrite a bent connector quickly
 }
 
 let pSegs: PortraitSeg[] = [];
@@ -79,7 +110,8 @@ let width = 0;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 // intro state
-let introT = 0; // 0..1 over INTRO_MS
+let introT = 0; // 0..1 over introMs
+let introMs = INTRO_MS;
 let catchPx = 0; // after the draw-in: how far along the line the thread has caught up, px
 let scrollReach = 0; // how far along the line the scroll position says the head should be, px
 let introDone = false;
@@ -89,13 +121,30 @@ let lastShare = NaN;
 let navScrolled = false;
 let lastP = -1; // scroll progress written to the nav
 let lastDisc = -1; // the portrait's disc, written to the portrait
+let lastPull = -1; // the label's opacity
+let again = false; // the portrait can be clicked to draw it again
 const threadLen = document.querySelector<HTMLElement>('.thread-len');
+
+// life state
+let simT = 0; // ms: the engine's own clock, which only runs while something is live
+let live = false; // something is still moving
+let vel = 0; // smoothed scroll velocity, px/s
+let lastY = 0;
+const pend: Spring = { x: 0, v: 0 }; // the loose end's swing, radians
+let lean: Float64Array = new Float64Array(0); // per point of the first connector: px sideways per radian of swing
+let leanMax = 0; // px per radian at the knot
+let swingMax = 0; // rad: the most it may swing before it would come near the label
+let looseN = 0; // points of the first connector that make up the loose end at the top of the page
+let stressK = 0; // test hook: every run and the loose end at full stretch (+1 or -1)
+let frozen = false; // test hook: the clock only moves when advance() is called (for film strips)
+let act: { seg: LineSeg; t0: number; ms: number } | null = null; // the drawing answering the reader, one at a time
+const coef = new Float64Array(MODES);
 
 // With ?perf in the URL, the time each frame's script takes is recorded (scripts/check.mjs reads it).
 const perf: number[] | null = location.search.includes('perf') ? [] : null;
 const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
 
-// A small read-only window into the engine, for the acceptance checks in scripts/check.mjs.
+// A small window into the engine, for the acceptance checks in scripts/check.mjs and the film strips (scripts/film.mjs).
 (window as unknown as { __thread: unknown }).__thread = {
   segments: () => lSegs.map((l) => ({ name: l.name ?? null, box: l.box ?? null, a: l.a, b: l.b, len: l.len })),
   portrait: () => pSegs.map((p) => ({ a: p.a, b: p.b })),
@@ -116,6 +165,52 @@ const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
     const ms = (performance.now() - t0) / (2 * reps);
     frame();
     return ms;
+  },
+  /** Is anything moving, or a frame requested? */
+  active: () => queued || live || !introDone,
+  /** What is keeping it awake, if anything (for the checks' error messages). */
+  state: () => ({
+    queued,
+    live,
+    introDone,
+    frozen,
+    vel,
+    scrollY,
+    lastY,
+    act: act?.seg.name ?? null,
+    drag: !!drag,
+    pend: [pend.x, pend.v],
+    bows: lSegs.filter((l) => l.run && (l.run.bow.x || l.run.bow.v)).length,
+    plucks: lSegs.reduce((n, l) => n + (l.run?.plucks.length ?? 0), 0),
+  }),
+  /** Every run and the loose end at their largest displacement, one way (1) or the other (-1); 0 to let go. */
+  stress: (k: number) => {
+    stressK = k;
+    frame();
+  },
+  react: (name: string) => react(name),
+  /** The free runs: where they are and how far each may move. */
+  runs: () => lSegs.filter((l) => l.run).map((l) => ({ y0: l.run!.y0, y1: l.run!.y1, x: xAt(l.run!, (l.run!.y0 + l.run!.y1) / 2), amp: l.run!.amp, f1: l.run!.f1 })),
+  /** Pluck the run at document height y, h px (signed). */
+  pluck: (y: number, h: number) => {
+    if (reduced.matches) return false;
+    const r = lSegs.find((l) => l.run && l.run.amp && y > l.run.y0 && y < l.run.y1)?.run;
+    if (r) pluckRun(r, y, h);
+    return !!r;
+  },
+  swing: (v: number) => {
+    if (reduced.matches) return;
+    pend.v += v;
+    request();
+  },
+  /** Film strips: stop the clock, then move it on by hand. */
+  freeze: (on: boolean) => {
+    frozen = on;
+    lastTick = 0;
+    if (!on) request();
+  },
+  advance: (ms: number) => {
+    for (let t = 0; t < ms; t += 16) advance(Math.min(16, ms - t));
   },
 };
 // If the fallback timer already gave up on us (slow load), skip the draw-in rather than flash the portrait away.
@@ -182,11 +277,13 @@ function showPiece(seg: PortraitSeg, a: number, b: number) {
   seg.masked = true;
 }
 
-const dOf = (pts: Pt[]) => {
-  let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-  for (let i = 1; i < pts.length; i++) d += 'L' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+// a tenth of a pixel is plenty, and rounding is quicker than toFixed (a reacting drawing writes 1000-odd points a frame)
+const cmd = (i: number, x: number, y: number) => (i ? 'L' : 'M') + Math.round(x * 10) / 10 + ' ' + Math.round(y * 10) / 10;
+function dOf(pts: Pt[]) {
+  let d = '';
+  for (let i = 0; i < pts.length; i++) d += cmd(i, pts[i][0], pts[i][1]);
   return d;
-};
+}
 
 const docBox = (el: Element): Box => {
   const r = el.getBoundingClientRect();
@@ -201,6 +298,71 @@ function stableVh() {
   const h = probe.offsetHeight || innerHeight;
   probe.remove();
   return h;
+}
+
+/** How far a run of points may move sideways before it comes within AMP_GAP of text or the edge of the page (0: not at all). */
+function roomOf(pts: Pt[], i0: number, i1: number, boxes: Box2[]) {
+  let gap = AMP_MAX + AMP_GAP;
+  for (let i = i0; i <= i1; i++) {
+    const [x, y] = pts[i];
+    gap = Math.min(gap, width - x);
+    for (const b of boxes) {
+      if (y < b.y0 - 6 || y > b.y1 + 6) continue;
+      gap = Math.min(gap, x >= b.x1 ? x - b.x1 : x <= b.x0 ? b.x0 - x : 0);
+    }
+  }
+  const amp = Math.min(AMP_MAX, gap - AMP_GAP);
+  return amp < AMP_MIN ? 0 : amp;
+}
+
+/** The free run of a connector: the points between y0 and y1 (the part that sways), or nothing if it is too short. */
+function runOf(pts: Pt[], y0: number, y1: number, boxes: Box2[]): Run | undefined {
+  if (y1 - y0 < 60) return undefined;
+  let i0 = pts.findIndex((p) => p[1] >= y0 - 0.01);
+  if (i0 < 0) return undefined;
+  let i1 = i0;
+  while (i1 + 1 < pts.length && pts[i1 + 1][1] <= y1 + 0.01) i1++;
+  if (i1 - i0 < 4) return undefined;
+  i0 = Math.max(i0, 1);
+  const n = i1 - i0 + 1;
+  const su = new Float64Array(n);
+  const cu = new Float64Array(n);
+  const ys: number[] = [];
+  const xs: number[] = [];
+  for (let j = 0; j < n; j++) {
+    const [x, y] = pts[i0 + j];
+    const u = clamp01((y - y0) / (y1 - y0));
+    su[j] = Math.sin(Math.PI * u);
+    cu[j] = Math.cos(Math.PI * u);
+    if (!ys.length || y > ys[ys.length - 1]) {
+      ys.push(y);
+      xs.push(x);
+    }
+  }
+  const L = y1 - y0;
+  return { i0, i1, y0, y1, su, cu, amp: roomOf(pts, i0, i1, boxes), f1: Math.min(4.5, Math.max(1.6, 1400 / L)), bow: { x: 0, v: 0 }, plucks: [], ys, xs, last: -1e9 };
+}
+
+/** Put the "Pull the thread" label beside the lower half of the loose end, on the side with room. Returns its box. */
+function placePull(loose: Pt[]): Box2 | null {
+  if (!pull || !loose.length) return null;
+  pull.classList.add('is-placed');
+  const parent = pull.offsetParent;
+  if (!parent) return null;
+  const w = pull.offsetWidth;
+  const h = pull.offsetHeight;
+  const ys = loose.map((p) => p[1]);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const cy = top + (bottom - top) * 0.7;
+  const band = loose.filter((p) => p[1] > cy - h / 2 - 10 && p[1] < cy + h / 2 + 10);
+  const near = band.length ? band : loose;
+  let x = Math.min(...near.map((p) => p[0])) - 20 - w;
+  if (x < 12) x = Math.max(...near.map((p) => p[0])) + 20;
+  const pb = docBox(parent);
+  pull.style.left = (x - pb.x).toFixed(1) + 'px';
+  pull.style.top = (cy - h / 2 - pb.y).toFixed(1) + 'px';
+  return { x0: x, y0: cy - h / 2, x1: x + w, y1: cy + h / 2 };
 }
 
 function build() {
@@ -269,8 +431,8 @@ function build() {
   const maxX = width - 6;
 
   const stations = [...document.querySelectorAll<HTMLElement>('[data-draw]')].filter((el) => el.offsetParent);
-  // text boxes, so loops can stay clear of them
-  const text: Box2[] = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')]
+  // text boxes, so loops (and later, how far each run may sway) can stay clear of them; the label is placed below
+  const text: Box2[] = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a:not(.pull),.tile,.tag')]
     .map((e) => docBox(e))
     .filter((b) => b.w && b.h)
     .map((b) => ({ x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
@@ -281,15 +443,19 @@ function build() {
   let hintEnd = 0;
   lSegs = [];
   let cum = 0;
+  const spans: { l: LineSeg; y0: number; y1: number }[] = [];
   const add = (pts: Pt[], h0: number, h1: number, t0: number, t1: number, first = false, final = false, name?: string, box?: Box, el?: HTMLElement) => {
-    if (pts.length < 2) return;
+    if (pts.length < 2) return null;
     const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', dOf(pts));
+    const d = dOf(pts);
+    path.setAttribute('d', d);
     path.setAttribute('visibility', 'hidden');
     g.appendChild(path);
     const len = lenOf(pts);
-    lSegs.push({ path, len, a: -1, b: -1, vis: false, full: true, el, k: -1, h0, h1: Math.max(h1, h0 + 1), t0, t1: Math.max(t1, t0 + 1), cum, first, final, name, box });
+    const l: LineSeg = { path, len, a: -1, b: -1, vis: false, full: true, el, k: -1, h0, h1: Math.max(h1, h0 + 1), t0, t1: Math.max(t1, t0 + 1), cum, first, final, name, box, rest: pts, restD: d, restLen: len, bent: false };
+    lSegs.push(l);
     cum += len;
+    return l;
   };
 
   let from = exit;
@@ -315,15 +481,18 @@ function build() {
       inRoom = Math.max(40, Math.min(150, at[1] - clearTop));
       bandEnd = box.y + box.h - Math.max(box.h * 1.6, 200);
     }
-    let pts = connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX, loop });
+    const c = connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX, loop });
+    let pts = c.pts;
+    let l: LineSeg | null;
     if (first) {
       // the loose end hanging from the table line ends in a small knot
       const tied = knotAt(pts, (lane ? HINT_PX_PHONE : HINT_PX) - KNOT * 0.6, KNOT, 1);
       pts = tied.pts;
       hintEnd = tied.end;
       // fix 1: start moving on the first pixel of scroll; fix 2: the tail passes straight from the portrait into it
-      add(pts, Math.min(from[1], HEAD_LINE * vh), bandEnd, (UNRAVEL + TAIL_LINE) * vh, bandEnd, true);
-    } else add(pts, from[1], bandEnd, from[1], bandEnd);
+      l = add(pts, Math.min(from[1], HEAD_LINE * vh), bandEnd, (UNRAVEL + TAIL_LINE) * vh, bandEnd, true);
+    } else l = add(pts, from[1], bandEnd, from[1], bandEnd);
+    if (l) spans.push({ l, y0: c.y0, y1: c.y1 });
 
     const drawing = placeDrawing(name, box);
     add(drawing, bandEnd, box.y + box.h, bandEnd, box.y + box.h, false, final, name, box, el);
@@ -335,9 +504,57 @@ function build() {
   });
 
   hint = lSegs.length ? Math.min(0.25, hintEnd / lSegs[0].len) : 0;
+
+  // ---- the loose end: its label, and how it swings -----------------------------------------------------------------
+  const head = lSegs[0];
+  lean = new Float64Array(0);
+  leanMax = swingMax = 0;
+  looseN = 0;
+  if (head) {
+    const pts = head.rest;
+    const sAt: number[] = [0];
+    for (let i = 1; i < pts.length; i++) sAt.push(sAt[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    while (looseN < pts.length && sAt[looseN] <= hintEnd) looseN++;
+    const label = placePull(pts.slice(0, looseN));
+    if (label) text.push(label);
+    // a pendulum hanging from the table line: each point moves sideways by its drop below the pivot, fading out a little
+    // way past the knot (where the thread is still hidden at the top of the page), and gone before the free run begins,
+    // so the swing and the run's own bow never add up
+    const sp = spans.find((x) => x.l === head);
+    const runAt = sp ? pts.findIndex((p) => p[1] >= sp.y0 - 0.01) : -1;
+    const reach = Math.min(hintEnd + 160, runAt > 0 ? sAt[runAt] - 4 : Infinity);
+    const fade = Math.max(10, reach - hintEnd - 20);
+    const n = sAt.findIndex((s) => s > reach);
+    lean = new Float64Array(n < 0 ? pts.length : n);
+    for (let i = 0; i < lean.length; i++) {
+      lean[i] = (pts[i][1] - pts[0][1]) * smoothstep(sAt[i] / 30) * (1 - smoothstep((sAt[i] - hintEnd - 20) / fade));
+      if (i < looseN) leanMax = Math.max(leanMax, Math.abs(lean[i]));
+    }
+    // the most it may swing: clear of the label (and any other text) by AMP_GAP, and inside the page
+    swingMax = 0.25;
+    for (let i = 0; i < lean.length; i++) {
+      const k = Math.abs(lean[i]);
+      if (k < 1) continue;
+      const [x, y] = pts[i];
+      swingMax = Math.min(swingMax, (width - 2 - x) / k);
+      for (const b of text) {
+        if (y < b.y0 - 6 || y > b.y1 + 6) continue;
+        const gap = x >= b.x1 ? x - b.x1 : x <= b.x0 ? b.x0 - x : 0;
+        swingMax = Math.min(swingMax, Math.max(0, gap - AMP_GAP) / k);
+      }
+    }
+  }
+  // the free runs, and how far each may sway (now that the label is placed)
+  for (const sp of spans) sp.l.run = runOf(sp.l.rest, sp.y0, sp.y1, text);
+
   lastU = lastShare = NaN;
-  lastP = lastDisc = -1;
-  for (const st of stations) st.style.removeProperty('--k');
+  lastP = lastDisc = lastPull = -1;
+  act = null;
+  pend.x = pend.v = 0;
+  for (const st of stations) {
+    st.style.removeProperty('--k');
+    st.style.removeProperty('--r');
+  }
   // the footer gives the thread's real length: the portrait as drawn plus every line, at 96px to the inch
   if (threadLen) threadLen.textContent = `, ${(((portraitPx + cum) / 96) * 0.0254).toFixed(1)} m long`;
 }
@@ -354,6 +571,7 @@ function frame(y = scrollY) {
   if (reduced.matches) {
     for (const p of pSegs) showPiece(p, 0, 1);
     for (const l of lSegs) {
+      if (l.bent) unbend(l);
       show(l, 0, 1);
       wash(l, 1);
     }
@@ -390,12 +608,122 @@ function frame(y = scrollY) {
     if (head > 0) scrollReach = l.cum + head * l.len;
     if (!introDone) head = Math.min(head, clamp01((lineReach - l.cum) / l.len));
     const tail = l.final ? 0 : clamp01((Q - l.t0) / (l.t1 - l.t0));
+    if (l.run || l.first) bend(l, y); // before show: a bent run is a little longer
     show(l, tail, head);
     // a drawing's wash arrives as the drawing completes and leaves before the thread does
     if (l.el) wash(l, clamp01((head - 0.55) / 0.45) * (1 - clamp01(tail / 0.35)));
   }
   if (!introDone && introT >= 1 && lineReach >= scrollReach - 0.5) introDone = true;
+  if (act) answer();
+  const can = introDone && y < 40;
+  if (can !== again) {
+    again = can;
+    portrait?.classList.toggle('is-again', can);
+  }
+}
 
+/** The loose end's swing right now, radians: faded out over the first PEND_FADE px of scroll, and never too far. */
+function swingNow(y: number) {
+  if (!leanMax || !swingMax) return 0;
+  if (stressK) return stressK * swingMax;
+  const s = pend.x * (1 - smoothstep(y / PEND_FADE));
+  return swingMax * Math.tanh(s / swingMax);
+}
+
+/** Bend a connector away from rest by its sway, its plucks and (the first one) the swing of the loose end; or put it back. */
+function bend(l: LineSeg, y: number) {
+  const r = l.run;
+  const sw = l.first ? swingNow(y) : 0;
+  const swing = Math.abs(sw) * leanMax > 0.02;
+  let runs = false;
+  if (r && r.amp) {
+    if (stressK) runs = true;
+    else if (l.vis && r.y1 > y - 40 && r.y0 < y + innerHeight + 40 && (r.bow.x !== 0 || r.plucks.length)) runs = true;
+  }
+  if (!swing && !runs) {
+    if (l.bent) unbend(l);
+    return;
+  }
+  if (runs && r && !stressK) {
+    coef.fill(0);
+    coef[0] = r.bow.x;
+    for (const p of r.plucks) pluckAt(p, (simT - p.t0) / 1000, r.f1, coef);
+  }
+  const pts = l.rest;
+  const strs = (l.strs ??= pts.map((p, i) => cmd(i, p[0], p[1])));
+  let d = '';
+  let len = 0;
+  let px = 0;
+  let py = 0;
+  for (let i = 0; i < pts.length; i++) {
+    let x = pts[i][0];
+    const yy = pts[i][1];
+    let moved = false;
+    if (swing && i < lean.length) {
+      x += sw * lean[i];
+      moved = true;
+    }
+    if (runs && r && i >= r.i0 && i <= r.i1) {
+      const j = i - r.i0;
+      let D: number;
+      if (stressK) D = stressK * r.amp * Math.min(1, 10 * r.su[j]);
+      else {
+        // sum of the modes: sin(n pi u) by the recurrence s(n+1) = 2 cos(pi u) s(n) - s(n-1)
+        const c2 = 2 * r.cu[j];
+        let s0 = 0;
+        let s1 = r.su[j];
+        D = 0;
+        for (let n = 0; n < MODES; n++) {
+          D += coef[n] * s1;
+          const s2 = c2 * s1 - s0;
+          s0 = s1;
+          s1 = s2;
+        }
+        D = r.amp * Math.tanh(D / r.amp); // never further than its room, and softly so
+      }
+      x += D;
+      moved = true;
+    }
+    d += moved ? cmd(i, x, yy) : strs[i];
+    if (i) len += Math.hypot(x - px, yy - py);
+    px = x;
+    py = yy;
+  }
+  l.path.setAttribute('d', d);
+  l.bent = true;
+  if (Math.abs(len - l.len) > 0.005) {
+    l.len = len;
+    l.a = -1; // the dash has to be worked out again for the new length
+  }
+}
+
+function unbend(l: LineSeg) {
+  l.path.setAttribute('d', l.restD);
+  l.bent = false;
+  if (l.len !== l.restLen) {
+    l.len = l.restLen;
+    l.a = -1;
+  }
+}
+
+/** One drawing answering the reader: its pose at this moment, or back to rest, exactly, when it is done. */
+function answer() {
+  if (!act) return;
+  const l = act.seg;
+  const t = (simT - act.t0) / act.ms;
+  if (t >= 1 || !(l.a === 0 && l.b === 1) || reduced.matches || !l.name || !l.box) {
+    l.path.setAttribute('d', l.restD);
+    l.bent = false;
+    l.el?.style.removeProperty('--r');
+    act = null;
+    return;
+  }
+  if (t <= 0) return;
+  // only while the drawing is whole, so its dash (worked out from the rest length, which is left alone) is not in use
+  l.path.setAttribute('d', dOf(placeDrawing(l.name, l.box, t)));
+  l.bent = true;
+  // the wash answers too: up to 1.06 and back
+  l.el?.style.setProperty('--r', Math.sin(Math.PI * t).toFixed(3));
 }
 
 /** The station's wash, at k (0 gone, 1 there). Written only when it changes. */
@@ -413,7 +741,10 @@ function disc(k: number) {
   portrait.style.setProperty('--dk', String(q));
 }
 
-/** The nav's hairline appears once the page has scrolled; a thin ink line along it shows how far down the reader is. */
+/**
+ * Scroll-linked chrome: the nav's hairline appears once the page has scrolled, a thin line along it shows how far down
+ * the reader is, and the "Pull the thread" label fades over the first PULL_FADE px.
+ */
 function progress(y: number) {
   if (navScrolled !== y > 2) {
     navScrolled = y > 2;
@@ -424,34 +755,232 @@ function progress(y: number) {
     lastP = p;
     nav?.style.setProperty('--p', String(p));
   }
+  const o = Math.round((1 - smoothstep(y / PULL_FADE)) * 100) / 100;
+  if (pull && o !== lastPull) {
+    lastPull = o;
+    pull.style.opacity = String(o);
+    pull.style.visibility = o > 0 ? '' : 'hidden';
+  }
+}
+
+// ---- life ---------------------------------------------------------------------------------------------------------
+/** Move every spring, pluck and swing on by dt seconds. Returns whether anything is still moving. */
+function step(dt: number) {
+  if (reduced.matches) return false;
+  const y = scrollY;
+  const raw = dt > 0 ? (y - lastY) / dt : 0;
+  lastY = y;
+  vel += (raw - vel) * (1 - Math.exp(-dt / 0.09));
+  if ((raw === 0 && Math.abs(vel) < 3) || !Number.isFinite(vel)) vel = 0;
+  let moving = vel !== 0 || !!drag || !!act;
+  for (const l of lSegs) {
+    const r = l.run;
+    if (!r || !r.amp) continue;
+    const target = Math.max(-r.amp, Math.min(r.amp, -vel * SWAY_GAIN));
+    if (target !== 0 || r.bow.x !== 0 || r.bow.v !== 0) {
+      spring(r.bow, target, dt, SWAY_W, SWAY_Z);
+      if (target === 0 && Math.abs(r.bow.x) < 0.02 && Math.abs(r.bow.v) < 0.5) r.bow.x = r.bow.v = 0;
+      else moving = true;
+    }
+    if (r.plucks.length) {
+      r.plucks = r.plucks.filter((p) => simT - p.t0 < PLUCK_END * 1000);
+      if (r.plucks.length) moving = true;
+    }
+  }
+  if (y > PEND_FADE) pend.x = pend.v = 0;
+  else if (pend.x !== 0 || pend.v !== 0) {
+    spring(pend, 0, dt, PEND_W, PEND_Z);
+    if (Math.abs(pend.x) * leanMax < 0.03 && Math.abs(pend.v) * leanMax < 0.3) pend.x = pend.v = 0;
+    else moving = true;
+  }
+  return moving;
+}
+
+function pluckRun(r: Run, y: number, h: number) {
+  const u0 = Math.min(0.97, Math.max(0.03, (y - r.y0) / (r.y1 - r.y0)));
+  const hh = Math.sign(h) * Math.min(Math.abs(h), r.amp);
+  r.plucks.push(pluck(u0, hh, simT));
+  if (r.plucks.length > 4) r.plucks.shift();
+  r.last = simT;
+  request();
+}
+
+/** A drawing answers the reader, if it is completely drawn and nothing else is answering. */
+function react(name: string) {
+  if (reduced.matches || act) return false;
+  const l = lSegs.find((s) => s.name === name);
+  if (!l || !(l.a === 0 && l.b === 1) || !l.box) return false;
+  act = { seg: l, t0: simT, ms: DRAWINGS[name]?.ms ?? 800 };
+  request();
+  return true;
+}
+
+// ---- the reader's pointer -----------------------------------------------------------------------------------------
+let last: { x: number; y: number; t: number; sy: number } | null = null; // last pointer sample, client px
+let hovered: string | null = null;
+let grab = false;
+let drag: { y0: number; s0: number } | null = null;
+let tap: { x: number; y: number; t: number } | null = null;
+
+const runsInView = () => lSegs.filter((l) => l.run && l.run.amp && l.vis && l.run.y1 > scrollY && l.run.y0 < scrollY + innerHeight);
+
+/** Is the point (document px) within r of the loose end, as it hangs at the top of the page? */
+function nearLoose(x: number, y: number, r: number) {
+  const l = lSegs[0];
+  if (!l || !introDone || scrollY > 30 || !looseN) return false;
+  for (let i = 0; i < looseN; i += 2) if (Math.hypot(l.rest[i][0] - x, l.rest[i][1] - y) < r) return true;
+  return false;
+}
+
+/** Did the pointer's last move (document px) cross the loose end? */
+function crossesLoose(x0: number, y0: number, x1: number, y1: number) {
+  const pts = lSegs[0]?.rest;
+  if (!pts || !introDone || scrollY > PEND_FADE) return false;
+  for (let i = 1; i < looseN; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const d = (x1 - x0) * (by - ay) - (y1 - y0) * (bx - ax);
+    if (!d) continue;
+    const t = ((ax - x0) * (by - ay) - (ay - y0) * (bx - ax)) / d;
+    const s = ((ax - x0) * (y1 - y0) - (ay - y0) * (x1 - x0)) / d;
+    if (t >= 0 && t <= 1 && s >= 0 && s <= 1) return true;
+  }
+  return false;
+}
+
+const stationAt = (x: number, y: number) =>
+  lSegs.find((l) => l.box && x >= l.box.x && x <= l.box.x + l.box.w && y >= l.box.y && y <= l.box.y + l.box.h)?.name ?? null;
+
+function onMove(e: PointerEvent) {
+  if (reduced.matches) return;
+  if (drag) {
+    scrollTo(0, Math.max(0, drag.s0 + (e.clientY - drag.y0) * PULL_RATE));
+    return;
+  }
+  const x = e.clientX + scrollX;
+  const y = e.clientY + scrollY;
+  if (e.pointerType !== 'touch') {
+    // hover: a drawing answers when the pointer arrives on it
+    const name = stationAt(x, y);
+    if (name !== hovered) {
+      hovered = name;
+      if (name) react(name);
+    }
+    const g = nearLoose(x, y, GRAB_R);
+    if (g !== grab) {
+      grab = g;
+      root.classList.toggle('is-grab', g);
+    }
+  }
+  const p = last;
+  last = { x: e.clientX, y: e.clientY, t: e.timeStamp, sy: scrollY };
+  if (!p || p.sy !== scrollY || e.timeStamp - p.t > 100 || e.timeStamp <= p.t) return;
+  const dx = e.clientX - p.x;
+  const speed = Math.hypot(dx, e.clientY - p.y) / ((e.timeStamp - p.t) / 1000);
+  if (speed < PLUCK_SPEED) return;
+  const x0 = p.x + scrollX;
+  const y0 = p.y + scrollY;
+  // a pointer crossing a run plucks it where it crossed, harder the faster it went, in the direction it went
+  for (const l of runsInView()) {
+    const r = l.run!;
+    if (Math.max(y0, y) < r.y0 || Math.min(y0, y) > r.y1 || simT - r.last < 120) continue;
+    const f0 = x0 - xAt(r, y0);
+    const f1 = x - xAt(r, y);
+    if (f0 * f1 >= 0) continue;
+    const yc = y0 + (y - y0) * (f0 / (f0 - f1));
+    pluckRun(r, yc, Math.sign(dx || 1) * Math.min(14, Math.max(4, speed * 0.02)));
+  }
+  // brushing the loose end nudges its swing
+  if (crossesLoose(x0, y0, x, y)) {
+    const vx = dx / ((e.timeStamp - p.t) / 1000);
+    pend.v += Math.max(-1.2, Math.min(1.2, vx * 0.0012));
+    request();
+  }
+}
+
+function onDown(e: PointerEvent) {
+  if (reduced.matches) return;
+  const x = e.clientX + scrollX;
+  const y = e.clientY + scrollY;
+  if (e.pointerType === 'touch') {
+    tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    // a finger landing on (or next to) a run plucks it, pushing it away from the finger
+    for (const l of runsInView()) {
+      const r = l.run!;
+      if (y < r.y0 || y > r.y1) continue;
+      const rx = xAt(r, y);
+      if (Math.abs(x - rx) <= TOUCH_R) pluckRun(r, y, (x <= rx ? 1 : -1) * TOUCH_H);
+    }
+    if (nearLoose(x, y, TOUCH_R)) {
+      pend.v += 0.7;
+      request();
+    }
+    return;
+  }
+  // a mouse or pen can take hold of the loose end and pull: the page scrolls with it
+  if (e.button === 0 && nearLoose(x, y, GRAB_R)) {
+    e.preventDefault();
+    drag = { y0: e.clientY, s0: scrollY };
+    root.classList.add('is-grabbing');
+    (e.target as Element | null)?.setPointerCapture?.(e.pointerId);
+  }
+}
+
+function onUp(e: PointerEvent) {
+  if (drag) {
+    drag = null;
+    root.classList.remove('is-grabbing');
+  }
+  // a tap on a drawing (touch has no hover) makes it answer
+  if (e.pointerType === 'touch' && tap && e.type === 'pointerup') {
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && e.timeStamp - tap.t < 500) {
+      const name = stationAt(e.clientX + scrollX, e.clientY + scrollY);
+      if (name) react(name);
+    }
+  }
+  tap = null;
 }
 
 // ---- scheduling -------------------------------------------------------------------------------------------------
 let queued = false;
 const tick = (now: number) => {
   queued = false;
+  if (frozen) return;
+  // two callbacks can share a timestamp: never step the clock by nothing (a zero step would make the velocity NaN)
+  const dt = lastTick && now > lastTick ? Math.min(64, now - lastTick) : 16;
+  lastTick = now;
+  advance(dt);
+};
+/** Move the clock on by dt ms: the intro, every spring, then draw. Keeps the loop going only while something is live. */
+function advance(dt: number) {
+  const t0 = perf ? performance.now() : 0;
+  simT += dt;
   if (!introDone && !reduced.matches) {
-    const dt = lastTick ? Math.min(64, now - lastTick) : 16;
-    lastTick = now;
     if (introT < 1) {
-      introT = Math.min(1, introT + (dt * (scrollY > 4 ? INTRO_SCROLLED : 1)) / INTRO_MS);
-      if (introT >= 1) catchPx = lSegs.length ? hint * lSegs[0].len : 0;
+      introT = Math.min(1, introT + (dt * (scrollY > 4 ? INTRO_SCROLLED : 1)) / introMs);
+      if (introT >= 1) {
+        catchPx = lSegs.length ? hint * lSegs[0].len : 0;
+        // the loose end, just drawn, gives one soft swing
+        if (scrollY < PEND_FADE && leanMax) pend.v += (6 / leanMax) * PEND_W * 1.5;
+      }
     } else {
       const gap = scrollReach - catchPx;
       if (gap > 0) catchPx += Math.min(gap, Math.max((CATCH_MIN * dt) / 1000, gap * (1 - Math.exp(-dt / CATCH_TAU))));
     }
   }
+  live = step(dt / 1000);
+  frame();
   if (perf) {
-    const t0 = performance.now();
-    frame();
     const ms = performance.now() - t0;
     perf.push(ms);
     if (ms > (perfWorst[0] ?? 0)) perfWorst.splice(0, 2, ms, scrollY);
-  } else frame();
-  if (!introDone && !reduced.matches) request();
-};
+  }
+  if (frozen) return;
+  if (live || (!introDone && !reduced.matches)) request();
+  else lastTick = 0;
+}
 const request = () => {
-  if (!queued) {
+  if (!queued && !frozen) {
     queued = true;
     requestAnimationFrame(tick);
   }
@@ -469,6 +998,7 @@ const rebuildSoon = () => {
 
 function start() {
   if (reduced.matches || late || scrollY > 4 || location.hash) introDone = true;
+  lastY = scrollY;
   build();
   frame();
   portrait?.classList.add('is-live');
@@ -483,10 +1013,10 @@ function start() {
     } else rebuildSoon();
   });
   if (main && 'ResizeObserver' in window) {
-    let last = main.offsetHeight;
+    let lastH = main.offsetHeight;
     new ResizeObserver(() => {
-      if (main.offsetHeight !== last) {
-        last = main.offsetHeight;
+      if (main.offsetHeight !== lastH) {
+        lastH = main.offsetHeight;
         rebuildSoon();
       }
     }).observe(main);
@@ -495,6 +1025,33 @@ function start() {
   reduced.addEventListener?.('change', () => {
     introDone = true;
     rebuild();
+  });
+
+  addEventListener('pointermove', onMove, { passive: true });
+  addEventListener('pointerdown', onDown);
+  addEventListener('pointerup', onUp, { passive: true });
+  addEventListener('pointercancel', onUp, { passive: true });
+  document.addEventListener('pointerleave', () => (last = null), { passive: true });
+
+  // at the top of the page, a click or tap on the finished portrait draws it again
+  portrait?.addEventListener('click', () => {
+    if (reduced.matches || !again || !pSegs.every((p) => p.a === 0 && p.b === 1)) return;
+    introT = 0;
+    introMs = REDRAW_MS;
+    introDone = false;
+    catchPx = 0;
+    pend.x = pend.v = 0;
+    request();
+  });
+  // "Email me" sends the paper plane on its dart (the link still opens)
+  document.querySelector('.closer .btn--primary')?.addEventListener('click', () => react('plane'));
+  // "Pull the thread" goes to About: smoothly, or at once with reduced motion
+  pull?.addEventListener('click', (e) => {
+    const about = document.getElementById('about');
+    if (!about) return;
+    e.preventDefault();
+    about.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+    about.focus({ preventScroll: true });
   });
 }
 

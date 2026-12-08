@@ -1,6 +1,6 @@
 // Acceptance checks (PLAN.md section 12, plus PLAN-v2.md section 8), run against a served build in headless Chrome.
 //   npm run build && npm run preview   (v2's preview, http://localhost:4331/)
-//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,rest,v1]
+//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,v1]
 // Writes screenshots to checks/accept/ and a JSON report to checks/report.json. Needs Google Chrome installed.
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -24,13 +24,29 @@ const SIZES = [
 ];
 const out = 'checks/accept';
 mkdirSync(out, { recursive: true });
-const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, rest: {}, v1: {} };
+const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, v1: {} };
 const log = (...a) => console.log(...a);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctxFor = (w, h, extra = {}) =>
   browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 640, hasTouch: w < 640, ...extra });
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const introDone = (page) => page.waitForFunction(() => window.__thread?.introDone(), null, { timeout: 15000 });
+const still = (page) =>
+  page.waitForFunction(() => !window.__thread.active(), null, { timeout: 15000 }).catch(async (e) => {
+    console.log('  never still:', JSON.stringify(await page.evaluate(() => window.__thread.state())));
+    throw e;
+  });
+/** Scroll so the named drawing sits a little above the middle of the screen, and wait until everything is still. */
+const toDrawing = async (page, name) => {
+  await page.evaluate((n) => {
+    const s = window.__thread.segments().find((x) => x.name === n);
+    scrollTo(0, s.box.y + s.box.h / 2 - innerHeight * 0.45);
+  }, name);
+  await page.waitForTimeout(120);
+  await still(page);
+};
+const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane'];
 
 // The exact script from PLAN.md section 12, check 3.
 const THREAD_VS_TEXT = `(() => {
@@ -135,7 +151,8 @@ for (const [w, h] of run('viewports') ? SIZES : []) {
   await ctx.close();
 }
 
-// check 5: reduced motion, everything drawn and nothing moves
+// check 5 (and v2 check 5): reduced motion. Everything drawn, and nothing moves: not with time, not with scrolling,
+// not with the pointer (hover on a drawing, a fast move across a run, a click on the portrait).
 for (const [w, h] of !run('reduced') ? [] : [
   [1440, 900],
   [375, 812],
@@ -146,10 +163,45 @@ for (const [w, h] of !run('reduced') ? [] : [
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(600);
   const snap = () =>
-    page.evaluate(() => [...document.querySelectorAll('#thread path, .portrait mask path, .portrait__piece')].map((p) => [p.getAttribute('d')?.length, p.getAttribute('stroke-dasharray'), p.getAttribute('stroke-dashoffset'), p.getAttribute('visibility'), p.getAttribute('mask')].join('|')).join('\n'));
+    page.evaluate(() => [...document.querySelectorAll('#thread path, .portrait mask path, .portrait__piece')].map((p) => [p.getAttribute('d'), p.getAttribute('stroke-dasharray'), p.getAttribute('stroke-dashoffset'), p.getAttribute('visibility'), p.getAttribute('mask')].join('|')).join('\n'));
   const first = await snap();
   r.allDrawn = await page.evaluate(() => window.__thread.segments().every((s) => s.a === 0 && s.b === 1) && window.__thread.portrait().every((p) => p.a === 0 && p.b === 1));
   r.artUnmasked = await page.evaluate(() => [...document.querySelectorAll('.portrait__piece')].every((p) => !p.hasAttribute('mask') && p.getAttribute('visibility') !== 'hidden'));
+  // time: a MutationObserver on the thread, the portrait and the stations sees nothing for 2 s, and no frame is wanted
+  r.time = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        let changes = 0;
+        const mo = new MutationObserver((l) => (changes += l.length));
+        for (const el of [document.querySelector('#thread'), document.querySelector('#portrait'), ...document.querySelectorAll('.station')]) mo.observe(el, { attributes: true, childList: true, subtree: true });
+        setTimeout(() => {
+          mo.disconnect();
+          done({ domChanges: changes, active: window.__thread.active() });
+        }, 2000);
+      }),
+  );
+  // the pointer: click the portrait, hover a drawing, cross a run fast; then the hooks that would start life
+  if (w >= 640) {
+    const pb = await page.evaluate(() => {
+      const b = document.querySelector('#portrait').getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    });
+    await page.mouse.click(pb.x, pb.y);
+  } else await page.touchscreen.tap(w / 2, 300);
+  const coin = await page.evaluate(() => window.__thread.segments().find((x) => x.name === 'coin').box);
+  await page.evaluate((y) => scrollTo(0, y), coin.y - 200);
+  await settle(page);
+  const cy = coin.y + coin.h / 2 - (await page.evaluate(() => scrollY));
+  await page.mouse.move(coin.x - 200, cy);
+  await page.mouse.move(coin.x + coin.w / 2, cy, { steps: 4 });
+  await page.mouse.move(coin.x + coin.w + 200, cy + 30, { steps: 3 });
+  r.hooksRefused = await page.evaluate(() => {
+    const t = window.__thread;
+    const y = t.runs().find((x) => x.amp)?.y0 + 30;
+    return !t.react('coin') && (t.pluck(y, 9), !t.active());
+  });
+  await page.waitForTimeout(300);
+  r.pointerMovesNothing = (await page.evaluate(() => scrollTo(0, 0)), await settle(page), await snap()) === first;
   let same = true;
   for (const f of [0.25, 0.5, 0.75, 1]) {
     await page.evaluate((ff) => scrollTo(0, ff * (document.documentElement.scrollHeight - innerHeight)), f);
@@ -157,7 +209,7 @@ for (const [w, h] of !run('reduced') ? [] : [
     await page.screenshot({ path: `${out}/reduced-${w}-${f}.png` });
     same = same && (await snap()) === first;
   }
-  r.nothingMoves = same;
+  r.nothingMoves = same && r.time.domChanges === 0 && !r.time.active && r.pointerMovesNothing && r.hooksRefused;
   log('reduced', `${w}x${h}`, JSON.stringify(r));
   await ctx.close();
 }
@@ -197,7 +249,7 @@ if (run('content')) {
   const ctx = await ctxFor(1440, 900);
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
-  const blocks = await page.$$eval('h1,h2,h3,p,dt,dd,.tile__fig,.tile__cap,.tag,.nav a,.btn,.early-role__role', (els) =>
+  const blocks = await page.$$eval('h1,h2,h3,p,dt,dd,.tile__fig,.tile__cap,.tag,.nav a,.btn,.early-role__role,.pull', (els) =>
     els.map((e) => {
       const clone = e.cloneNode(true);
       clone.querySelectorAll('.tag').forEach((t) => t.remove());
@@ -326,12 +378,46 @@ if (run('perf')) {
       }
       return res;
     }, H);
+    // PLAN-v2.md section 7: during a sway, a pluck and a reaction, the engine's work per frame (the whole clock step: springs,
+    // modes, bending and drawing), still at 4x CPU
+    stats.life = {};
+    const life = async (k, start) => {
+      await still(page);
+      await page.evaluate(() => window.__thread.resetPerf());
+      await start();
+      await page.waitForTimeout(200);
+      await still(page);
+      const ms = await page.evaluate(() => window.__thread.perf().slice().sort((a, b) => a - b));
+      stats.life[k] = { frames: ms.length, p95: +(ms[Math.floor(ms.length * 0.95)] ?? 0).toFixed(3), max: +(ms[ms.length - 1] ?? 0).toFixed(3) };
+    };
+    const longest = await page.evaluate(() => window.__thread.runs().filter((r) => r.amp).sort((a, b) => b.y1 - b.y0 - (a.y1 - a.y0))[0]);
+    await page.evaluate((y) => scrollTo(0, y), Math.max(0, longest.y1 - h * 0.7));
+    await page.waitForTimeout(150);
+    await life('sway', async () => {
+      for (let i = 0; i < 10; i++) {
+        await page.mouse.wheel(0, i < 5 ? 120 : -120);
+        await page.waitForTimeout(16);
+      }
+    });
+    await life('pluck', () => page.evaluate(() => {
+      const r = window.__thread.runs().find((x) => x.amp && x.y0 < scrollY + innerHeight * 0.5 && x.y1 > scrollY + innerHeight * 0.5);
+      return r && window.__thread.pluck(scrollY + innerHeight * 0.5, 14);
+    }));
+    for (const n of ['globe', 'cap']) {
+      await toDrawing(page, n);
+      await life(n, () => page.evaluate((nn) => window.__thread.react(nn), n));
+    }
+    stats.lifeMaxMs = Math.max(...Object.values(stats.life).map((x) => x.max));
     p[`${w}x${h} @4x CPU`] = stats;
     log('perf', `${w}x${h}`, JSON.stringify(stats));
     await ctx.close();
   }
   // PLAN-v2.md section 7
-  p.budgets = { jsGzipOk: p.jsGzipTotal <= 16 * 1024, htmlGzipOk: p.htmlGzip <= 60 * 1024 };
+  p.budgets = {
+    jsGzipOk: p.jsGzipTotal <= 16 * 1024,
+    htmlGzipOk: p.htmlGzip <= 60 * 1024,
+    lifeUnder4ms: Object.keys(p).filter((k) => k.includes('@4x')).every((k) => p[k].lifeMaxMs < 4),
+  };
   log('js gzip total', p.jsGzipTotal, 'html gzip', p.htmlGzip, JSON.stringify(p.budgets));
 }
 
@@ -364,9 +450,44 @@ for (const [w, h] of run('washes') ? SIZES : []) {
   await ctx.close();
 }
 
-// v2 at rest (PLAN-v2.md section 7; the full check 3 comes with the motion work): after a load, a scroll and 2.5 s, no
-// animation frames are requested and nothing in #thread, the stations or #portrait changes for the next 2 s.
+// v2 check 2: the thread versus text at full stretch. stress(1) and stress(-1) put every run at its largest sway and
+// pluck displacement and the loose end at its widest swing; the PLAN.md script, at the top and down the page, finds nothing.
+for (const [w, h] of run('stress') ? SIZES : []) {
+  const s = (report.stress[`${w}x${h}`] = {});
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  await introDone(page);
+  await still(page);
+  const H = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path')].map((p) => p.getAttribute('d')));
+  const rest = await ds();
+  for (const k of [1, -1]) {
+    await page.evaluate(() => scrollTo(0, 0));
+    await settle(page);
+    await page.evaluate((kk) => window.__thread.stress(kk), k);
+    const bent = (await ds()).filter((d, i) => d !== rest[i]).length;
+    const top = await page.evaluate(THREAD_VS_TEXT);
+    let sweep = 0;
+    for (let y = 0; y <= H; y += Math.round(h * 0.5)) {
+      await page.evaluate((yy) => scrollTo(0, yy), y);
+      await settle(page);
+      sweep += await page.evaluate(THREAD_VS_TEXT_NO_NAV);
+    }
+    s[k > 0 ? 'right' : 'left'] = { bent, top, sweep };
+  }
+  await page.evaluate(() => window.__thread.stress(0));
+  s.runs = await page.evaluate(() => window.__thread.runs().map((r) => +r.amp.toFixed(1)));
+  s.ok = s.right.top + s.right.sweep + s.left.top + s.left.sweep === 0 && s.right.bent > 1 && s.left.bent > 1;
+  log('stress', `${w}x${h}`, JSON.stringify(s));
+  await ctx.close();
+}
+
+// v2 check 3: still at rest. After a load, a scroll and 2.5 s, a MutationObserver on #thread, the stations (and their
+// washes), #portrait and the nav sees nothing for the next 2 s, no animation frame is requested and __thread.active() is
+// false. Then the same after the reader has done everything at once: a flick of the wheel, a pluck and a reaction.
 for (const [w, h] of run('rest') ? [[1440, 900], [375, 812]] : []) {
+  const r = (report.rest[`${w}x${h}`] = {});
   const ctx = await ctxFor(w, h);
   const page = await ctx.newPage();
   await page.addInitScript(() => {
@@ -379,27 +500,124 @@ for (const [w, h] of run('rest') ? [[1440, 900], [375, 812]] : []) {
   });
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(3600);
+  const quiet = () =>
+    page.evaluate(
+      () =>
+        new Promise((done) => {
+          let changes = 0;
+          const mo = new MutationObserver((l) => (changes += l.length));
+          const opts = { attributes: true, childList: true, subtree: true, characterData: true };
+          for (const el of [document.querySelector('#thread'), document.querySelector('#portrait'), document.querySelector('#nav'), ...document.querySelectorAll('.station')]) if (el) mo.observe(el, opts);
+          const raf0 = window.__raf;
+          setTimeout(() => {
+            mo.disconnect();
+            done({ domChanges: changes, framesRequested: window.__raf - raf0, active: window.__thread.active(), scrollY });
+          }, 2000);
+        }),
+    );
   await page.mouse.move(w / 2, h / 2);
   for (let i = 0; i < 12; i++) {
     await page.mouse.wheel(0, 160);
     await page.waitForTimeout(30);
   }
   await page.waitForTimeout(2500);
-  const r = (report.rest[`${w}x${h}`] = await page.evaluate(
-    () =>
-      new Promise((done) => {
-        let changes = 0;
-        const mo = new MutationObserver((l) => (changes += l.length));
-        const opts = { attributes: true, childList: true, subtree: true, characterData: true };
-        for (const el of [document.querySelector('#thread'), document.querySelector('#portrait'), document.querySelector('#nav'), ...document.querySelectorAll('.station')]) if (el) mo.observe(el, opts);
-        const raf0 = window.__raf;
-        setTimeout(() => {
-          mo.disconnect();
-          done({ domChanges: changes, framesRequested: window.__raf - raf0, scrollY });
-        }, 2000);
-      }),
-  ));
+  r.afterScroll = await quiet();
+  await toDrawing(page, 'trophy');
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, i < 3 ? 140 : -140);
+    await page.waitForTimeout(16);
+  }
+  r.started = await page.evaluate(() => {
+    const t = window.__thread;
+    const mid = scrollY + innerHeight * 0.5;
+    const run = t.runs().find((x) => x.amp && x.y0 < scrollY + innerHeight && x.y1 > scrollY);
+    return { pluck: run ? t.pluck((Math.max(run.y0, scrollY) + Math.min(run.y1, scrollY + innerHeight)) / 2, 14) : false, react: t.react('trophy'), mid };
+  });
+  await page.waitForTimeout(2500);
+  r.afterLife = await quiet();
+  r.ok = [r.afterScroll, r.afterLife].every((q) => q.domChanges === 0 && q.framesRequested === 0 && !q.active) && r.started.pluck && r.started.react;
   log('rest', `${w}x${h}`, JSON.stringify(r));
+  await ctx.close();
+}
+
+// v2 check 4: there and back. Each of the ten reactions moves its drawing, and afterwards the path's d is exactly the
+// string it was before (and the wash is back to its size). The clock is stepped by hand so every reaction runs whole. Then
+// the same through the reader's own input: hover (or a tap on a phone), the portrait redrawing on a click, and "Email me".
+for (const [w, h] of run('reactions') ? [[1440, 900], [375, 812]] : []) {
+  const r = (report.reactions[`${w}x${h}`] = { each: {} });
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  await introDone(page);
+  for (const n of REACTIONS) {
+    await toDrawing(page, n);
+    r.each[n] = await page.evaluate((nn) => {
+      const t = window.__thread;
+      const i = t.segments().findIndex((x) => x.name === nn);
+      const p = document.querySelectorAll('#thread .lines path')[i];
+      const st = document.querySelector(`[data-draw="${nn}"]`);
+      const before = p.getAttribute('d');
+      t.freeze(true);
+      const started = t.react(nn);
+      let moved = 0;
+      for (let k = 0; k < 25; k++) {
+        t.advance(50);
+        if (p.getAttribute('d') !== before) moved++;
+      }
+      const back = p.getAttribute('d') === before;
+      const wash = st.style.getPropertyValue('--r') === '';
+      t.freeze(false);
+      return { started, movedFrames: moved, back, wash };
+    }, n);
+  }
+  r.allBack = Object.values(r.each).every((x) => x.started && x.movedFrames >= 8 && x.back && x.wash);
+  // the reader's input
+  const dOf = (n) => page.evaluate((nn) => document.querySelectorAll('#thread .lines path')[window.__thread.segments().findIndex((x) => x.name === nn)].getAttribute('d'), n);
+  await toDrawing(page, 'coin');
+  const coin = await page.evaluate(() => {
+    const b = window.__thread.segments().find((x) => x.name === 'coin').box;
+    return { x: b.x + b.w / 2, y: b.y + b.h / 2 - scrollY };
+  });
+  const coinRest = await dOf('coin');
+  if (w >= 640) {
+    await page.mouse.move(coin.x - 300, coin.y);
+    await page.mouse.move(coin.x, coin.y, { steps: 3 });
+  } else await page.touchscreen.tap(coin.x, coin.y);
+  await page.waitForTimeout(150);
+  r.pointerStarts = (await dOf('coin')) !== coinRest;
+  await page.waitForTimeout(1200);
+  r.pointerBack = (await dOf('coin')) === coinRest;
+  // "Email me" sends the plane (the mail link is stopped here, after the engine's own listener has run)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(200);
+  await still(page);
+  const planeRest = await dOf('plane');
+  await page.evaluate(() => {
+    const b = document.querySelector('.closer .btn--primary');
+    b.addEventListener('click', (e) => e.preventDefault(), { once: true });
+    b.click();
+  });
+  await page.waitForTimeout(150);
+  r.emailSendsPlane = (await dOf('plane')) !== planeRest;
+  await page.waitForTimeout(1000);
+  r.planeBack = (await dOf('plane')) === planeRest;
+  // the portrait, clicked at the top once drawn, draws itself again
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  await still(page);
+  const pb = await page.evaluate(() => {
+    const b = document.querySelector('#portrait').getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height * 0.4 };
+  });
+  if (w >= 640) await page.mouse.click(pb.x, pb.y);
+  else await page.touchscreen.tap(pb.x, pb.y);
+  await page.waitForTimeout(100);
+  r.portraitRedraws = await page.evaluate(() => !window.__thread.introDone() && window.__thread.portrait().some((p) => !(p.a === 0 && p.b === 1)));
+  await introDone(page);
+  r.portraitWholeAgain = await page.evaluate(() => window.__thread.portrait().every((p) => p.a === 0 && p.b === 1));
+  r.ok = r.allBack && r.pointerStarts && r.pointerBack && r.emailSendsPlane && r.planeBack && r.portraitRedraws && r.portraitWholeAgain;
+  log('reactions', `${w}x${h}`, JSON.stringify({ ok: r.ok, allBack: r.allBack, pointer: [r.pointerStarts, r.pointerBack], plane: [r.emailSendsPlane, r.planeBack], portrait: [r.portraitRedraws, r.portraitWholeAgain] }));
+  if (!r.allBack) log('  ', JSON.stringify(r.each));
   await ctx.close();
 }
 

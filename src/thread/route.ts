@@ -134,7 +134,8 @@ export interface ConnectorSpec {
   loop?: { d: number; sides: number[]; clear: (b: Box2) => boolean };
 }
 
-export function connector(c: ConnectorSpec): Pt[] {
+/** The connector's points, and where its free vertical run starts and ends (y), which is the part that can sway. */
+export function connector(c: ConnectorSpec): { pts: Pt[]; y0: number; y1: number } {
   const { from, fromDir, to, toDir, rail } = c;
   const parts: Pt[][] = [];
   const total = to[1] - from[1];
@@ -174,5 +175,5 @@ export function connector(c: ConnectorSpec): Pt[] {
     }
   } else parts.push([to]);
 
-  return join(...parts);
+  return { pts: join(...parts), y0: yOut, y1: yIn };
 }

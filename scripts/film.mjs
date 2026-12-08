@@ -1,29 +1,156 @@
-// Filmstrips (dev tool): the intro over time, and a scrub through one stretch of the page.
-// node scripts/film.mjs <url> <w>x<h> intro
-// node scripts/film.mjs <url> <w>x<h> scroll <fromPx> <toPx> <stepPx>
-setTimeout(() => process.exit(2), Number(process.env.TIMEOUT ?? 120000)).unref();
+// Film strips of the thread's motion (PLAN-v2.md section 8, "by eye"): the clock is frozen and stepped by hand
+// (__thread.freeze / advance), so every frame is exactly where it says it is in time.
+//   node scripts/film.mjs [url=http://localhost:4331/] [out=checks/v2/film] [w=1440] [names...]
+// names: sway, pluck, swing, coin, table, laptop, padlock, globe, trophy, blocks, cup, cap, plane (default: all)
+// Writes <out>-<w>-<name>.png: frames left to right, top to bottom, each labelled with its time.
+setTimeout(() => {
+  console.log('film.mjs: timeout');
+  process.exit(2);
+}, 600000).unref();
 import { chromium } from 'playwright-core';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { dirname } from 'node:path';
 
-const [url, size, mode, a, b, c] = process.argv.slice(2);
-const [w, h] = size.split('x').map(Number);
+const [url = 'http://localhost:4331/', out = 'checks/v2/film', wArg = '1440', ...picked] = process.argv.slice(2);
+const W = Number(wArg);
+const H = W < 640 ? 812 : 900;
+const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane'];
+const names = picked.length ? picked : ['sway', 'pluck', 'swing', ...REACTIONS];
+mkdirSync(dirname(out), { recursive: true });
+const tmp = `${out}-frames`;
+mkdirSync(tmp, { recursive: true });
+
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 640, hasTouch: w < 640 });
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: W < 640, hasTouch: W < 640 });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(url, { waitUntil: 'load' });
-if (mode === 'intro') {
-  const t0 = Date.now();
-  for (const t of [250, 700, 1200, 1700, 2200, 2700, 3200]) {
-    await page.waitForTimeout(Math.max(0, t - (Date.now() - t0)));
-    await page.screenshot({ path: `checks/film-intro-${w}-${t}.png` });
+await page.waitForFunction(() => window.__thread?.introDone(), null, { timeout: 15000 });
+await page.waitForTimeout(400);
+
+const settle = async () => {
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForFunction(() => !window.__thread.active(), null, { timeout: 15000 });
+};
+/** Scroll in steps (the thread catches up as a reader's would) and wait until everything is still. */
+const goTo = async (y) => {
+  const from = await page.evaluate(() => scrollY);
+  const n = Math.max(1, Math.ceil(Math.abs(y - from) / 200));
+  for (let i = 1; i <= n; i++) {
+    await page.evaluate((yy) => scrollTo(0, yy), from + ((y - from) * i) / n);
+    await page.waitForTimeout(30);
   }
-} else {
-  await page.waitForTimeout(3400);
-  for (let y = Number(a); y <= Number(b); y += Number(c)) {
-    await page.evaluate((yy) => scrollTo(0, yy), y);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    await page.screenshot({ path: `checks/film-scroll-${w}-${String(y).padStart(5, '0')}.png` });
+  await page.waitForTimeout(200);
+  await settle();
+};
+
+/** The thread's paths right now, as point lists (the portrait is not in them). */
+const lines = () =>
+  page.evaluate(() => [...document.querySelectorAll('#thread .lines path')].map((q) => (q.getAttribute('d').match(/[ML][^ML]+/g) ?? []).map((c) => c.slice(1).split(' ').map(Number))));
+/** The furthest any point of the thread is from where it rests, px (from the nearest rest point, where a drawing resamples). */
+const offset = (now, rest) => {
+  let m = 0;
+  now.forEach((pts, i) => {
+    const r = rest[i];
+    if (!r) return;
+    if (r.length === pts.length) {
+      for (let k = 0; k < pts.length; k++) m = Math.max(m, Math.hypot(pts[k][0] - r[k][0], pts[k][1] - r[k][1]));
+      return;
+    }
+    for (const p of pts) {
+      let d = Infinity;
+      for (const q of r) d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1]));
+      m = Math.max(m, d);
+    }
+  });
+  return m;
+};
+
+/**
+ * Shoot `count` frames `step` ms apart (after `act` starts the motion), and lay them out in rows. Each caption gives the
+ * frame's time and how far the thread is from rest there; with `ghost`, the rest shape is drawn faintly in red behind it.
+ */
+async function film(name, clipOf, step, count, act, cols = 6, ghost = false) {
+  const rest = await lines();
+  await page.evaluate(() => window.__thread.freeze(true));
+  if (act) await act();
+  const files = [];
+  let clip;
+  for (let i = 0; i < count; i++) {
+    const f = `${tmp}/${name}-${String(i).padStart(2, '0')}.png`;
+    clip = typeof clipOf === 'function' ? await clipOf() : clipOf;
+    await page.screenshot({ path: f, clip });
+    files.push([i * step, f, offset(await lines(), rest)]);
+    await page.evaluate((ms) => window.__thread.advance(ms), step);
+  }
+  // the rest shape, in the last frame's crop: let everything settle with the clock still in hand
+  await page.evaluate(() => window.__thread.advance(4000));
+  const restPng = `${tmp}/${name}-rest.png`;
+  if (ghost) await page.screenshot({ path: restPng, clip });
+  await page.evaluate(() => window.__thread.freeze(false));
+  await settle();
+  const url = (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
+  const under = ghost ? `<img src="${url(restPng)}" style="position:absolute;inset:0;width:${clip.width}px;height:${clip.height}px;filter:url(#red);opacity:.5">` : '';
+  const cell = (t, f, px) =>
+    `<figure style="margin:0;background:#fff;position:relative;isolation:isolate">${under}<img src="${url(f)}" style="position:relative;display:block;width:${clip.width}px;height:${clip.height}px;mix-blend-mode:multiply"><figcaption style="padding:4px 6px;font:500 11px/14px system-ui;color:#666;border-top:1px solid #eee;white-space:nowrap">${t} ms<span style="color:#aaa"> · ${px.toFixed(1)}px</span></figcaption></figure>`;
+  // black on white becomes red on transparent
+  const red = '<svg width="0" height="0" style="position:absolute"><filter id="red"><feColorMatrix type="matrix" values="0 0 0 0 .86  0 0 0 0 .24  0 0 0 0 .16  -.333 -.333 -.333 1 0"/></filter></svg>';
+  const cw = Math.max(clip.width, 76);
+  const html = `<body style="margin:0;padding:12px;background:#e6e6e6">${red}<div style="font:600 13px system-ui;margin-bottom:8px">${name} · ${W}px · every ${step} ms${ghost ? ' · rest shape in red' : ''}</div><div style="display:grid;grid-template-columns:repeat(${Math.min(cols, files.length)},${cw}px);gap:8px">${files.map(([t, f, px]) => cell(t, f, px)).join('')}</div></body>`;
+  const sheet = await browser.newPage({ viewport: { width: 24 + Math.min(cols, files.length) * (cw + 8), height: 400 }, deviceScaleFactor: 2 });
+  await sheet.setContent(html);
+  await sheet.screenshot({ path: `${out}-${W}-${name}.png`, fullPage: true });
+  await sheet.close();
+  console.log(`${out}-${W}-${name}.png  peak ${Math.max(...files.map((x) => x[2])).toFixed(1)}px, last ${files[files.length - 1][2].toFixed(1)}px`);
+}
+
+for (const name of names) {
+  if (REACTIONS.includes(name)) {
+    const box = await page.evaluate((n) => window.__thread.segments().find((s) => s.name === n)?.box, name);
+    if (!box) continue;
+    await goTo(Math.max(0, box.y + box.h / 2 - H * 0.45));
+    const y = await page.evaluate(() => scrollY);
+    const pad = name === 'plane' ? 50 : 36;
+    const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - y - pad), width: Math.min(W - Math.max(0, box.x - pad), box.w + pad * 2), height: box.h + pad * 2 };
+    const ms = await page.evaluate((n) => ({ coin: 700, table: 800, laptop: 700, padlock: 700, globe: 900, trophy: 800, blocks: 650, cup: 900, cap: 850, plane: 750 })[n], name);
+    const step = 50;
+    await film(name, clip, step, Math.ceil(ms / step) + 2, () => page.evaluate((n) => window.__thread.react(n), name), 8);
+  } else if (name === 'sway' || name === 'pluck') {
+    // a run short enough to be seen whole, both ends fixed, once the reader stops (head line 0.72, tail line 0.1)
+    const runs = (await page.evaluate(() => window.__thread.runs())).filter((x) => x.amp > 0);
+    const fits = (x) => x.y1 - x.y0 + 20 <= 0.62 * H - 40;
+    const r = (runs.filter(fits).length ? runs.filter(fits) : runs).sort((a, b) => b.y1 - b.y0 - (a.y1 - a.y0))[0];
+    if (!r) continue;
+    const flick = name === 'sway' ? 12 * 22 : 0;
+    await goTo(Math.max(0, r.y1 + 10 - 0.72 * H - flick));
+    // the crop follows the run down the page
+    const clip = async () => {
+      const y = await page.evaluate(() => scrollY);
+      return { x: Math.round(r.x - 40), y: Math.max(0, Math.round(r.y0 - 30 - y)), width: 80, height: Math.min(H, Math.round(r.y1 - r.y0 + 60)) };
+    };
+    if (name === 'sway') {
+      // a flick of the wheel: 12 frames of fast scrolling (about 1400px/s), then let go
+      await film(name, clip, 50, 26, async () => {
+        for (let i = 0; i < 12; i++) {
+          await page.evaluate(() => {
+            scrollBy(0, 22);
+            window.__thread.advance(16);
+          });
+        }
+      }, 13, true);
+    } else {
+      // plucked a third of the way down, as hard as it allows
+      await film(name, clip, 50, 30, () => page.evaluate((yy) => window.__thread.pluck(yy, 14), r.y0 + (r.y1 - r.y0) * 0.35), 15, true);
+    }
+  } else if (name === 'swing') {
+    await goTo(0);
+    const box = await page.evaluate(() => {
+      const r = document.querySelector('.pull').getBoundingClientRect();
+      return { x: r.left, y: r.top };
+    });
+    const clip = { x: Math.max(0, box.x - 60), y: Math.max(0, box.y - 120), width: 300, height: 190 };
+    await film(name, clip, 100, 32, () => page.evaluate(() => window.__thread.swing(0.7)), 8, true);
   }
 }
-console.log('done');
+rmSync(tmp, { recursive: true, force: true });
 await browser.close();

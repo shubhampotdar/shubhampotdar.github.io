@@ -12,10 +12,11 @@ export interface Box {
 
 const seedOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 37;
 
-export function placeDrawing(name: string, box: Box): Pt[] {
+/** The drawing in its slot. `t` is its reaction, 0..1 (0, the default, is the drawing at rest). */
+export function placeDrawing(name: string, box: Box, t = 0): Pt[] {
   const d = DRAWINGS[name];
   if (!d) return [];
-  const unit = chaikin(d.pts(), 2);
+  const unit = chaikin(d.pts(t), 2);
   const px = resample(
     unit.map(([u, v]) => [box.x + u * box.w, box.y + v * box.h] as Pt),
     1.2,

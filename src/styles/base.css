@@ -154,15 +154,16 @@ a {
   box-shadow: 0 1px 0 var(--hairline);
 }
 
-/* how far down the page the reader is: a thin ink line along the hairline, grown from the left by the engine (--p) */
+/* how far down the page the reader is: a 1px line of muted ink over the hairline, grown from the left by the engine
+   (--p). Full ink read as a rule at the bottom of the page; muted, it reads as the thread's shadow. */
 .nav::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1.5px;
-  height: 1.5px;
-  background: var(--ink);
+  bottom: -1px;
+  height: 1px;
+  background: var(--ink-muted);
   transform: scaleX(var(--p, 0));
   transform-origin: 0 50%;
   pointer-events: none;
@@ -310,7 +311,8 @@ a {
   border-radius: var(--wr);
   background: var(--wc);
   opacity: var(--k, 0);
-  transform: rotate(var(--wt, 0deg)) scale(calc(0.82 + 0.18 * var(--k, 0)));
+  /* --r: the wash's small answer when its drawing reacts (up to 1.06 and back) */
+  transform: rotate(var(--wt, 0deg)) scale(calc((0.82 + 0.18 * var(--k, 0)) * (1 + 0.06 * var(--r, 0))));
   pointer-events: none;
 }
 
@@ -455,6 +457,7 @@ a {
 /* ---------------------------------------------------------------- hero */
 .hero {
   --hero-chrome: 510px;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -536,6 +539,56 @@ a {
   stroke: #fff;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* v2: at the top of the page, a click on the finished portrait draws it again */
+.portrait.is-again {
+  cursor: pointer;
+}
+
+/* v2: the invitation beside the loose end of the thread, placed there by the engine; a real link to About. It fades
+   as the page scrolls (the engine sets its opacity). Without JavaScript there is no thread, so no label. */
+.pull {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.js .pull.is-placed {
+  display: block;
+}
+
+.pull:hover {
+  color: var(--ink-body);
+}
+
+.pull:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.about:focus {
+  outline: none;
+}
+
+/* the loose end can be taken hold of with a mouse and pulled */
+.is-grab,
+.is-grab * {
+  cursor: grab;
+}
+
+.is-grabbing,
+.is-grabbing * {
+  cursor: grabbing !important;
+  user-select: none;
 }
 
 /* With JavaScript the engine draws the portrait in; hide the static one until it has taken over. */
@@ -809,6 +862,69 @@ a {
   font-size: 18px;
   line-height: 28px;
   letter-spacing: -0.01em;
+}
+
+/* the address as text, for everyone whose mailto: goes nowhere: quiet, one click selects it (and, with JavaScript,
+   copies it, with "Copied" in its place for a moment) */
+.closer__addr {
+  margin-top: 20px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: -0.005em;
+}
+
+.addr {
+  position: relative;
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  user-select: all;
+  -webkit-user-select: all;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.js .addr {
+  cursor: copy;
+}
+
+.js .addr:hover {
+  background: var(--paper-warm);
+  color: var(--ink-body);
+}
+
+.addr:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.addr::after {
+  content: attr(data-copied);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-body);
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.addr.is-copied {
+  color: transparent;
+}
+
+.addr.is-copied::after {
+  opacity: 1;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- footer */

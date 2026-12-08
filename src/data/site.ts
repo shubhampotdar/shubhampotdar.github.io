@@ -84,6 +84,8 @@ export const site = {
     primary: 'Get in touch',
     secondary: 'LinkedIn',
     portraitAlt: 'Line drawing of Shubham sitting at a table, smiling, hands clasped under his chin.',
+    // v2: beside the loose end of the thread (placed there by the engine), a link to About
+    pull: 'Pull the thread',
   },
 
   about: {
@@ -283,6 +285,8 @@ export const site = {
     sub: 'Email is the quickest way to reach me.',
     primary: 'Email me',
     secondary: 'LinkedIn',
+    // the address as text under the buttons: mailto: does nothing for many people (no mail app, or inside a viewer)
+    copied: 'Copied',
   },
 
   footer: {

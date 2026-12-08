@@ -5,12 +5,18 @@
 // at the bottom cannot be drawn in one stroke without crossing through it or retracing an edge. These drawings retrace
 // edges rather than cut through shapes. The hand-drawn warp is applied as a field over the plane (see kit.warp), so a
 // retraced edge lands exactly on itself and reads as one line.
+//
+// v2: each drawing also answers the reader once (a hover, a tap). Its function takes the reaction's progress t, 0 to 1;
+// t = 0 (and t = 1) is the drawing at rest, exactly. In between it is the same single line in a different pose, and
+// every motion is shaped to end in exactly the pose it started from.
 
-import { arc, cubic, join, line, rounded, type Pt } from './kit';
+import { arc, cubic, join, line, rounded, smoothstep as ss, type Pt } from './kit';
 
 export interface Drawing {
-  /** the polyline, unit coordinates; x spans the slot width, y the slot height */
-  pts: () => Pt[];
+  /** the polyline, unit coordinates; x spans the slot width, y the slot height. t: the reaction, 0..1 (0 = at rest) */
+  pts: (t?: number) => Pt[];
+  /** how long its reaction lasts, ms */
+  ms: number;
   /** where the thread comes in */
   enter: 'top' | 'right';
   /** the thread ends here (no exit) */
@@ -20,11 +26,43 @@ export interface Drawing {
 const cx = 0.5;
 const path = (way: Pt[], r = 0.03) => rounded(way, r);
 
+// ---- reaction shapes: every one of them is exactly 0 at t = 0 and t = 1 ------------------------------------------
+const live = (t: number) => t > 0 && t < 1;
+/** a spring settling from 1 to 0 over x = 0..1: leaves gently, swings through once (about 19%), lands gently */
+const settle = (x: number) => (x <= 0 ? 1 : x >= 1 ? 0 : (1 - x) * (1 - x) * (1 + 2 * x) * Math.cos(1.2 * Math.PI * x));
+/** out to 1 by `at`, then settles back to 0 like a spring */
+const kick = (t: number, at: number) => (!live(t) ? 0 : t < at ? ss(t / at) : settle((t - at) / (1 - at)));
+const bump = (t: number) => (!live(t) ? 0 : Math.sin(Math.PI * t));
+/** a jump: up and down again over x = 0..1, like something thrown */
+const hop = (x: number) => (!live(x) ? 0 : 4 * x * (1 - x));
+const smoother = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10));
+
+type Move = (p: Pt) => Pt;
+/** a rigid move: turn by `th` about `c`, then shift by (dx, dy) */
+const rigid =
+  (dx: number, dy: number, th: number, c: Pt): Move =>
+  ([x, y]) => {
+    const u = x - c[0];
+    const v = y - c[1];
+    const k = Math.cos(th);
+    const s = Math.sin(th);
+    return [c[0] + u * k - v * s + dx, c[1] + u * s + v * k + dy];
+  };
+/** apply a move to a stretch of thread: all of it, or blending in from a fixed start ('in') or out to a fixed end ('out') */
+const moved = (part: Pt[], m: Move, how: 'all' | 'in' | 'out' = 'all'): Pt[] => {
+  const n = Math.max(1, part.length - 1);
+  return part.map((p, i) => {
+    const q = m(p);
+    const w = how === 'all' ? 1 : how === 'in' ? i / n : 1 - i / n;
+    return [p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w];
+  });
+};
+
 // ---------------------------------------------------------------------------------------------------------------
 // Toku: a stablecoin. The thread comes down through the top of the coin, runs once round the outer rim and once round
 // the inner rim (stepping between them along the line of the $'s bar), drops into the top of the S, draws it, and
 // leaves straight down as the lower end of the bar, out through the bottom of the coin.
-function coin(): Pt[] {
+function coin(t = 0): Pt[] {
   const cy = 0.46;
   const r = 0.255;
   const R = 0.335;
@@ -41,7 +79,7 @@ function coin(): Pt[] {
   const lower = wide(arc(cx, L, b, b, -90, 150, 1, 0));
   const tail = lower[lower.length - 1];
   const barBottom: Pt = [cx, top + h + 0.05];
-  return join(
+  const pts = join(
     line([cx, 0], [cx, cy - R]),
     arc(cx, cy, R, R, -90, 270),
     line([cx, cy - R], [cx, cy - r]),
@@ -54,12 +92,17 @@ function coin(): Pt[] {
     cubic(tail, [tail[0] - 0.035, tail[1] + 0.03], [cx, barBottom[1] - 0.04], barBottom, 14),
     line(barBottom, [cx, 1]),
   );
+  if (!live(t)) return pts;
+  // the reaction: it flips once. Half a turn (and a little past, back), seen as its width; it shows the same face again
+  const turn = Math.PI * (1 - settle(t));
+  const w = 0.05 + 0.95 * Math.abs(Math.cos(turn));
+  return pts.map(([x, y]) => [cx + (x - cx) * w, y]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Firstwork: a woven table, for the grid that stays smooth past a million rows. Serpentine rows (the first two close
 // together as a header), then serpentine columns; the turns tuck just outside the frame like stitches.
-function table(): Pt[] {
+function table(t = 0): Pt[] {
   const x0 = 0.16;
   const x1 = 0.84;
   const ys = [0.2, 0.3, 0.44, 0.58, 0.72, 0.86];
@@ -89,13 +132,21 @@ function table(): Pt[] {
     pts.push(...line(up ? [x, y1] : [x, y0], up ? [x, y0] : [x, y1]));
   }
   pts.push(...cubic([x1, y1], [x1, y1 + 0.09], [cx, 0.9], [cx, 1], 20));
-  return pts;
+  if (!live(t)) return pts;
+  // the reaction: a ripple runs down the rows once, as if the grid had been scrolled
+  const c = 0.05 + 0.95 * t; // where the ripple is
+  const env = ss(t / 0.12) * ss((1 - t) / 0.12);
+  return pts.map(([x, y]) => {
+    const d = y - c;
+    const keep = ss((y - 0.1) / 0.06) * ss((0.97 - y) / 0.05); // the thread's way in and out stays put
+    return [x, y + 0.024 * env * keep * Math.sin((2 * Math.PI * d) / 0.3) * Math.exp(-((d / 0.13) ** 2))];
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rippling (device management): a laptop. The thread lands on the lid, draws it, comes down the screen as a download
 // arrow (something being pushed to the device), draws the deck, and leaves as the charging cable.
-function laptop(): Pt[] {
+function laptop(t = 0): Pt[] {
   const top = 0.17;
   const hinge = 0.6;
   const L = 0.2;
@@ -105,7 +156,7 @@ function laptop(): Pt[] {
   const barb = 0.075;
   const BR: Pt = [R, hinge];
   const FR: Pt = [0.91, front];
-  return join(
+  const pts = join(
     line([cx, 0], [cx, top]),
     path([
       [cx, top],
@@ -136,12 +187,17 @@ function laptop(): Pt[] {
     cubic(FR, [FR[0] + 0.07, FR[1] + 0.07], [0.98, 0.88], [0.78, 0.89], 24),
     cubic([0.78, 0.89], [0.62, 0.91], [cx, 0.9], [cx, 1], 18),
   );
+  if (!live(t)) return pts;
+  // the reaction: the lid nods shut a little (seen from the front, it gets shorter about the hinge) and opens again
+  const c = 1 - 0.2 * kick(t, 0.38);
+  const newTop = hinge - (hinge - top) * c;
+  return pts.map(([x, y]) => [x, y < top ? (y * newTop) / top : y <= hinge ? hinge - (hinge - y) * c : y]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rippling SWE 2 (Activation Lock): a padlock. The thread arrives as the shackle, runs round the body, climbs back
 // over the shackle and drops through the keyhole on its way out.
-function padlock(): Pt[] {
+function padlock(t = 0): Pt[] {
   const apex = 0.1;
   const sl = 0.34;
   const sr = 0.66;
@@ -153,7 +209,7 @@ function padlock(): Pt[] {
   const br = 0.8;
   const kc = 0.62; // keyhole centre
   const kr = 0.048;
-  return join(
+  const pts = join(
     line([cx, 0], [cx, apex]),
     arc(cx, legTop, shR, shR, 270, 360, 1, 0),
     path(
@@ -176,24 +232,35 @@ function padlock(): Pt[] {
     line([cx, kc - kr], [cx, 0.745]),
     line([cx, 0.745], [cx, 1]),
   );
+  if (!live(t)) return pts;
+  // the reaction: the shackle pops open (its legs come up out of the body), then clicks shut with a tiny bounce
+  const lift = 0.075 * (ss(t / 0.2) - ss((t - 0.5) / 0.1)) + 0.012 * bump((t - 0.6) / 0.2);
+  const full = legTop + 0.03;
+  return pts.map(([x, y]) => [x, y - (y < apex ? (lift * y) / apex : y <= full ? lift : y < bt ? (lift * (bt - y)) / (bt - full) : 0)]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rippling SWE (globalization): a globe. The thread is the central meridian; the rim, a second meridian, a latitude
 // and the equator hang off it as loops.
-function globe(): Pt[] {
+function globe(t = 0): Pt[] {
   const cy = 0.48;
   const R = 0.36;
+  // the reaction: it turns half a turn. Its two meridians (the halves of the ellipse, at 25 degrees either side of the
+  // front) sweep across with it; half a turn on, the picture is the same again.
+  const turn = Math.PI * smoother(t);
+  const L0 = Math.asin(0.42);
+  const right = live(t) ? Math.sin(L0 + turn) : 0.42;
+  const left = live(t) ? Math.sin(L0 - turn) : 0.42;
   const N: Pt = [cx, cy - R];
   const S: Pt = [cx, cy + R];
   const lat = cy - 0.19;
   const latR = Math.sqrt(R * R - (lat - cy) ** 2);
-  const mer = (a0: number, a1: number) => arc(cx, cy, R, R, a0, a1, 1, 0).map(([x, y]) => [cx + (x - cx) * 0.42, y] as Pt);
+  const mer = (a0: number, a1: number, w: number) => arc(cx, cy, R, R, a0, a1, 1, 0).map(([x, y]) => [cx + (x - cx) * w, y] as Pt);
   return join(
     line([cx, 0], N),
     arc(cx, cy, R, R, -90, 270, 1, 0.008),
-    mer(-90, 90),
-    mer(90, 270),
+    mer(-90, 90, right),
+    mer(90, 270, left),
     line(N, [cx, lat + 0.035]),
     arc(cx, lat, latR, latR, 90, 450, 0.13, 0),
     line([cx, lat + 0.035], [cx, cy + 0.05]),
@@ -205,7 +272,7 @@ function globe(): Pt[] {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rippling SWE (UI), Hackweek twice: a trophy. Rim, handles and cup, the stem, a plinth.
-function trophy(): Pt[] {
+function trophy(t = 0): Pt[] {
   const rim = 0.14;
   const cl = 0.25;
   const cr = 0.75;
@@ -218,8 +285,9 @@ function trophy(): Pt[] {
   const handleL = handleR.map(([x, y]) => [1 - x, y] as Pt);
   const rev = (p: Pt[]) => p.slice().reverse();
   const pb = 0.84; // plinth bottom
-  return join(
-    line([cx, 0], [cx, rim]),
+  // the reaction: it lifts and tilts, a small victory wobble. The thread in and out bends to follow.
+  const m = rigid(0, -0.06 * kick(t, 0.32), live(t) ? 0.1 * Math.sin(3 * Math.PI * t) * (1 - t) ** 1.5 : 0, [cx, 0.5]);
+  const body = join(
     line([cx, rim], [cl, rim]),
     handleL, // corner out and round into the cup's left side
     rev(left.slice(0, k + 1)), // back up the side to the corner
@@ -246,13 +314,14 @@ function trophy(): Pt[] {
       ],
       0.02,
     ),
-    line([cx, pb], [cx, 1]),
   );
+  if (!live(t)) return join(line([cx, 0], [cx, rim]), body, line([cx, pb], [cx, 1]));
+  return join(moved(line([cx, 0], [cx, rim]), m, 'in'), moved(body, m), moved(line([cx, pb], [cx, 1]), m, 'out'));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rippling intern (the component library): building blocks, one stacked on two.
-function blocks(): Pt[] {
+function blocks(t = 0): Pt[] {
   const t0 = 0.17; // top of the top block
   const mid = 0.5; // where the top block sits on the bottom two
   const b1 = 0.83; // bottom
@@ -260,7 +329,7 @@ function blocks(): Pt[] {
   const tr = 0.665;
   const l = 0.17;
   const r = 0.83;
-  return join(
+  const pts = join(
     line([cx, 0], [cx, t0]),
     path(
       [
@@ -284,20 +353,36 @@ function blocks(): Pt[] {
     ),
     line([cx, b1], [cx, 1]),
   );
+  if (!live(t)) return pts;
+  // the reaction: the top block crouches, hops and lands (with a small squash), on the thread that runs through it
+  const up = 0.075 * hop((t - 0.12) / 0.5);
+  const sq = 1 - 0.12 * bump(t / 0.12) - 0.1 * bump((t - 0.62) / 0.16);
+  const top = mid - (mid - t0) * sq - up;
+  const wx = (x: number) => ss((x - (tl - 0.03)) / 0.03) * ss((tr + 0.03 - x) / 0.03);
+  return pts.map(([x, y]) => {
+    if (y < t0) return [x, (y * top) / t0];
+    if (y > mid + 1e-6) return [x, y];
+    return [x, y + wx(x) * (mid - (mid - y) * sq - up - y)];
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // NEC (Java): a coffee cup. The thread arrives as the steam, then draws the cup, the handle and the saucer.
-function cup(): Pt[] {
+function cup(t = 0): Pt[] {
   const rimY = 0.4;
   const cl = 0.25;
   const cr = 0.71;
   const ccx = (cl + cr) / 2;
   const bottom = 0.76;
+  // the reaction: the steam rises taller and wavier (its waves travel up), then settles
+  const e = bump(t) ** 1.5;
+  const amp = 0.055 * (1 + 0.9 * e);
+  const waves = 2.4 + 0.5 * e;
+  const rise = live(t) ? 4 * Math.PI * smoother(t) : 0;
   const steam: Pt[] = [];
   for (let i = 0; i <= 48; i++) {
-    const t = i / 48;
-    steam.push([cx + (ccx - cx) * t + 0.055 * Math.sin(t * Math.PI * 2.4) * (1 - t * 0.5), 0.04 + t * (rimY - 0.06)]);
+    const s = i / 48;
+    steam.push([cx + (ccx - cx) * s + amp * Math.sin(s * Math.PI * waves + rise) * (1 - s * 0.5), 0.04 + s * (rimY - 0.06)]);
   }
   const right = cubic([cr, rimY], [cr, 0.62], [ccx + 0.14, bottom], [ccx, bottom], 28);
   const left = cubic([ccx, bottom], [ccx - 0.14, bottom], [cl, 0.62], [cl, rimY], 28);
@@ -325,7 +410,7 @@ function cup(): Pt[] {
 
 // ---------------------------------------------------------------------------------------------------------------
 // FusionEra (teaching): a graduation cap. Board, cap, and the thread leaves as the tassel.
-function cap(): Pt[] {
+function cap(t = 0): Pt[] {
   const N: Pt = [cx, 0.15];
   const E: Pt = [0.95, 0.35];
   const S: Pt = [cx, 0.55];
@@ -339,37 +424,46 @@ function cap(): Pt[] {
     cubic([cx, 0.7], [SL[0], 0.69], [SL[0], 0.6], SL, 18),
   );
   const hang: Pt = [0.88, 0.66];
-  return join(
+  const parts = [
     line([cx, 0], N),
-    path([N, W, SL, S, SR], 0.015),
-    skull,
-    path([SL, S, SR, E, N, C, E], 0.015),
-    cubic(E, [0.91, 0.42], [0.89, 0.55], hang, 14),
-    // the tassel: a small fringe
-    path([hang, [0.86, 0.76], [0.9, 0.76], hang, [0.88, 0.76]], 0.004),
+    join(path([N, W, SL, S, SR], 0.015), skull, path([SL, S, SR, E, N, C, E], 0.015)),
+    // the tassel: a cord and a small fringe
+    join(cubic(E, [0.91, 0.42], [0.89, 0.55], hang, 14), path([hang, [0.86, 0.76], [0.9, 0.76], hang, [0.88, 0.76]], 0.004)),
     cubic([0.88, 0.76], [0.88, 0.9], [cx, 0.86], [cx, 1], 24),
-  );
+  ];
+  if (!live(t)) return join(...parts);
+  // the reaction: tossed. It jumps and tips in the air, lands with a little rock, and the tassel swings behind it.
+  const air = (t - 0.04) / 0.56;
+  const tip = -0.2 * bump(air) + 0.035 * bump((t - 0.6) / 0.25);
+  const body = rigid(0, -0.1 * hop(air), tip, C);
+  const swing = t > 0.1 ? 0.5 * Math.sin(2.5 * Math.PI * (t - 0.1)) * ss((t - 0.1) / 0.12) * (1 - ss((t - 0.1) / 0.9)) : 0;
+  const pin = body(E);
+  const tassel: Move = (p) => rigid(0, 0, swing, pin)(body(p));
+  return join(moved(parts[0], body, 'in'), moved(parts[1], body), moved(parts[2], tassel), moved(parts[3], tassel, 'out'));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Closer: a paper plane. The thread comes in from the right, loops the loop, climbs, and becomes the plane, which
 // points up and away. The thread ends at its nose. Designed for a 220 x 150 slot: x and y are fractions of the slot.
-function plane(): Pt[] {
+function plane(t = 0): Pt[] {
   const k = 150 / 220; // x-units per y-unit, so round things stay round
   const enter: Pt = [1, 0.72];
+  // the reaction: it darts forward along its heading, pulling its loop of thread nearly taut, and springs back
+  const dart = kick(t, 0.3);
+  const slack = 1 - 0.75 * dart;
   // loop-the-loop: a circle that drifts left as it turns, so the path crosses itself
   const lc: Pt = [0.7, 0.55];
-  const lr = 0.17;
+  const lr = 0.17 * slack;
   const loop: Pt[] = [];
   for (let i = 0; i <= 72; i++) {
-    const t = i / 72;
-    const a = ((90 + 360 * t) * Math.PI) / 180;
-    loop.push([lc[0] + (lr * Math.cos(a) - 0.2 * t) * k, lc[1] + lr * Math.sin(a)]);
+    const s = i / 72;
+    const a = ((90 + 360 * s) * Math.PI) / 180;
+    loop.push([lc[0] + (lr * Math.cos(a) - 0.2 * slack * s) * k, lc[1] + 0.17 - lr + lr * Math.sin(a)]);
   }
   // the plane, pointing up and to the left; local frame points along +x, then rotated and placed
   const heading = (-152 * Math.PI) / 180;
   const size = 0.5;
-  const origin: Pt = [0.22, 0.31];
+  const origin: Pt = [0.22 + Math.cos(heading) * 0.16 * dart * k, 0.31 + Math.sin(heading) * 0.16 * dart];
   const P = ([x, y]: Pt): Pt => {
     const c = Math.cos(heading);
     const s = Math.sin(heading);
@@ -381,7 +475,7 @@ function plane(): Pt[] {
   const keel = P([-0.3, 0.38]);
   const last = loop[loop.length - 1];
   return join(
-    cubic(enter, [0.9, 0.72], [0.8, lc[1] + lr], loop[0], 18),
+    cubic(enter, [0.9, 0.72], [0.8, lc[1] + 0.17], loop[0], 18),
     loop,
     cubic(last, [last[0] - 0.12, last[1]], [fold[0] + 0.1, fold[1] + 0.22], fold, 24),
     path([fold, wing, nose, keel, fold, nose], 0.006),
@@ -389,14 +483,14 @@ function plane(): Pt[] {
 }
 
 export const DRAWINGS: Record<string, Drawing> = {
-  coin: { pts: coin, enter: 'top' },
-  table: { pts: table, enter: 'top' },
-  laptop: { pts: laptop, enter: 'top' },
-  padlock: { pts: padlock, enter: 'top' },
-  globe: { pts: globe, enter: 'top' },
-  trophy: { pts: trophy, enter: 'top' },
-  blocks: { pts: blocks, enter: 'top' },
-  cup: { pts: cup, enter: 'top' },
-  cap: { pts: cap, enter: 'top' },
-  plane: { pts: plane, enter: 'right', final: true },
+  coin: { pts: coin, ms: 700, enter: 'top' },
+  table: { pts: table, ms: 800, enter: 'top' },
+  laptop: { pts: laptop, ms: 700, enter: 'top' },
+  padlock: { pts: padlock, ms: 700, enter: 'top' },
+  globe: { pts: globe, ms: 900, enter: 'top' },
+  trophy: { pts: trophy, ms: 800, enter: 'top' },
+  blocks: { pts: blocks, ms: 650, enter: 'top' },
+  cup: { pts: cup, ms: 900, enter: 'top' },
+  cap: { pts: cap, ms: 850, enter: 'top' },
+  plane: { pts: plane, ms: 750, enter: 'right', final: true },
 };

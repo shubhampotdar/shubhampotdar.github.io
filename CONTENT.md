@@ -28,6 +28,7 @@ Left out on purpose, per Shubham: Skills and Education sections.
 - **Primary button:** Get in touch (mailto)
 - **Secondary button:** LinkedIn
 - **Portrait alt text:** Line drawing of Shubham sitting at a table, smiling, hands clasped under his chin.
+- **Label beside the loose end of the thread** (v2; a link to the About section, fades as the page scrolls): Pull the thread
 
 ## 2. About
 
@@ -142,6 +143,8 @@ Section label: `Internships and early experience`
 - **Sub:** Email is the quickest way to reach me.
 - **Primary button:** Email me (mailto)
 - **Secondary button:** LinkedIn
+- **Address line** (under the buttons, quiet and selectable, because `mailto:` does nothing for many people): potdarsm14@gmail.com
+- **After a click on the address copies it** (shown in its place for a moment): Copied
 - **Thread drawing:** paper plane (the thread ends here)
 
 ## Footer

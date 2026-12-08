@@ -11,4 +11,47 @@ import Station from './Station.astro';
     <a class="btn btn--primary" href={site.mailto}>{site.closer.primary}</a>
     <a class="btn btn--quiet" href={site.linkedin} rel="me noopener">{site.closer.secondary}</a>
   </div>
+  <p class="closer__addr">
+    <span class="addr" data-copied={site.closer.copied}>{site.email}</span><span class="vh" role="status"></span>
+  </p>
 </section>
+
+<script>
+  // A click on the address selects it (CSS user-select: all) and copies it, with "Copied" in its place for a moment.
+  // If the clipboard is not available here, the address is still selected, ready for the reader's own copy.
+  const addr = document.querySelector<HTMLElement>('.addr');
+  const status = addr?.nextElementSibling;
+  if (addr && status) {
+    addr.tabIndex = 0;
+    addr.setAttribute('role', 'button');
+    let timer = 0;
+    const copy = async () => {
+      const text = addr.textContent?.trim() ?? '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        return;
+      }
+      addr.classList.add('is-copied');
+      status.textContent = addr.dataset.copied ?? '';
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        addr.classList.remove('is-copied');
+        status.textContent = '';
+      }, 1400);
+    };
+    addr.addEventListener('click', () => {
+      // a drag that selected part of the address is the reader's own selection: leave it alone
+      const sel = getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim() !== (addr.textContent ?? '').trim()) return;
+      copy();
+    });
+    addr.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        getSelection()?.selectAllChildren(addr);
+        copy();
+      }
+    });
+  }
+</script>
