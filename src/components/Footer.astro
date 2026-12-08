@@ -3,9 +3,33 @@ import { site } from '../data/site';
 ---
 
 <footer class="footer wrap">
-  <p>
-    <span class="nw">{site.footer.copyright}</span>
-    <span class="dot" aria-hidden="true">·</span>
-    <span class="nw">{site.footer.note}<span class="thread-len"></span>.</span>
-  </p>
+  <div class="footer__in">
+    <p>
+      <span class="nw">{site.footer.copyright}</span>
+      <span class="dot" aria-hidden="true">·</span>
+      <span class="nw">{site.footer.note}<span class="thread-len"></span>.</span>
+    </p>
+    <button class="sound" type="button" aria-pressed="false" title={site.footer.soundHint} hidden>
+      <svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true" focusable="false">
+        <path class="sound__off" d="M1.5 5h15"></path>
+        <path class="sound__on" d="M1.5 5c1.6-3.6 3.4-3.6 5 0s3.4 3.6 5 0 2.6-2.4 5-1.2"></path>
+      </svg>
+      {site.footer.sound}
+    </button>
+  </div>
 </footer>
+
+<script>
+  // Sound, off by default and on only while this is pressed. Hidden without JavaScript and with reduced motion (the
+  // thread cannot be plucked then, so there would be nothing to hear).
+  import { setSound, soundOn } from '../thread/sound';
+
+  const button = document.querySelector<HTMLButtonElement>('.sound');
+  if (button && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      setSound(!soundOn());
+      button.setAttribute('aria-pressed', String(soundOn()));
+    });
+  }
+</script>

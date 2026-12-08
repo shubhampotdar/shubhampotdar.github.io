@@ -295,5 +295,8 @@ export const site = {
     copyright: '© 2026 Shubham Potdar',
     // the engine appends ", 7.4 m long" (the thread's real length on this screen); without JavaScript it ends here
     note: 'Drawn with a single thread',
+    // v2: the sound toggle, off by default; with it on, plucking the thread with a click or a tap plays a note
+    sound: 'Sound',
+    soundHint: 'Pluck the thread to hear it',
   },
 } as const;

@@ -14,8 +14,9 @@ const TITLE = process.argv[2] || 'Shubham Potdar Portfolio v2';
 const SEARCH =
   'A one-page portfolio website for Shubham Potdar, a senior full-stack engineer. You scroll, and a single thread ' +
   'unwinds from a line-drawn portrait and runs down the page, knitting itself into a small drawing with a patch of ' +
-  'colour for each job: a coin, a table, a laptop, a padlock, a globe, a trophy and more. Black line art on white ' +
-  'with soft pastel shapes. A personal site, résumé page or CV.';
+  'colour for each job: a coin, a table, a laptop, a padlock, a globe, a trophy and more, and ends by signing his ' +
+  'name and turning into a paper plane. Black line art on white with soft pastel shapes, or a white line on ' +
+  'near-black at night. A personal site, résumé page or CV.';
 
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');
 const need = (m, what) => {

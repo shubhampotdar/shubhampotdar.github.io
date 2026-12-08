@@ -151,6 +151,8 @@ Section label: `Internships and early experience`
 
 `© 2026 Shubham Potdar` · `Drawn with a single thread, 7.4 m long.`
 
+At the right of the footer line, a small toggle `Sound` (off by default; its tooltip: `Pluck the thread to hear it`). With it on, a click or a tap that plucks the thread plays one soft note. Shown only with JavaScript, and not with reduced motion.
+
 The length is not typed: the thread engine measures the thread actually drawn on the reader's screen (portrait strokes plus every line, at 96px to the inch) and writes it in, one decimal, so it differs a little by screen size. Without JavaScript the sentence ends at `Drawn with a single thread.`
 
 ## Outside the page (v2)

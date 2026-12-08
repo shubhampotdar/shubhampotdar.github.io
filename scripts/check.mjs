@@ -1,6 +1,6 @@
 // Acceptance checks (PLAN.md section 12, plus PLAN-v2.md section 8), run against a served build in headless Chrome.
 //   npm run build && npm run preview   (v2's preview, http://localhost:4331/)
-//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,valve,theme,v1]
+//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,valve,theme,sound,v1]
 // Writes screenshots to checks/accept/ and a JSON report to checks/report.json. Needs Google Chrome installed.
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -27,7 +27,7 @@ const out = 'checks/accept';
 const THEMES = ['light', 'dark'];
 const sfx = (theme) => (theme === 'dark' ? '-dark' : '');
 mkdirSync(out, { recursive: true });
-const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, v1: {} };
+const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, sound: {}, v1: {} };
 const log = (...a) => console.log(...a);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -250,13 +250,15 @@ if (run('content')) {
   const ctx = await ctxFor(1440, 900);
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
-  const blocks = await page.$$eval('h1,h2,h3,p,dt,dd,.tile__fig,.tile__cap,.tag,.nav a,.btn,.early-role__role,.pull', (els) =>
+  const blocks = await page.$$eval('h1,h2,h3,p,dt,dd,.tile__fig,.tile__cap,.tag,.nav a,.btn,.early-role__role,.pull,.sound', (els) =>
     els.map((e) => {
       const clone = e.cloneNode(true);
       clone.querySelectorAll('.tag').forEach((t) => t.remove());
       return clone.textContent.replace(/\s+/g, ' ').trim();
     }),
   );
+  // and the names the two icon-ish buttons carry (aria-label, tooltip)
+  blocks.push(...(await page.$$eval('.nav__theme, .sound', (els) => els.flatMap((e) => [e.getAttribute('aria-label'), e.getAttribute('title')]).filter(Boolean))));
   c.blocksChecked = blocks.length;
   c.notInContent = blocks.filter((b) => b && !content.includes(len(b)));
   c.footer = blocks.find((b) => b.includes('single thread'));
@@ -742,6 +744,95 @@ if (run('theme')) {
     log('theme', `system ${system}`, JSON.stringify({ ok: r.ok, start: r.start.paper, toggled: [r.toggled.theme, r.toggled.paper, r.toggled.stored, r.toggled.bar.join(' ')], parsed: r.parsed, back: [r.back.theme, r.back.stored, r.back.paper], thread: [r.start.thread, r.toggled.thread], minContrast }));
     await ctx.close();
   }
+}
+
+// v2 (Stage C): sound. Off by default: a click on the thread plucks it in silence and no AudioContext is even made.
+// With the footer's toggle on, a click (desktop) or a tap (phone) that plucks a run plays exactly one note, on the
+// pentatonic scale, lower for a longer run; a pointer sweeping across a run (hover) plucks it but plays nothing, nor does
+// hovering a drawing; switched off again, a click is silent. With reduced motion there is no toggle at all.
+if (run('sound')) {
+  const PENTA = [0, 2, 4, 7, 9];
+  for (const [w, h] of [
+    [1440, 900],
+    [375, 812],
+  ]) {
+    const s = (report.sound[`${w}x${h}`] = {});
+    const touch = w < 640;
+    const ctx = await ctxFor(w, h);
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    await introDone(page);
+    const sound = () => page.evaluate(() => window.__thread.sound());
+    const plucks = () => page.evaluate(() => window.__thread.state().plucks);
+    // the longest run that fits on screen, scrolled to the middle
+    const r = await page.evaluate((hh) => window.__thread.runs().filter((x) => x.amp && x.y1 - x.y0 < hh * 0.6).sort((a, b) => b.y1 - b.y0 - (a.y1 - a.y0))[0], h);
+    await page.evaluate((yy) => scrollTo(0, yy), (r.y0 + r.y1) / 2 - h / 2);
+    await page.waitForTimeout(150);
+    await still(page);
+    const at = await page.evaluate((rr) => {
+      const run = window.__thread.runs().find((x) => x.y0 === rr.y0);
+      return { x: run.x - scrollX, y: (run.y0 + run.y1) / 2 - scrollY };
+    }, r);
+    const hit = async () => {
+      if (touch) await page.touchscreen.tap(at.x + 3, at.y);
+      else await page.mouse.click(at.x + 3, at.y);
+      await page.waitForTimeout(160);
+    };
+    const sweep = async () => {
+      await page.mouse.move(at.x - 60, at.y + 40);
+      await page.mouse.move(at.x + 60, at.y + 40, { steps: 4 });
+      await page.waitForTimeout(160);
+    };
+    s.toggleShown = await page.evaluate(() => { const b = document.querySelector('.sound'); return !!b && !b.hidden && b.getBoundingClientRect().width > 0 && b.getAttribute('aria-pressed') === 'false'; });
+    s.start = await sound();
+    let p0 = await plucks();
+    await hit();
+    s.offClickPlucked = (await plucks()) > p0 || (await page.evaluate(() => window.__thread.active()));
+    s.off = await sound();
+    await still(page);
+    await page.click('.sound');
+    s.pressed = await page.evaluate(() => document.querySelector('.sound').getAttribute('aria-pressed'));
+    s.afterOn = await sound();
+    await page.evaluate((yy) => scrollTo(0, yy), (r.y0 + r.y1) / 2 - h / 2);
+    await page.waitForTimeout(150);
+    await still(page);
+    await hit();
+    s.click = await sound();
+    await still(page);
+    if (!touch) {
+      p0 = await plucks();
+      await sweep();
+      s.sweepPlucked = (await plucks()) > p0 || (await page.evaluate(() => window.__thread.active()));
+      s.sweep = await sound();
+      await still(page);
+    }
+    // the note: on the scale, and lower for a longer run (compare with the shortest run on the page)
+    const lens = await page.evaluate(() => window.__thread.runs().filter((x) => x.amp).map((x) => x.y1 - x.y0));
+    s.noteFor = { len: Math.round(r.y1 - r.y0), midi: s.click.last?.midi };
+    s.onScale = PENTA.includes((s.click.last?.midi ?? -1) % 12);
+    s.noteMatches = (await page.evaluate((l) => window.__thread.noteFor(l), r.y1 - r.y0)) === s.click.last?.midi;
+    s.scale = await page.evaluate((ls) => ls.map((l) => [Math.round(l), window.__thread.noteFor(l)]), [Math.min(...lens), Math.max(...lens), 150, 300, 600, 1200]);
+    s.longerIsLower = s.scale.slice(2).every(([, m], i, a) => i === 0 || m < a[i - 1][1]);
+    await page.click('.sound');
+    await page.evaluate((yy) => scrollTo(0, yy), (r.y0 + r.y1) / 2 - h / 2);
+    await page.waitForTimeout(150);
+    await still(page);
+    await hit();
+    s.offAgain = await sound();
+    s.ok =
+      s.toggleShown && !s.start.on && !s.start.context && s.start.notes === 0 && s.offClickPlucked && s.off.notes === 0 && !s.off.context &&
+      s.pressed === 'true' && s.afterOn.on && s.afterOn.context && s.afterOn.notes === 0 && s.click.notes === 1 && s.onScale && s.noteMatches && s.longerIsLower &&
+      (touch || (s.sweepPlucked && s.sweep.notes === 1)) && !s.offAgain.on && s.offAgain.notes === 1;
+    log('sound', `${w}x${h}`, JSON.stringify({ ok: s.ok, shown: s.toggleShown, start: s.start, offClick: [s.offClickPlucked, s.off.notes, s.off.context], on: s.afterOn.on, click: s.click.notes, note: s.click.last, run: s.noteFor.len, scale: s.scale, sweep: touch ? 'n/a' : [s.sweepPlucked, s.sweep.notes], offAgain: s.offAgain.notes }));
+    await ctx.close();
+  }
+  // reduced motion: no toggle
+  const ctx = await ctxFor(1440, 900, { reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  report.sound.reducedHidden = await page.evaluate(() => { const b = document.querySelector('.sound'); return b.hidden || b.getBoundingClientRect().width === 0; });
+  log('sound', 'reduced motion, toggle hidden:', report.sound.reducedHidden);
+  await ctx.close();
 }
 
 // v2 check 7: v1 untouched. main is still the v1.0 commit, the frozen copy is byte-for-byte the same, nothing pushed.

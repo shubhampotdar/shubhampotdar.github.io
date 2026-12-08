@@ -15,6 +15,7 @@ import { DRAWINGS } from './drawings';
 import { clamp01, lenOf, smoothstep, type Pt } from './kit';
 import { MODES, PLUCK_END, pluck, pluckAt, spring, xAt, type Run, type Spring } from './life';
 import { entryOf, placeDrawing, type Box } from './place';
+import { midiFor, pluckNote, soundState } from './sound';
 import { connector, knotAt, type Box2 } from './route';
 
 const HEAD_LINE = 0.72; // the thread's tip rides this far down the viewport
@@ -47,6 +48,7 @@ const AMP_MIN = 3; // px: a run with less room than this does not move at all
 const PLUCK_SPEED = 150; // px/s: a pointer crossing a run faster than this plucks it
 const TOUCH_R = 14; // px: a finger landing this close to a run plucks it
 const TOUCH_H = 8; // px: and how hard
+const CLICK_R = 10; // px: a mouse click this close to a run plucks it (and, with sound on, plays its note)
 const PEND_W = 5; // rad/s: the loose end's swing (a period of about 1.3s)
 const PEND_Z = 0.3; // settled in about 3s
 const PEND_FADE = 60; // px of scroll over which the swing fades out
@@ -204,6 +206,10 @@ const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
     frame();
   },
   react: (name: string) => react(name),
+  /** Sound: on or off, whether an AudioContext was ever made, how many notes have played and the last one. */
+  sound: () => soundState(),
+  /** The note (MIDI) a run this many px long plays. */
+  noteFor: (len: number) => midiFor(len),
   /** The free runs: where they are and how far each may move. */
   runs: () => lSegs.filter((l) => l.run).map((l) => ({ y0: l.run!.y0, y1: l.run!.y1, x: xAt(l.run!, (l.run!.y0 + l.run!.y1) / 2), amp: l.run!.amp, f1: l.run!.f1 })),
   /** Pluck the run at document height y, h px (signed). */
@@ -857,13 +863,15 @@ function toRest() {
   }
 }
 
-function pluckRun(r: Run, y: number, h: number) {
+/** Pluck a run at height y, h px. `voiced`: a click or a tap, which (with sound on) plays the run's note. */
+function pluckRun(r: Run, y: number, h: number, voiced = false) {
   stim();
   const u0 = Math.min(0.97, Math.max(0.03, (y - r.y0) / (r.y1 - r.y0)));
   const hh = Math.sign(h) * Math.min(Math.abs(h), r.amp);
   r.plucks.push(pluck(u0, hh, simT));
   if (r.plucks.length > 4) r.plucks.shift();
   r.last = simT;
+  if (voiced) pluckNote(r.y1 - r.y0, Math.abs(hh) / Math.max(1, Math.min(TOUCH_H, r.amp)), xAt(r, y) - scrollX);
   request();
 }
 
@@ -974,7 +982,7 @@ function onDown(e: PointerEvent) {
       const r = l.run!;
       if (y < r.y0 || y > r.y1) continue;
       const rx = xAt(r, y);
-      if (Math.abs(x - rx) <= TOUCH_R) pluckRun(r, y, (x <= rx ? 1 : -1) * TOUCH_H);
+      if (Math.abs(x - rx) <= TOUCH_R) pluckRun(r, y, (x <= rx ? 1 : -1) * TOUCH_H, true);
     }
     if (nearLoose(x, y, TOUCH_R)) {
       pend.v += 0.7;
@@ -988,6 +996,15 @@ function onDown(e: PointerEvent) {
     drag = { y0: e.clientY, s0: scrollY };
     root.classList.add('is-grabbing');
     (e.target as Element | null)?.setPointerCapture?.(e.pointerId);
+    return;
+  }
+  // a click on (or right next to) a run plucks it, pushing it away from the pointer
+  if (e.button !== 0) return;
+  for (const l of runsInView()) {
+    const r = l.run!;
+    if (y < r.y0 || y > r.y1) continue;
+    const rx = xAt(r, y);
+    if (Math.abs(x - rx) <= CLICK_R) pluckRun(r, y, (x <= rx ? 1 : -1) * TOUCH_H, true);
   }
 }
 
