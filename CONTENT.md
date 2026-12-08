@@ -145,7 +145,7 @@ Section label: `Internships and early experience`
 - **Secondary button:** LinkedIn
 - **Address line** (under the buttons, quiet and selectable, because `mailto:` does nothing for many people): potdarsm14@gmail.com
 - **After a click on the address copies it** (shown in its place for a moment): Copied
-- **Thread drawing:** paper plane (the thread ends here)
+- **Thread drawing** (under the address line): the thread sweeps in as an underline and signs `Shubham` in a joined hand (a drawn wordmark, not his legal signature), then its last stroke loops once and folds into a paper plane, where the thread ends
 
 ## Footer
 
