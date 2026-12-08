@@ -12,7 +12,7 @@ setTimeout(() => {
   process.exit(2);
 }, 15 * 60 * 1000).unref();
 
-const url = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'http://localhost:4330/';
+const url = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'http://localhost:4331/';
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '--only=all').slice(7);
 const run = (k) => only === 'all' || only.split(',').includes(k);
 const SIZES = [

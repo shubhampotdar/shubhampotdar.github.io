@@ -14,6 +14,13 @@ const git = (await import(join(LIB, "index.js"))).default;
 const http = (await import(join(LIB, "http/node/index.js"))).default;
 const REMOTE = "https://github.com/shubhampotdar/shubhampotdar.github.io.git";
 
+// Only main is published. The live site must never be overwritten from a work-in-progress branch (v2 and later are
+// built on their own branches and shipped by merging into main first).
+const head = readFileSync(".git/HEAD", "utf8").trim();
+if (head !== "ref: refs/heads/main") {
+  throw new Error(`publish refused: this checkout is on "${head.replace("ref: refs/heads/", "")}", and only main is published. The live site stays as it is.`);
+}
+
 execSync("npm run build", { stdio: "inherit" });
 
 const dir = mkdtempSync(join(tmpdir(), "gh-pages-"));

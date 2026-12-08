@@ -11,6 +11,12 @@
       "name": "site-preview",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview"],
+      "port": 4331
+    },
+    {
+      "name": "site-v1",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve-static.mjs", "versions/v1/site", "4330"],
       "port": 4330
     },
     {

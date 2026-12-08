@@ -8,6 +8,12 @@ Shubham Potdar's one-page portfolio. Notion's look, and one thread that starts a
 - **The bar is how it feels.** Smooth, seamless, crisp, minimal. Judge it in a real browser by scrolling it at desktop and phone widths, not from the code.
 - The site is public at https://shubhampotdar.github.io, from the public repository `shubhampotdar/shubhampotdar.github.io`. `main` is the source; the live site is the `gh-pages` branch, written by `node scripts/publish.mjs` (builds here: GitHub Actions jobs are blocked on his account by a billing lock). Publishing is outward-facing: run it only for finished, checked work.
 
+## Versions: v1 is live and frozen, v2 is in progress
+
+- **v1.0 is the live site and Shubham wants it left exactly as it is.** It is branch `main` (same as `origin/main`), tag `v1.0`, the `gh-pages` branch on GitHub, and a frozen built copy in `versions/v1/site`, served at http://localhost:4330 (`node scripts/serve-static.mjs versions/v1/site 4330`). Never commit to `main`, never edit or rebuild `versions/`, and never republish the v1 Claude artifact.
+- **v2 is developed on branch `v2` only**, the branch this folder is checked out on. Commit there with `isogit commit . "message"`. Do not push `v2` and do not run `scripts/publish.mjs` (it refuses off `main`) until he says to ship it. v2's preview is http://localhost:4331 (`npm run preview`), and `node scripts/check.mjs` defaults to it.
+- `PLAN-v2.md` is the spec for v2. `PLAN.md` is the v1 spec it builds on.
+
 ## Privacy
 
 - No phone number anywhere in the site or the repository. The résumé PDF in `reference/resume/` carries one: it is git-ignored and must never be shipped, linked or committed.

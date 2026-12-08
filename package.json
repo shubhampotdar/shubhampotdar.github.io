@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev --port 4321",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro check && ASTRO_TELEMETRY_DISABLED=1 astro build",
-    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview --port 4330",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview --port 4331",
     "check:site": "node scripts/check.mjs"
   },
   "dependencies": {
