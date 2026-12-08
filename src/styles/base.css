@@ -154,6 +154,20 @@ a {
   box-shadow: 0 1px 0 var(--hairline);
 }
 
+/* how far down the page the reader is: a thin ink line along the hairline, grown from the left by the engine (--p) */
+.nav::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1.5px;
+  height: 1.5px;
+  background: var(--ink);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
 .nav__in {
   display: flex;
   align-items: center;
@@ -277,9 +291,122 @@ a {
 
 .station {
   --s: min(var(--slot), 30svh, 100%);
+  position: relative;
   width: var(--s);
   aspect-ratio: 1;
   pointer-events: none;
+}
+
+/* v2: a flat shape of colour behind each drawing, slightly out of register, like a two-colour print. It never leaves its
+   slot. The engine fades it in as the drawing completes and out before the thread leaves (--k, 0 to 1); without
+   JavaScript there are no drawings, so there are no washes either. */
+.wash {
+  display: none;
+  position: absolute;
+  left: calc(var(--wx) * 100%);
+  top: calc(var(--wy) * 100%);
+  width: calc(var(--ww) * 100%);
+  height: calc(var(--wh) * 100%);
+  border-radius: var(--wr);
+  background: var(--wc);
+  opacity: var(--k, 0);
+  transform: rotate(var(--wt, 0deg)) scale(calc(0.82 + 0.18 * var(--k, 0)));
+  pointer-events: none;
+}
+
+.js .wash {
+  display: block;
+}
+
+/* shape (x, y, w, h as fractions of the slot), corner radius (a little uneven: cut paper, not a CSS circle), colour */
+.station[data-draw='coin'] {
+  --wx: 0.24;
+  --wy: 0.2;
+  --ww: 0.62;
+  --wh: 0.62;
+  --wr: 50% 48% 52% 49% / 51% 50% 49% 50%;
+  --wc: var(--wash-yellow);
+}
+
+.station[data-draw='table'] {
+  --wx: 0.25;
+  --wy: 0.3;
+  --ww: 0.64;
+  --wh: 0.6;
+  --wr: 10% 12% 9% 11% / 11% 10% 12% 9%;
+  --wc: var(--wash-blue);
+}
+
+.station[data-draw='laptop'] {
+  --wx: 0.25;
+  --wy: 0.22;
+  --ww: 0.62;
+  --wh: 0.46;
+  --wr: 8% 9% 7% 8% / 10% 9% 11% 10%;
+  --wc: var(--wash-purple);
+}
+
+.station[data-draw='padlock'] {
+  --wx: 0.25;
+  --wy: 0.5;
+  --ww: 0.62;
+  --wh: 0.44;
+  --wr: 12% 13% 11% 12% / 16% 15% 17% 16%;
+  --wc: var(--wash-red);
+}
+
+.station[data-draw='globe'] {
+  --wx: 0.2;
+  --wy: 0.18;
+  --ww: 0.72;
+  --wh: 0.72;
+  --wr: 49% 51% 50% 48% / 50% 49% 51% 50%;
+  --wc: var(--wash-green);
+}
+
+.station[data-draw='trophy'] {
+  --wx: 0.3;
+  --wy: 0.1;
+  --ww: 0.52;
+  --wh: 0.52;
+  --wr: 50% 49% 51% 50% / 49% 51% 50% 50%;
+  --wc: var(--wash-orange);
+}
+
+.station[data-draw='blocks'] {
+  --wx: 0.22;
+  --wy: 0.52;
+  --ww: 0.72;
+  --wh: 0.38;
+  --wr: 8% 9% 8% 7% / 14% 13% 15% 14%;
+  --wc: var(--wash-pink);
+}
+
+.station[data-draw='cup'] {
+  --wx: 0.3;
+  --wy: 0.36;
+  --ww: 0.5;
+  --wh: 0.5;
+  --wr: 50% 48% 51% 50% / 50% 51% 49% 50%;
+  --wc: var(--wash-brown);
+}
+
+.station[data-draw='cap'] {
+  --wx: 0.16;
+  --wy: 0.22;
+  --ww: 0.66;
+  --wh: 0.46;
+  --wr: 14% 15% 13% 14% / 20% 19% 21% 20%;
+  --wc: var(--wash-purple);
+}
+
+.station[data-draw='plane'] {
+  --wx: 0.08;
+  --wy: 0.14;
+  --ww: 0.42;
+  --wh: 0.54;
+  --wr: 50%;
+  --wc: var(--wash-blue);
 }
 
 .station--company {
@@ -327,12 +454,12 @@ a {
 
 /* ---------------------------------------------------------------- hero */
 .hero {
-  --hero-chrome: 470px;
+  --hero-chrome: 510px;
   display: flex;
   flex-direction: column;
   align-items: center;
   min-height: calc(100svh - var(--nav-h));
-  padding-top: clamp(32px, 6svh, 88px);
+  padding-top: clamp(24px, 4svh, 64px);
   text-align: center;
 }
 
@@ -355,7 +482,8 @@ a {
   justify-content: center;
   width: 100%;
   margin-top: auto;
-  padding: 40px 0 48px;
+  /* room below the portrait for the loose end of the thread and its knot, above the fold */
+  padding: 28px 0 118px;
 }
 
 .portrait {
@@ -366,10 +494,31 @@ a {
 }
 
 .portrait svg {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+/* v2: one soft disc of colour behind the head and right shoulder. It grows in as the draw-in finishes and fades as the
+   body unravels (--dk from the engine); without JavaScript, or with reduced motion, it is simply there. */
+.portrait__disc {
+  --d: 0.34; /* diameter, as a share of the portrait's width */
+  --cx: 0.6;
+  --cy: 0.285;
+  position: absolute;
+  z-index: 0;
+  left: calc((var(--cx) - var(--d) / 2) * 100%);
+  top: calc(var(--cy) * 100% - var(--d) * 1.5478 * 50%);
+  width: calc(var(--d) * 100%);
+  aspect-ratio: 1;
+  border-radius: 50% 49% 51% 50% / 50% 51% 49% 50%;
+  background: var(--wash-disc);
+  opacity: var(--dk, 1);
+  transform: scale(calc(0.82 + 0.18 * var(--dk, 1)));
+  pointer-events: none;
 }
 
 /* One piece of ink per stroke. Neighbouring pieces overlap by a pixel so the whole drawing has no seams, so they are
@@ -390,7 +539,8 @@ a {
 }
 
 /* With JavaScript the engine draws the portrait in; hide the static one until it has taken over. */
-.js .portrait:not(.is-live) svg {
+.js .portrait:not(.is-live) svg,
+.js .portrait:not(.is-live) .portrait__disc {
   visibility: hidden;
 }
 
@@ -418,6 +568,19 @@ a {
   padding: 20px 20px 22px;
   border-radius: 12px;
   background: var(--paper-warm);
+}
+
+/* each figure takes the palest version of the colour of the drawing it points at */
+.tile--yellow {
+  background: var(--tint-yellow);
+}
+
+.tile--purple {
+  background: var(--tint-purple);
+}
+
+.tile--orange {
+  background: var(--tint-orange);
 }
 
 .tile__fig {
@@ -494,6 +657,7 @@ a {
 }
 
 .company .tag {
+  background: var(--tag-orange);
   position: relative;
   top: -0.12em;
   margin-left: 12px;
@@ -697,6 +861,11 @@ a {
     /* the engine sets this exactly; this default keeps the no-JavaScript portrait's line at the same weight */
     --art-stroke: 2.2;
     width: 100%;
+  }
+
+  .portrait__disc {
+    --d: 0.4;
+    --cy: 0.33;
   }
 
   .portrait-wrap {

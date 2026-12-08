@@ -58,6 +58,14 @@ export const site = {
       'Senior full-stack engineer. Six-plus years building product and platform systems, from device management at Rippling to payroll, tax and stablecoin infrastructure at Toku.',
   },
   name: 'Shubham Potdar',
+  // the link preview (public/og.png, drawn from src/pages/og.astro by scripts/og.mjs)
+  og: {
+    role: 'Senior full-stack engineer',
+    where: 'Toku · Firstwork (YC 24) · Rippling',
+    url: 'shubhampotdar.github.io',
+    image: 'https://shubhampotdar.github.io/og.png',
+    alt: 'Shubham Potdar, senior full-stack engineer, next to a line drawing of him at a table.',
+  },
   email,
   mailto: `mailto:${email}`,
   linkedin: 'https://www.linkedin.com/in/shubhampotdar',
@@ -81,9 +89,9 @@ export const site = {
   about: {
     lead: 'I work AI-native. I direct coding agents through large, well-gated changes, build the agent tooling my team ships with, and put LLM features into products, with parity gates, audit logs and revertible tooling so speed never costs correctness.',
     figures: [
-      { figure: '~1,100', caption: 'PRs shipped in 19 months at Toku' },
-      { figure: '100K+', caption: 'macOS and Windows devices running the Rippling agent I worked on' },
-      { figure: '2×', caption: 'company-wide Hackweek winner at Rippling' },
+      { figure: '~1,100', caption: 'PRs shipped in 19 months at Toku', tint: 'yellow' },
+      { figure: '100K+', caption: 'macOS and Windows devices running the Rippling agent I worked on', tint: 'purple' },
+      { figure: '2×', caption: 'company-wide Hackweek winner at Rippling', tint: 'orange' },
     ],
   },
 
@@ -279,6 +287,7 @@ export const site = {
 
   footer: {
     copyright: '© 2026 Shubham Potdar',
-    note: 'Drawn with a single thread.',
+    // the engine appends ", 7.4 m long" (the thread's real length on this screen); without JavaScript it ends here
+    note: 'Drawn with a single thread',
   },
 } as const;

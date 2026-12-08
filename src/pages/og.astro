@@ -1,0 +1,97 @@
+---
+// Dev-only: the 1200x630 link preview. scripts/og.mjs screenshots this page into public/og.png. Not linked, not shipped
+// (astro.config.mjs removes it from the build). Same tokens, type and portrait as the page; no JavaScript, so the
+// portrait and its disc are simply there.
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import { site } from '../data/site';
+import Portrait from '../components/Portrait.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Link preview</title>
+    <style is:global>
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      .og {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+      }
+      .og__text {
+        position: absolute;
+        left: 88px;
+        top: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 520px;
+      }
+      .og__name {
+        font-size: 68px;
+        line-height: 1.02;
+        letter-spacing: -0.035em;
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .og__role {
+        margin-top: 22px;
+        font-size: 28px;
+        line-height: 36px;
+        letter-spacing: -0.01em;
+        color: var(--ink-body);
+      }
+      .og__where {
+        margin-top: 10px;
+        font-size: 22px;
+        line-height: 30px;
+        letter-spacing: -0.005em;
+        color: var(--ink-muted);
+      }
+      .og__url {
+        position: absolute;
+        left: 88px;
+        bottom: 56px;
+        font-size: 18px;
+        line-height: 24px;
+        color: var(--ink-muted);
+      }
+      .og__art {
+        position: absolute;
+        right: 40px;
+        bottom: 70px;
+        width: 640px;
+      }
+      .og__art .portrait {
+        width: 640px;
+        min-width: 0;
+        /* a touch heavier than the page thread (1.5px), since a preview is usually shown at half size or less */
+        --art-stroke: calc(1.9 * 1181.5 / 640 - 2);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="og">
+      <div class="og__text">
+        <div class="og__name">{site.name}</div>
+        <div class="og__role">{site.og.role}</div>
+        <div class="og__where">{site.og.where}</div>
+      </div>
+      <div class="og__url">{site.og.url}</div>
+      <div class="og__art">
+        <Portrait alt={site.hero.portraitAlt} />
+      </div>
+    </div>
+  </body>
+</html>

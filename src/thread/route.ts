@@ -2,25 +2,116 @@
 // A connector leaves its start along the direction the thread is already travelling, settles onto the rail
 // (desktop: the centre line of the drawings column; phone: the centre of the lane at the right edge), runs down it with
 // a slow sway, and turns into the next drawing's entry. Bends only ever happen in bands that hold no text.
+// A long plain run gets a loop-the-loop or two (the same line crossing itself once), so the rail has some character.
 
-import { cubic, join, smoothstep, type Pt } from './kit';
+import { cubic, join, lenOf, smoothstep, type Pt } from './kit';
 
 const SWAY_AMP = 7; // px
 const SWAY_WAVE = 330; // px
+const LOOP_ONE = 480; // px: a free run longer than this gets one loop, near 40% of the way down
+const LOOP_TWO = 1100; // px: longer than this, a second near 72%, on the other side
 
-/** Vertical run down the rail with a sway that is a pure function of y, pinned to zero at both ends. */
-export function railRun(x: number, y0: number, y1: number): Pt[] {
-  const span = y1 - y0;
-  if (span <= 0.5) return [[x, y0]];
-  const n = Math.max(2, Math.ceil(span / 5));
-  const ramp = Math.min(110, span / 3);
+export interface Box2 {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * A loop-the-loop: a prolate trochoid that leaves and rejoins a straight line travelling along `dir`, bulging to one
+ * side by `2b`, crossing itself once. Points from t = -π to π; both ends are on the line, heading along it.
+ */
+function loopPoints(c: Pt, dir: Pt, b: number, a: number, side: number, n = 44): Pt[] {
+  const nx = -dir[1] * side;
+  const ny = dir[0] * side;
   const out: Pt[] = [];
   for (let i = 0; i <= n; i++) {
-    const y = y0 + (span * i) / n;
-    const env = smoothstep((y - y0) / ramp) * smoothstep((y1 - y) / ramp);
-    out.push([x + SWAY_AMP * env * Math.sin((2 * Math.PI * y) / SWAY_WAVE), y]);
+    const t = -Math.PI + (2 * Math.PI * i) / n;
+    const along = a * t - b * Math.sin(t);
+    const across = b * (1 + Math.cos(t));
+    out.push([c[0] + dir[0] * along + nx * across, c[1] + dir[1] * along + ny * across]);
   }
   return out;
+}
+
+const sway = (x: number, y: number, env: number) => x + SWAY_AMP * env * Math.sin((2 * Math.PI * y) / SWAY_WAVE);
+
+/** Vertical run down the rail with a sway that is a pure function of y, pinned to zero at both ends, and loops. */
+export function railRun(x: number, y0: number, y1: number, loop?: { d: number; sides: number[]; clear: (b: Box2) => boolean }): Pt[] {
+  const span = y1 - y0;
+  if (span <= 0.5) return [[x, y0]];
+  const ramp = Math.min(110, span / 3);
+  const envAt = (y: number) => smoothstep((y - y0) / ramp) * smoothstep((y1 - y) / ramp);
+
+  // where the loops go, and on which side (or none, if a loop would come near text)
+  const loops: { yc: number; pts: Pt[]; h: number }[] = [];
+  if (loop) {
+    const b = loop.d / 2;
+    const a = b * 0.2; // small a: a round loop that crosses itself, like a cursive l
+    const h = a * Math.PI; // half the length of rail a loop takes up
+    const want = span > LOOP_TWO ? [0.4, 0.72] : span > LOOP_ONE ? [0.4] : [];
+    want.forEach((f, i) => {
+      const yc = y0 + span * f;
+      for (const side of i === 0 ? loop.sides : [...loop.sides].reverse()) {
+        const raw = loopPoints([0, yc], [0, 1], b, a, side);
+        const pts = raw.map(([dx, y]) => [sway(x + dx, y, envAt(y)), y] as Pt);
+        const xs = pts.map((p) => p[0]);
+        const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: yc - h - b, y1: yc + h + b };
+        if (loop.clear(box)) {
+          loops.push({ yc, pts, h });
+          break;
+        }
+      }
+    });
+  }
+
+  const out: Pt[] = [];
+  const n = Math.max(2, Math.ceil(span / 5));
+  let li = 0;
+  for (let i = 0; i <= n; i++) {
+    const y = y0 + (span * i) / n;
+    const next = loops[li];
+    if (next && y >= next.yc - next.h) {
+      out.push(...next.pts);
+      li++;
+      continue;
+    }
+    if (loops.some((l) => y > l.yc - l.h && y < l.yc + l.h)) continue;
+    out.push([sway(x, y, envAt(y)), y]);
+  }
+  return out;
+}
+
+/**
+ * Tie a small knot into a polyline at arc length `s` (the loose end at the top of the page ends in one). Returns the
+ * new polyline and the arc length at which the knot is finished.
+ */
+export function knotAt(pts: Pt[], s: number, d: number, side: number): { pts: Pt[]; end: number } {
+  const b = d / 2;
+  const a = b * 0.26;
+  const h = a * Math.PI;
+  // the point at arc length s, and the direction there
+  let acc = 0;
+  let k = 1;
+  for (; k < pts.length; k++) {
+    const seg = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+    if (acc + seg >= s) break;
+    acc += seg;
+  }
+  if (k >= pts.length) return { pts, end: lenOf(pts) };
+  const [px, py] = pts[k - 1];
+  const [qx, qy] = pts[k];
+  const sl = Math.hypot(qx - px, qy - py) || 1;
+  const dir: Pt = [(qx - px) / sl, (qy - py) / sl];
+  const t = (s - acc) / sl;
+  const c: Pt = [px + (qx - px) * t, py + (qy - py) * t];
+  // drop the points within h of the knot's centre (along the line), put the knot there
+  const before = pts.filter((_, i) => i < k && Math.hypot(pts[i][0] - c[0], pts[i][1] - c[1]) > h);
+  const after = pts.filter((_, i) => i >= k && Math.hypot(pts[i][0] - c[0], pts[i][1] - c[1]) > h);
+  const knot = loopPoints(c, dir, b, a, side, 28);
+  const out = join(before, knot, after);
+  return { pts: out, end: lenOf(join(before, knot)) };
 }
 
 const steps = (a: Pt, b: Pt) => Math.max(12, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
@@ -39,6 +130,8 @@ export interface ConnectorSpec {
   inRoom: number;
   /** keep every point left of this x (the viewport edge, less a margin) */
   maxX: number;
+  /** loops on the free run: their diameter, the sides to try in order, and a test that a box is clear of text */
+  loop?: { d: number; sides: number[]; clear: (b: Box2) => boolean };
 }
 
 export function connector(c: ConnectorSpec): Pt[] {
@@ -67,7 +160,7 @@ export function connector(c: ConnectorSpec): Pt[] {
     parts.push(cubic(from, c1, c2, end, steps(from, end)));
   } else parts.push([from]);
 
-  parts.push(railRun(rail, yOut, yIn));
+  parts.push(railRun(rail, yOut, yIn, c.loop));
 
   if (inRoom > 0) {
     const start: Pt = [rail, yIn];

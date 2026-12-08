@@ -1,6 +1,6 @@
 /* Design tokens. Measured from notion.com (2026-11-25); Inter stands in for Notion's licensed display face. */
 :root {
-  /* colour: monochrome, the focus ring is the only colour on the page */
+  /* colour: black line on white; colour only ever sits behind the line (v2), and the focus ring */
   --ink: rgba(0, 0, 0, 0.95);
   --ink-solid: #0d0d0d; /* --ink composited on white, for shapes that overlap */
   --ink-body: rgba(0, 0, 0, 0.9);
@@ -12,6 +12,22 @@
   --hairline: rgba(0, 0, 0, 0.1);
   --hairline-soft: oklch(0.9523 0.0028 84.6);
   --focus: #0075de;
+
+  /* v2: one flat wash of colour behind each drawing, tuned in OKLCH so all eight carry the same weight */
+  --wash-yellow: #fbe09f;
+  --wash-orange: #fdc89e;
+  --wash-red: #ffbdb3;
+  --wash-pink: #f9c3d6;
+  --wash-purple: #d6c6f5;
+  --wash-blue: #b4dcf7;
+  --wash-green: #b6e3c1;
+  --wash-brown: #e7c5a9;
+  --wash-disc: #fef0c9; /* behind the portrait: softer than the coin */
+  /* the palest versions, for the figure tiles and the tag */
+  --tint-yellow: #fbf3db;
+  --tint-purple: #f4f0f9;
+  --tint-orange: #fbecdd;
+  --tag-orange: #fadec9;
   --shadow: 0 0.175px 1.041px rgba(0, 0, 0, 0.01), 0 0.8px 2.925px rgba(0, 0, 0, 0.02),
     0 2.025px 7.847px rgba(0, 0, 0, 0.027), 0 4px 18px rgba(0, 0, 0, 0.04);
 

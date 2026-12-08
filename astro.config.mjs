@@ -2,15 +2,19 @@
 import { defineConfig } from 'astro/config';
 import { readdir, rm } from 'node:fs/promises';
 
-// The drawings contact sheet (src/pages/drawings.astro) is a dev tool. Keep it out of the shipped site.
+// Dev-only pages: the drawings contact sheet (src/pages/drawings.astro) and the link-preview card that scripts/og.mjs
+// turns into public/og.png (src/pages/og.astro). Keep both out of the shipped site.
+const devPages = ['drawings', 'og'];
 const dropContactSheet = {
-  name: 'drop-contact-sheet',
+  name: 'drop-dev-pages',
   hooks: {
     /** @param {{ dir: URL }} options */
     'astro:build:done': async ({ dir }) => {
-      await rm(new URL('drawings/', dir), { recursive: true, force: true });
-      for (const f of await readdir(new URL('_astro/', dir))) {
-        if (f.startsWith('drawings.')) await rm(new URL(`_astro/${f}`, dir));
+      for (const page of devPages) {
+        await rm(new URL(`${page}/`, dir), { recursive: true, force: true });
+        for (const f of await readdir(new URL('_astro/', dir))) {
+          if (f.startsWith(`${page}.`)) await rm(new URL(`_astro/${f}`, dir));
+        }
       }
     },
   },

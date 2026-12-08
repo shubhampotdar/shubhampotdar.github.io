@@ -8,7 +8,7 @@ import { site } from '../data/site';
     <ul class="stats">
       {
         site.about.figures.map((f) => (
-          <li class="tile">
+          <li class={`tile tile--${f.tint}`}>
             <span class="tile__fig">{f.figure}</span>
             <span class="tile__cap">{f.caption}</span>
           </li>

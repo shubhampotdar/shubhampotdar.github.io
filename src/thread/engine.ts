@@ -9,7 +9,7 @@
 import { DRAWINGS } from './drawings';
 import { clamp01, lenOf, smoothstep, type Pt } from './kit';
 import { entryOf, placeDrawing, type Box } from './place';
-import { connector } from './route';
+import { connector, knotAt, type Box2 } from './route';
 
 const HEAD_LINE = 0.72; // the thread's tip rides this far down the viewport
 const TAIL_LINE = 0.1; // whatever rises above this line is pulled back out
@@ -21,7 +21,12 @@ const INTRO_MS = 2800; // the portrait draws itself once on load
 const INTRO_SCROLLED = 6;
 const CATCH_TAU = 110; // ms
 const CATCH_MIN = 1500; // px/s
-const HINT_PX = 56; // the loose end that dangles from the table line once the portrait is drawn
+const HINT_PX = 110; // the loose end that dangles from the table line once the portrait is drawn (80 on phones)
+const HINT_PX_PHONE = 80;
+const KNOT = 9; // px: the small knot it ends in
+const LOOP_D = 26; // px: loops on long runs of the rail (17 in the phone lane)
+const LOOP_D_PHONE = 17;
+const TEXT_CLEAR = 6; // px: a loop keeps at least this far from any text box
 
 const NS = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -51,6 +56,8 @@ interface PortraitSeg {
   c1: number;
 }
 interface LineSeg extends Seg {
+  el?: HTMLElement; // drawings: the station, which carries the wash's --k
+  k: number;
   h0: number; // head band
   h1: number;
   t0: number; // tail band
@@ -80,6 +87,9 @@ let lastTick = 0;
 let lastU = NaN; // the portrait only needs work when its head or tail has moved
 let lastShare = NaN;
 let navScrolled = false;
+let lastP = -1; // scroll progress written to the nav
+let lastDisc = -1; // the portrait's disc, written to the portrait
+const threadLen = document.querySelector<HTMLElement>('.thread-len');
 
 // With ?perf in the URL, the time each frame's script takes is recorded (scripts/check.mjs reads it).
 const perf: number[] | null = location.search.includes('perf') ? [] : null;
@@ -259,16 +269,26 @@ function build() {
   const maxX = width - 6;
 
   const stations = [...document.querySelectorAll<HTMLElement>('[data-draw]')].filter((el) => el.offsetParent);
+  // text boxes, so loops can stay clear of them
+  const text: Box2[] = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')]
+    .map((e) => docBox(e))
+    .filter((b) => b.w && b.h)
+    .map((b) => ({ x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
+  const clear = (b: Box2) =>
+    b.x1 < width - 2 && !text.some((t) => b.x0 < t.x1 + TEXT_CLEAR && b.x1 > t.x0 - TEXT_CLEAR && b.y0 < t.y1 + TEXT_CLEAR && b.y1 > t.y0 - TEXT_CLEAR);
+  // on a phone the lane's right half is the side away from the text
+  const loop = { d: lane ? LOOP_D_PHONE : LOOP_D, sides: lane ? [-1] : [-1, 1], clear };
+  let hintEnd = 0;
   lSegs = [];
   let cum = 0;
-  const add = (pts: Pt[], h0: number, h1: number, t0: number, t1: number, first = false, final = false, name?: string, box?: Box) => {
+  const add = (pts: Pt[], h0: number, h1: number, t0: number, t1: number, first = false, final = false, name?: string, box?: Box, el?: HTMLElement) => {
     if (pts.length < 2) return;
     const path = document.createElementNS(NS, 'path');
     path.setAttribute('d', dOf(pts));
     path.setAttribute('visibility', 'hidden');
     g.appendChild(path);
     const len = lenOf(pts);
-    lSegs.push({ path, len, a: -1, b: -1, vis: false, full: true, h0, h1: Math.max(h1, h0 + 1), t0, t1: Math.max(t1, t0 + 1), cum, first, final, name, box });
+    lSegs.push({ path, len, a: -1, b: -1, vis: false, full: true, el, k: -1, h0, h1: Math.max(h1, h0 + 1), t0, t1: Math.max(t1, t0 + 1), cum, first, final, name, box });
     cum += len;
   };
 
@@ -295,14 +315,18 @@ function build() {
       inRoom = Math.max(40, Math.min(150, at[1] - clearTop));
       bandEnd = box.y + box.h - Math.max(box.h * 1.6, 200);
     }
-    const pts = connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX });
+    let pts = connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX, loop });
     if (first) {
+      // the loose end hanging from the table line ends in a small knot
+      const tied = knotAt(pts, (lane ? HINT_PX_PHONE : HINT_PX) - KNOT * 0.6, KNOT, 1);
+      pts = tied.pts;
+      hintEnd = tied.end;
       // fix 1: start moving on the first pixel of scroll; fix 2: the tail passes straight from the portrait into it
       add(pts, Math.min(from[1], HEAD_LINE * vh), bandEnd, (UNRAVEL + TAIL_LINE) * vh, bandEnd, true);
     } else add(pts, from[1], bandEnd, from[1], bandEnd);
 
     const drawing = placeDrawing(name, box);
-    add(drawing, bandEnd, box.y + box.h, bandEnd, box.y + box.h, false, final, name, box);
+    add(drawing, bandEnd, box.y + box.h, bandEnd, box.y + box.h, false, final, name, box, el);
 
     from = drawing[drawing.length - 1];
     fromDir = [0, 1];
@@ -310,8 +334,12 @@ function build() {
     first = false;
   });
 
-  hint = lSegs.length ? Math.min(0.06, HINT_PX / lSegs[0].len) : 0;
+  hint = lSegs.length ? Math.min(0.25, hintEnd / lSegs[0].len) : 0;
   lastU = lastShare = NaN;
+  lastP = lastDisc = -1;
+  for (const st of stations) st.style.removeProperty('--k');
+  // the footer gives the thread's real length: the portrait as drawn plus every line, at 96px to the inch
+  if (threadLen) threadLen.textContent = `, ${(((portraitPx + cum) / 96) * 0.0254).toFixed(1)} m long`;
 }
 
 /** Where the scroll position puts the head of each line segment (before the intro caps it). */
@@ -322,9 +350,14 @@ function headOf(seg: LineSeg, P: number) {
 
 function frame(y = scrollY) {
   if (!svg) return;
+  progress(y);
   if (reduced.matches) {
     for (const p of pSegs) showPiece(p, 0, 1);
-    for (const l of lSegs) show(l, 0, 1);
+    for (const l of lSegs) {
+      show(l, 0, 1);
+      wash(l, 1);
+    }
+    disc(1);
     return;
   }
   const u = clamp01(y / (UNRAVEL * vh));
@@ -347,6 +380,8 @@ function frame(y = scrollY) {
       const k = p.c1 - p.c0;
       showPiece(p, clamp01((u - p.c0) / k), clamp01((shareC - p.c0) / k));
     }
+    // the disc behind the portrait grows in over the last 45% of the draw-in and is gone once the body is half out
+    disc(smoothstep((shareC - 0.55) / 0.45) * (1 - smoothstep(u / 0.3)));
   }
   const lineReach = reach - portraitPx;
   scrollReach = 0;
@@ -356,12 +391,38 @@ function frame(y = scrollY) {
     if (!introDone) head = Math.min(head, clamp01((lineReach - l.cum) / l.len));
     const tail = l.final ? 0 : clamp01((Q - l.t0) / (l.t1 - l.t0));
     show(l, tail, head);
+    // a drawing's wash arrives as the drawing completes and leaves before the thread does
+    if (l.el) wash(l, clamp01((head - 0.55) / 0.45) * (1 - clamp01(tail / 0.35)));
   }
   if (!introDone && introT >= 1 && lineReach >= scrollReach - 0.5) introDone = true;
 
+}
+
+/** The station's wash, at k (0 gone, 1 there). Written only when it changes. */
+function wash(l: LineSeg, k: number) {
+  const q = Math.round(k * 1000) / 1000;
+  if (!l.el || q === l.k) return;
+  l.k = q;
+  l.el.style.setProperty('--k', String(q));
+}
+
+function disc(k: number) {
+  const q = Math.round(k * 1000) / 1000;
+  if (q === lastDisc || !portrait) return;
+  lastDisc = q;
+  portrait.style.setProperty('--dk', String(q));
+}
+
+/** The nav's hairline appears once the page has scrolled; a thin ink line along it shows how far down the reader is. */
+function progress(y: number) {
   if (navScrolled !== y > 2) {
     navScrolled = y > 2;
     nav?.classList.toggle('is-scrolled', navScrolled);
+  }
+  const p = maxScroll > 0 ? Math.round(clamp01(y / maxScroll) * 2000) / 2000 : 0;
+  if (p !== lastP) {
+    lastP = p;
+    nav?.style.setProperty('--p', String(p));
   }
 }
 

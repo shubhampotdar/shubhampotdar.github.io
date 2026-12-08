@@ -5,16 +5,21 @@ import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 const names = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane'];
+// each drawing at the three sizes its slot has on the page: desktop, tablet, phone
+const company = [[280, 280], [200, 200], [148, 148]];
+const phase = [[160, 160], [128, 128], [104, 104]];
+const early = [[120, 120], [104, 104], [88, 88]];
+const sizes: Record<string, number[][]> = { coin: company, table: company, laptop: company, padlock: phase, globe: phase, trophy: phase, blocks: early, cup: early, cap: early };
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="js">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Drawings</title>
-    <style>
+    <style is:global>
       body { padding: 24px; }
       .sheet { display: grid; gap: 20px; }
       .r { display: flex; align-items: flex-end; gap: 28px; }
@@ -29,8 +34,10 @@ const names = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks'
         names.map((n) => (
           <div class="r" data-name={n}>
             <b>{n}</b>
-            {(n === 'plane' ? [[220, 150], [180, 120], [150, 100]] : [[280, 280], [160, 160], [120, 120], [88, 88]]).map(([w, h]) => (
-              <div class="cell" style={`width:${w}px;height:${h}px`} data-w={w} data-h={h} />
+            {(n === 'plane' ? [[220, 150], [180, 120], [150, 100]] : sizes[n]).map(([w, h]) => (
+              <div class="cell station" data-draw={n} style={`width:${w}px;height:${h}px;--k:1`} data-w={w} data-h={h}>
+                <span class="wash" />
+              </div>
             ))}
           </div>
         ))

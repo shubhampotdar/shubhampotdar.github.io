@@ -146,4 +146,12 @@ Section label: `Internships and early experience`
 
 ## Footer
 
-`© 2026 Shubham Potdar` · `Drawn with a single thread.`
+`© 2026 Shubham Potdar` · `Drawn with a single thread, 7.4 m long.`
+
+The length is not typed: the thread engine measures the thread actually drawn on the reader's screen (portrait strokes plus every line, at 96px to the inch) and writes it in, one decimal, so it differs a little by screen size. Without JavaScript the sentence ends at `Drawn with a single thread.`
+
+## Outside the page (v2)
+
+- **Link preview image** (`public/og.png`, 1200x630): `Shubham Potdar` / `Senior full-stack engineer` / `Toku · Firstwork (YC 24) · Rippling` / `shubhampotdar.github.io`, beside the portrait on its disc.
+- **Link preview alt text:** Shubham Potdar, senior full-stack engineer, next to a line drawing of him at a table.
+- **Favicon:** one loop of thread on a small yellow disc (no words).

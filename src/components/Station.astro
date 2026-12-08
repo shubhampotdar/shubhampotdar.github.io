@@ -1,5 +1,7 @@
 ---
 // An empty, correctly sized slot. The thread engine finds every [data-draw] in document order and knits a drawing into it.
+// Behind the drawing sits one flat shape of colour, a little out of register, like a two-colour print. Its shape and
+// colour are set per drawing in base.css; the engine fades it in as the drawing completes (--k on the slot).
 import type { DrawingName } from '../data/site';
 
 interface Props {
@@ -10,4 +12,4 @@ interface Props {
 const { draw, size } = Astro.props;
 ---
 
-<div class={`station station--${size}`} data-draw={draw} aria-hidden="true"></div>
+<div class={`station station--${size}`} data-draw={draw} aria-hidden="true"><span class="wash"></span></div>

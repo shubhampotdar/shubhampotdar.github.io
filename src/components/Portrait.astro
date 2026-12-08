@@ -105,6 +105,7 @@ const shared = (data.shared as { a: number; b: number; d: string }[]).map((x) =>
   data-tangent={data.exitTangent.join(' ')}
   data-line={data.lineWidth}
 >
+  <span class="portrait__disc" aria-hidden="true"></span>
   <svg
     viewBox={`${cx0} ${cy0} ${w} ${h}`}
     width={Math.round(w)}

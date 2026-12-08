@@ -1,11 +1,12 @@
-// Acceptance checks (PLAN.md section 12), run against a served build in headless Chrome.
-//   npm run build && npm run preview   (in another terminal)
-//   node scripts/check.mjs [url=http://localhost:4330/]
+// Acceptance checks (PLAN.md section 12, plus PLAN-v2.md section 8), run against a served build in headless Chrome.
+//   npm run build && npm run preview   (v2's preview, http://localhost:4331/)
+//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,rest,v1]
 // Writes screenshots to checks/accept/ and a JSON report to checks/report.json. Needs Google Chrome installed.
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 setTimeout(() => {
   console.log('check.mjs: overall timeout');
@@ -23,7 +24,7 @@ const SIZES = [
 ];
 const out = 'checks/accept';
 mkdirSync(out, { recursive: true });
-const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {} };
+const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, rest: {}, v1: {} };
 const log = (...a) => console.log(...a);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -189,7 +190,9 @@ for (const [w, h] of !run('nojs') ? [] : [
 // check 7: every word on the page is in CONTENT.md; no phone number anywhere in the output
 if (run('content')) {
   const c = report.content;
-  const norm = (s) => s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
+  // the footer's thread length is measured on the reader's screen, so compare it as a number of metres, not a value
+  const len = (s) => s.replace(/\d+(\.\d+)? m long/g, 'N m long');
+  const norm = (s) => len(s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim());
   const content = norm(readFileSync('CONTENT.md', 'utf8'));
   const ctx = await ctxFor(1440, 900);
   const page = await ctx.newPage();
@@ -202,7 +205,8 @@ if (run('content')) {
     }),
   );
   c.blocksChecked = blocks.length;
-  c.notInContent = blocks.filter((b) => b && !content.includes(b));
+  c.notInContent = blocks.filter((b) => b && !content.includes(len(b)));
+  c.footer = blocks.find((b) => b.includes('single thread'));
   c.portraitAlt = await page.getAttribute('#portrait', 'aria-label');
   c.altInContent = content.includes(c.portraitAlt);
   const html = await page.content();
@@ -326,7 +330,92 @@ if (run('perf')) {
     log('perf', `${w}x${h}`, JSON.stringify(stats));
     await ctx.close();
   }
-  log('js gzip total', p.jsGzipTotal, 'html gzip', p.htmlGzip);
+  // PLAN-v2.md section 7
+  p.budgets = { jsGzipOk: p.jsGzipTotal <= 16 * 1024, htmlGzipOk: p.htmlGzip <= 60 * 1024 };
+  log('js gzip total', p.jsGzipTotal, 'html gzip', p.htmlGzip, JSON.stringify(p.budgets));
+}
+
+// v2 check 1: no wash or disc box overlaps any text box (4px margin). Measured with reduced motion, where every wash
+// and the disc are fully in (--k = 1, scale 1, their largest), at the four sizes.
+for (const [w, h] of run('washes') ? SIZES : []) {
+  const ctx = await ctxFor(w, h, { reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForTimeout(800);
+  const r = (report.washes[`${w}x${h}`] = await page.evaluate(() => {
+    const box = (e) => {
+      const r = e.getBoundingClientRect();
+      return { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY, w: r.width, h: r.height };
+    };
+    const text = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')].filter((e) => !e.closest('#nav')).map((e) => [e, box(e)]).filter(([, b]) => b.w && b.h);
+    const shapes = [...document.querySelectorAll('.wash, .portrait__disc')].map((e) => [e, box(e)]);
+    const name = (e) => e.closest('[data-draw]')?.dataset.draw ?? 'disc';
+    const label = (e) => `${e.tagName.toLowerCase()}${e.className ? '.' + String(e.className).split(' ')[0] : ''} "${e.textContent.trim().slice(0, 24)}"`;
+    const hits = [];
+    for (const [s, sb] of shapes) {
+      for (const [t, tb] of text) {
+        if (sb.l < tb.r + 4 && sb.r > tb.l - 4 && sb.t < tb.b + 4 && sb.b > tb.t - 4) hits.push(`${name(s)} x ${label(t)}`);
+      }
+    }
+    const shown = shapes.filter(([s, b]) => b.w > 0 && getComputedStyle(s).opacity === '1').length;
+    return { shapes: shapes.length, shown, hits };
+  }));
+  log('washes', `${w}x${h}`, JSON.stringify(r));
+  await ctx.close();
+}
+
+// v2 at rest (PLAN-v2.md section 7; the full check 3 comes with the motion work): after a load, a scroll and 2.5 s, no
+// animation frames are requested and nothing in #thread, the stations or #portrait changes for the next 2 s.
+for (const [w, h] of run('rest') ? [[1440, 900], [375, 812]] : []) {
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.__raf = 0;
+    window.requestAnimationFrame = (cb) => {
+      window.__raf++;
+      return raf(cb);
+    };
+  });
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForTimeout(3600);
+  await page.mouse.move(w / 2, h / 2);
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.wheel(0, 160);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(2500);
+  const r = (report.rest[`${w}x${h}`] = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        let changes = 0;
+        const mo = new MutationObserver((l) => (changes += l.length));
+        const opts = { attributes: true, childList: true, subtree: true, characterData: true };
+        for (const el of [document.querySelector('#thread'), document.querySelector('#portrait'), document.querySelector('#nav'), ...document.querySelectorAll('.station')]) if (el) mo.observe(el, opts);
+        const raf0 = window.__raf;
+        setTimeout(() => {
+          mo.disconnect();
+          done({ domChanges: changes, framesRequested: window.__raf - raf0, scrollY });
+        }, 2000);
+      }),
+  ));
+  log('rest', `${w}x${h}`, JSON.stringify(r));
+  await ctx.close();
+}
+
+// v2 check 7: v1 untouched. main is still the v1.0 commit, the frozen copy is byte-for-byte the same, nothing pushed.
+if (run('v1')) {
+  const v = report.v1;
+  const ref = (p) => (existsSync(`.git/${p}`) ? readFileSync(`.git/${p}`, 'utf8').trim() : (readFileSync('.git/packed-refs', 'utf8').match(new RegExp(`^([0-9a-f]{40}) ${p}$`, 'm')) ?? [])[1]);
+  v.main = ref('refs/heads/main');
+  v.originMain = ref('refs/remotes/origin/main');
+  v.mainIsV1 = v.main?.startsWith('939417d') ?? false;
+  v.originMainIsV1 = v.originMain?.startsWith('939417d') ?? false;
+  v.remoteBranches = existsSync('.git/refs/remotes/origin') ? readdirSync('.git/refs/remotes/origin') : [];
+  v.v2NotPushed = !v.remoteBranches.includes('v2');
+  v.frozenHash = createHash('sha256').update(readFileSync('versions/v1/site/index.html')).digest('hex');
+  v.frozenOk = v.frozenHash.startsWith('ce670537ea5f5bfc');
+  log('v1', JSON.stringify(v));
 }
 
 await browser.close();
