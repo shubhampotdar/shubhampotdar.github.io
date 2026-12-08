@@ -3,8 +3,8 @@
 // An artifact is one complete HTML document that loads nothing from beside it, so this reads dist/, inlines the font
 // and the scripts, and writes artifact/portfolio.html (git-ignored). The site in dist/ is not changed.
 // The v1 artifact is frozen: publish what this writes to the v2 artifact only (see CLAUDE.md, "Versions").
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { rolldown } from 'rolldown';
 
 const DIST = 'dist';
@@ -48,13 +48,17 @@ const strip = (s) => s.replace(/<script[^>]*\bsrc="(\/[^"]+)"[^>]*><\/script>/g,
 strip(head);
 let body = strip(bodyRaw).trim();
 need(entries.length, 'the engine script');
-let js = '';
-for (const input of entries) {
-  const bundle = await rolldown({ input, logLevel: 'silent' });
-  const { output } = await bundle.generate({ format: 'iife', minify: true });
-  js += output[0].code + '\n';
-  await bundle.close();
-}
+// One bundle for all of them, not one each: scripts that share a module (the Sound switch and the engine both import
+// the sound module) must share one copy of it, or switching sound on in one would never reach the other.
+mkdirSync(dirname(OUT), { recursive: true });
+const entry = join(dirname(OUT), '.entry.mjs');
+writeFileSync(entry, entries.map((e) => `import ${JSON.stringify(resolve(e))};`).join('\n') + '\n');
+const bundle = await rolldown({ input: entry, logLevel: 'silent' });
+const { output } = await bundle.generate({ format: 'iife', minify: true });
+await bundle.close();
+rmSync(entry);
+if (output.length !== 1) throw new Error('artifact: the scripts did not bundle into one file');
+const js = output[0].code + '\n';
 const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
 
 // mailto: links do nothing for many people inside the artifact viewer, so the address is also shown as text there.
