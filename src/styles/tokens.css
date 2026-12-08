@@ -49,8 +49,7 @@
   --slot-company: 280px;
   --slot-phase: 160px;
   --slot-early: 120px;
-  --plane-w: 220px;
-  --plane-h: 150px;
+  --plane-w: 320px; /* the signature and plane in the closer, 320 x 100 */
 
   /* vertical rhythm */
   --gap-section: 160px;
@@ -63,8 +62,7 @@
     --slot-company: 200px;
     --slot-phase: 128px;
     --slot-early: 104px;
-    --plane-w: 180px;
-    --plane-h: 120px;
+    --plane-w: 300px;
     --gap-section: 128px;
     --gap-company: 104px;
     --gap-phase: 64px;
@@ -76,8 +74,7 @@
     --slot-company: 148px;
     --slot-phase: 104px;
     --slot-early: 88px;
-    --plane-w: 150px;
-    --plane-h: 100px;
+    --plane-w: 270px;
     --gap-section: 96px;
     --gap-company: 88px;
     --gap-phase: 56px;

@@ -22,7 +22,7 @@ export function placeDrawing(name: string, box: Box, t = 0): Pt[] {
     1.2,
   );
   const size = Math.min(box.w, box.h);
-  return warp(px, 0.5 + size / 280, 7 + size / 16, seedOf(name), [px[0], px[px.length - 1]], 14);
+  return warp(px, (0.5 + size / 280) * (d.wobble ?? 1), 7 + size / 16, seedOf(name), [px[0], px[px.length - 1]], 14);
 }
 
 /** Where the thread enters a drawing, and the direction it is travelling when it gets there. */

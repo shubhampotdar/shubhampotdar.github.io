@@ -11,6 +11,7 @@
 // every motion is shaped to end in exactly the pose it started from.
 
 import { arc, cubic, join, line, rounded, smoothstep as ss, type Pt } from './kit';
+import { signature } from './signature';
 
 export interface Drawing {
   /** the polyline, unit coordinates; x spans the slot width, y the slot height. t: the reaction, 0..1 (0 = at rest) */
@@ -21,6 +22,10 @@ export interface Drawing {
   enter: 'top' | 'right';
   /** the thread ends here (no exit) */
   final?: boolean;
+  /** how much of the hand-drawn warp it takes (1 = all); the signature takes less, as ink at writing size does */
+  wobble?: number;
+  /** how far through the drawing its wash starts to come in (default 0.55); the signature's waits for the plane */
+  washFrom?: number;
 }
 
 const cx = 0.5;
@@ -442,45 +447,7 @@ function cap(t = 0): Pt[] {
   return join(moved(parts[0], body, 'in'), moved(parts[1], body), moved(parts[2], tassel), moved(parts[3], tassel, 'out'));
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Closer: a paper plane. The thread comes in from the right, loops the loop, climbs, and becomes the plane, which
-// points up and away. The thread ends at its nose. Designed for a 220 x 150 slot: x and y are fractions of the slot.
-function plane(t = 0): Pt[] {
-  const k = 150 / 220; // x-units per y-unit, so round things stay round
-  const enter: Pt = [1, 0.72];
-  // the reaction: it darts forward along its heading, pulling its loop of thread nearly taut, and springs back
-  const dart = kick(t, 0.3);
-  const slack = 1 - 0.75 * dart;
-  // loop-the-loop: a circle that drifts left as it turns, so the path crosses itself
-  const lc: Pt = [0.7, 0.55];
-  const lr = 0.17 * slack;
-  const loop: Pt[] = [];
-  for (let i = 0; i <= 72; i++) {
-    const s = i / 72;
-    const a = ((90 + 360 * s) * Math.PI) / 180;
-    loop.push([lc[0] + (lr * Math.cos(a) - 0.2 * slack * s) * k, lc[1] + 0.17 - lr + lr * Math.sin(a)]);
-  }
-  // the plane, pointing up and to the left; local frame points along +x, then rotated and placed
-  const heading = (-152 * Math.PI) / 180;
-  const size = 0.5;
-  const origin: Pt = [0.22 + Math.cos(heading) * 0.16 * dart * k, 0.31 + Math.sin(heading) * 0.16 * dart];
-  const P = ([x, y]: Pt): Pt => {
-    const c = Math.cos(heading);
-    const s = Math.sin(heading);
-    return [origin[0] + (x * c - y * s) * size * k, origin[1] + (x * s + y * c) * size];
-  };
-  const nose = P([0.62, 0]);
-  const wing = P([-0.45, -0.42]);
-  const fold = P([-0.2, 0.02]);
-  const keel = P([-0.3, 0.38]);
-  const last = loop[loop.length - 1];
-  return join(
-    cubic(enter, [0.9, 0.72], [0.8, lc[1] + 0.17], loop[0], 18),
-    loop,
-    cubic(last, [last[0] - 0.12, last[1]], [fold[0] + 0.1, fold[1] + 0.22], fold, 24),
-    path([fold, wing, nose, keel, fold, nose], 0.006),
-  );
-}
+// Closer: the signature and the paper plane, in their own module (signature.ts).
 
 export const DRAWINGS: Record<string, Drawing> = {
   coin: { pts: coin, ms: 700, enter: 'top' },
@@ -492,5 +459,5 @@ export const DRAWINGS: Record<string, Drawing> = {
   blocks: { pts: blocks, ms: 650, enter: 'top' },
   cup: { pts: cup, ms: 900, enter: 'top' },
   cap: { pts: cap, ms: 850, enter: 'top' },
-  plane: { pts: plane, ms: 750, enter: 'right', final: true },
+  plane: { pts: signature, ms: 800, enter: 'right', final: true, wobble: 0.4, washFrom: 0.86 },
 };

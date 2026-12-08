@@ -34,7 +34,7 @@ const sizes: Record<string, number[][]> = { coin: company, table: company, lapto
         names.map((n) => (
           <div class="r" data-name={n}>
             <b>{n}</b>
-            {(n === 'plane' ? [[220, 150], [180, 120], [150, 100]] : sizes[n]).map(([w, h]) => (
+            {(n === 'plane' ? [[320, 100], [300, 94], [270, 84]] : sizes[n]).map(([w, h]) => (
               <div class="cell station" data-draw={n} style={`width:${w}px;height:${h}px;--k:1`} data-w={w} data-h={h}>
                 <span class="wash" />
               </div>

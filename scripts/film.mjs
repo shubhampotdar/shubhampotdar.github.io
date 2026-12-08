@@ -1,7 +1,8 @@
 // Film strips of the thread's motion (PLAN-v2.md section 8, "by eye"): the clock is frozen and stepped by hand
 // (__thread.freeze / advance), so every frame is exactly where it says it is in time.
 //   node scripts/film.mjs [url=http://localhost:4331/] [out=checks/v2/film] [w=1440] [names...]
-// names: sway, pluck, swing, coin, table, laptop, padlock, globe, trophy, blocks, cup, cap, plane (default: all)
+// names: sway, pluck, swing, sign, coin, table, laptop, padlock, globe, trophy, blocks, cup, cap, plane (default: all)
+// sign is the one strip in scroll rather than time: the closer being written as the reader reaches the end.
 // Writes <out>-<w>-<name>.png: frames left to right, top to bottom, each labelled with its time.
 setTimeout(() => {
   console.log('film.mjs: timeout');
@@ -15,7 +16,7 @@ const [url = 'http://localhost:4331/', out = 'checks/v2/film', wArg = '1440', ..
 const W = Number(wArg);
 const H = W < 640 ? 812 : 900;
 const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane'];
-const names = picked.length ? picked : ['sway', 'pluck', 'swing', ...REACTIONS];
+const names = picked.length ? picked : ['sway', 'pluck', 'swing', 'sign', ...REACTIONS];
 mkdirSync(dirname(out), { recursive: true });
 const tmp = `${out}-frames`;
 mkdirSync(tmp, { recursive: true });
@@ -104,7 +105,56 @@ async function film(name, clipOf, step, count, act, cols = 6, ghost = false) {
   console.log(`${out}-${W}-${name}.png  peak ${Math.max(...files.map((x) => x[2])).toFixed(1)}px, last ${files[files.length - 1][2].toFixed(1)}px`);
 }
 
+/** Frames at the given scroll positions (each one still), captioned with the scroll position and how much is drawn. */
+async function strip(name, clipOf, ys, seg, cols = 5) {
+  const files = [];
+  let clip;
+  for (const [i, y] of ys.entries()) {
+    await goTo(y);
+    const f = `${tmp}/${name}-${String(i).padStart(2, '0')}.png`;
+    clip = await clipOf();
+    await page.screenshot({ path: f, clip });
+    const b = await page.evaluate((n) => window.__thread.segments().find((s) => s.name === n)?.b ?? 0, seg);
+    files.push([Math.round(await page.evaluate(() => scrollY)), f, b]);
+  }
+  const url = (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
+  const cell = (y, f, b) =>
+    `<figure style="margin:0;background:#fff"><img src="${url(f)}" style="display:block;width:${clip.width}px;height:${clip.height}px"><figcaption style="padding:4px 6px;font:500 11px/14px system-ui;color:#666;border-top:1px solid #eee;white-space:nowrap">scrollY ${y}<span style="color:#aaa"> · ${Math.round(b * 100)}% drawn</span></figcaption></figure>`;
+  const n = Math.min(cols, files.length);
+  const html = `<body style="margin:0;padding:12px;background:#e6e6e6"><div style="font:600 13px system-ui;margin-bottom:8px">${name} · ${W}px · by scroll position</div><div style="display:grid;grid-template-columns:repeat(${n},${clip.width}px);gap:8px">${files.map(([y, f, b]) => cell(y, f, b)).join('')}</div></body>`;
+  const sheet = await browser.newPage({ viewport: { width: 24 + n * (clip.width + 8), height: 400 }, deviceScaleFactor: 2 });
+  await sheet.setContent(html);
+  await sheet.screenshot({ path: `${out}-${W}-${name}.png`, fullPage: true });
+  await sheet.close();
+  console.log(`${out}-${W}-${name}.png  ${files.length} frames, scrollY ${files[0][0]} to ${files[files.length - 1][0]}`);
+}
+
 for (const name of names) {
+  if (name === 'sign') {
+    // from the first scroll position where the signature has begun to the first where it is whole, in even steps
+    const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const drawn = async (y) => {
+      await page.evaluate((yy) => scrollTo(0, yy), y);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      return page.evaluate(() => window.__thread.segments().find((s) => s.name === 'plane')?.b ?? 0);
+    };
+    await goTo(Math.max(0, max - 1600));
+    let y0 = Math.max(0, max - 1600);
+    while (y0 < max && (await drawn(y0)) <= 0) y0 += 8;
+    let y1 = y0;
+    while (y1 < max && (await drawn(y1)) < 1) y1 += 8;
+    const n = 10;
+    const ys = Array.from({ length: n }, (_, i) => Math.round(y0 - 8 + ((y1 - y0 + 8) * i) / (n - 1)));
+    const clip = async () =>
+      page.evaluate(() => {
+        const r = document.querySelector('[data-draw=plane]').getBoundingClientRect();
+        const x = Math.max(0, r.left - 40);
+        return { x, y: Math.max(0, r.top - 150), width: Math.min(innerWidth - x, r.width + (innerWidth < 640 ? 200 : 300)), height: r.height + 200 };
+      });
+    await strip(name, clip, ys, 'plane');
+    continue;
+  }
+
   if (REACTIONS.includes(name)) {
     const box = await page.evaluate((n) => window.__thread.segments().find((s) => s.name === n)?.box, name);
     if (!box) continue;
@@ -112,7 +162,7 @@ for (const name of names) {
     const y = await page.evaluate(() => scrollY);
     const pad = name === 'plane' ? 50 : 36;
     const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - y - pad), width: Math.min(W - Math.max(0, box.x - pad), box.w + pad * 2), height: box.h + pad * 2 };
-    const ms = await page.evaluate((n) => ({ coin: 700, table: 800, laptop: 700, padlock: 700, globe: 900, trophy: 800, blocks: 650, cup: 900, cap: 850, plane: 750 })[n], name);
+    const ms = await page.evaluate((n) => ({ coin: 700, table: 800, laptop: 700, padlock: 700, globe: 900, trophy: 800, blocks: 650, cup: 900, cap: 850, plane: 800 })[n], name);
     const step = 50;
     await film(name, clip, step, Math.ceil(ms / step) + 2, () => page.evaluate((n) => window.__thread.react(n), name), 8);
   } else if (name === 'sway' || name === 'pluck') {

@@ -21,6 +21,8 @@ const HEAD_LINE = 0.72; // the thread's tip rides this far down the viewport
 const TAIL_LINE = 0.1; // whatever rises above this line is pulled back out
 const UNRAVEL = 0.62; // viewport heights of scroll that pull the whole portrait out
 const RAMP = 0.6; // over the last RAMP viewport heights of scroll the head line slides to the bottom edge
+const SIGN_SCROLL = 300; // px: the signature in the closer is written over at most this much of the last scroll
+const SIGN_DONE = 24; // px: and is finished this far before the end of the page
 const INTRO_MS = 2800; // the portrait draws itself once on load
 const REDRAW_MS = 1900; // and again, a little quicker, when it is clicked
 // If the reader scrolls during the intro, the draw-in speeds up, and the thread then runs along its own length to catch
@@ -313,9 +315,9 @@ const docBox = (el: Element): Box => {
 };
 
 /** A stable viewport height: the small viewport, so mobile toolbars appearing and hiding never move the lines. */
-function stableVh() {
+function stableVh(unit = 'svh') {
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:absolute;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+  probe.style.cssText = `position:absolute;top:0;left:0;width:0;height:100${unit};visibility:hidden;pointer-events:none`;
   document.body.appendChild(probe);
   const h = probe.offsetHeight || innerHeight;
   probe.remove();
@@ -495,13 +497,20 @@ function build() {
     // room for the turns: the portrait exit eases onto the rail; phones swing through the 40px clear bands
     if (first) outRoom = Math.min(150, (at[1] - from[1]) * 0.4);
     let inRoom = lane ? 40 : 0;
-    // the paper plane: leave the rail through the empty band above the closer, and come in from the right
+    // the signature: leave the rail below whatever sits above the slot, and come in from the right as the underline
     let bandEnd = at[1];
+    let drawEnd = box.y + box.h;
     if (def?.enter === 'right') {
-      const prevSection = el.closest('.closer')?.previousElementSibling;
-      const clearTop = prevSection ? docBox(prevSection).y + docBox(prevSection).h + 24 : at[1] - 160;
+      const above = el.previousElementSibling ?? el.closest('.closer')?.previousElementSibling;
+      const clearTop = above ? docBox(above).y + docBox(above).h + 24 : at[1] - 160;
       inRoom = Math.max(40, Math.min(150, at[1] - clearTop));
-      bandEnd = box.y + box.h - Math.max(box.h * 1.6, 200);
+      // it is written over the last stretch of scroll: begun once its slot is well up the screen, finished just
+      // before the end of the page, so the reader watches it written rather than finds it done. Measured with a
+      // phone's toolbar hidden (the shortest scroll there is), so the end is always within reach.
+      const maxLow = Math.max(0, H - stableVh('lvh'));
+      const S = Math.min(SIGN_SCROLL, Math.max(120, maxLow - (box.y - 0.9 * vh)));
+      bandEnd = Math.max(from[1] + 40, headAt(Math.max(0, maxLow - S), maxLow));
+      drawEnd = Math.max(bandEnd + 100, headAt(maxLow - SIGN_DONE, maxLow));
     }
     const c = connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX, loop });
     let pts = c.pts;
@@ -517,7 +526,7 @@ function build() {
     if (l) spans.push({ l, y0: c.y0, y1: c.y1 });
 
     const drawing = placeDrawing(name, box);
-    add(drawing, bandEnd, box.y + box.h, bandEnd, box.y + box.h, false, final, name, box, el);
+    add(drawing, bandEnd, drawEnd, bandEnd, drawEnd, false, final, name, box, el);
 
     from = drawing[drawing.length - 1];
     fromDir = [0, 1];
@@ -582,6 +591,12 @@ function build() {
 }
 
 /** Where the scroll position puts the head of each line segment (before the intro caps it). */
+/** Where the head line is with the page scrolled to y: it slides to the bottom edge over the last RAMP of scroll. */
+function headAt(y: number, max = maxScroll) {
+  const ramp = smoothstep((y - (max - RAMP * vh)) / (RAMP * vh));
+  return y + (HEAD_LINE + (1 - HEAD_LINE) * ramp) * vh;
+}
+
 function headOf(seg: LineSeg, P: number) {
   const raw = clamp01((P - seg.h0) / (seg.h1 - seg.h0));
   return seg.first ? hint + (1 - hint) * raw : raw;
@@ -601,8 +616,7 @@ function frame(y = scrollY) {
     return;
   }
   const u = clamp01(y / (UNRAVEL * vh));
-  const ramp = smoothstep((y - (maxScroll - RAMP * vh)) / (RAMP * vh));
-  const P = y + (HEAD_LINE + (1 - HEAD_LINE) * ramp) * vh;
+  const P = headAt(y);
   const Q = y + TAIL_LINE * vh;
 
   // intro: how far along the thread the draw-in has got, in px
@@ -633,7 +647,10 @@ function frame(y = scrollY) {
     if (l.run || l.first) bend(l, y); // before show: a bent run is a little longer
     show(l, tail, head);
     // a drawing's wash arrives as the drawing completes and leaves before the thread does
-    if (l.el) wash(l, clamp01((head - 0.55) / 0.45) * (1 - clamp01(tail / 0.35)));
+    if (l.el) {
+      const from = DRAWINGS[l.name ?? '']?.washFrom ?? 0.55;
+      wash(l, clamp01((head - from) / (1 - from)) * (1 - clamp01(tail / 0.35)));
+    }
   }
   if (!introDone && introT >= 1 && lineReach >= scrollReach - 0.5) introDone = true;
   if (act) answer();

@@ -403,11 +403,11 @@ a {
 }
 
 .station[data-draw='plane'] {
-  --wx: 0.08;
-  --wy: 0.14;
-  --ww: 0.42;
-  --wh: 0.54;
-  --wr: 50%;
+  --wx: 0.77;
+  --wy: 0.06;
+  --ww: 0.2;
+  --wh: 0.62;
+  --wr: 47% 53% 50% 50% / 52% 48% 53% 47%;
   --wc: var(--wash-blue);
 }
 
@@ -425,7 +425,7 @@ a {
 
 .station--plane {
   width: min(var(--plane-w), 100%);
-  aspect-ratio: 220 / 150;
+  aspect-ratio: 320 / 100;
 }
 
 @media (max-width: 1023px) {
@@ -848,8 +848,9 @@ a {
   text-align: center;
 }
 
+/* the signature, under the address: the thread comes in from the right, underlines, signs, and flies off as the plane */
 .closer .station--plane {
-  margin-bottom: 48px;
+  margin-top: 28px;
 }
 
 .closer h2 {
@@ -862,6 +863,7 @@ a {
   font-size: 18px;
   line-height: 28px;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 /* the address as text, for everyone whose mailto: goes nowhere: quiet, one click selects it (and, with JavaScript,
@@ -1034,7 +1036,9 @@ a {
     border-top: 0;
   }
 
+  /* the thread comes down the lane past the closer to sign under it: no text enters the lane */
   .closer {
+    padding-right: var(--lane);
     padding-bottom: 96px;
   }
 }

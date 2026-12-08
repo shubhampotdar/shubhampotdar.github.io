@@ -2,7 +2,8 @@
 
 A one-page portfolio in Notion's visual language, built around one thread. The page opens on a line-drawn portrait that
 draws itself in. As you scroll, the thread unwinds out of the portrait, runs down the side of the page and knits a small
-one-line drawing for each chapter of the career, then ends as a paper plane beside the contact buttons.
+one-line drawing for each chapter of the career, then signs his name under the contact buttons and ends as a paper
+plane.
 
 Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI framework, no animation library.
 
@@ -14,7 +15,8 @@ Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI f
   drawing, a disc behind the portrait, tinted tiles and tags, a progress line under the nav, loops and a knotted loose
   end on the thread) and life: the free runs of thread bow when you scroll and can be plucked, the loose end swings and
   can be pulled (with a "Pull the thread" link to About), each drawing answers a hover or tap once, the portrait redraws
-  when clicked, and "Email me" sends the paper plane on its dart. Every motion is a short answer to the reader and ends
+  when clicked, and "Email me" sends the paper plane on its dart. The thread ends by signing "Shubham" under the
+  contact buttons as the reader reaches the end of the page, and the signature's last stroke folds into the plane. Every motion is a short answer to the reader and ends
   exactly where scroll puts the thread; a few seconds after the reader stops, nothing moves and no frame is requested.
 
 ## Run it
@@ -89,7 +91,8 @@ items, the early experience, the closer and the footer. Change it there; the mar
   why), `stress(k)` (every run at full stretch), `react(name)`, `runs()`, `pluck(y, h)`, `swing(v)`, `jam()` (a
   stuck clock, for the valve's check), and `freeze(on)` with `advance(ms)` to step the clock by hand.
 - `node scripts/film.mjs [url] [out] [width] [names…]` shoots film strips of the sway, a pluck, the loose end's swing
-  and each drawing's reaction, frame by frame on a frozen clock, to `checks/v2/film-<width>-<name>.png`.
+  and each drawing's reaction, frame by frame on a frozen clock, and (`sign`) the closing signature being written, frame
+  by frame in scroll, to `checks/v2/film-<width>-<name>.png`.
 - `node scripts/soak.mjs [url] [rounds] [widths] [cpu]` runs the rest and reaction flows over and over (with CPU
   throttling) and reports any time the page fails to go still.
 - v2's checks in `scripts/check.mjs` add: washes clear of text, the thread clear of text at full stretch, still at

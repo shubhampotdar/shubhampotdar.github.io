@@ -171,7 +171,9 @@ export function connector(c: ConnectorSpec): { pts: Pt[]; y0: number; y1: number
     } else {
       // turn from falling down the rail to travelling along toDir
       const run = Math.abs(rail - to[0]);
-      parts.push(cubic(start, [rail, yIn + inRoom * 0.6], [to[0] - toDir[0] * run * 0.5, to[1]], to, steps(start, to) + 12));
+      // (a short run, as on a phone, still turns on a round corner rather than a kink)
+      const lead = Math.max(run * 0.5, Math.min(inRoom * 0.5, 30, run * 0.95));
+      parts.push(cubic(start, [rail, yIn + inRoom * 0.6], [to[0] - toDir[0] * lead, to[1]], to, steps(start, to) + 12));
     }
   } else parts.push([to]);
 

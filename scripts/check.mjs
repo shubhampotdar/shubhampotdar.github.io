@@ -403,7 +403,7 @@ if (run('perf')) {
       const r = window.__thread.runs().find((x) => x.amp && x.y0 < scrollY + innerHeight * 0.5 && x.y1 > scrollY + innerHeight * 0.5);
       return r && window.__thread.pluck(scrollY + innerHeight * 0.5, 14);
     }));
-    for (const n of ['globe', 'cap']) {
+    for (const n of ['globe', 'cap', 'plane']) {
       await toDrawing(page, n);
       await life(n, () => page.evaluate((nn) => window.__thread.react(nn), n));
     }
