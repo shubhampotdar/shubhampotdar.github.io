@@ -12,7 +12,7 @@ const { phase: p } = Astro.props;
 const headId = `${p.id}-title`;
 ---
 
-<section class="phase row" aria-labelledby={headId}>
+<section class="phase row" aria-labelledby={headId} data-title={p.title}>
   <div class="text">
     <h3 class="phase__title" id={headId}>{p.title}</h3>
     <Meta text={p.meta} />

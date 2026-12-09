@@ -18,6 +18,7 @@ let runs = 0;
 
 async function round(w, h, cpu, i) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 640, hasTouch: w < 640 });
+  await ctx.addInitScript(() => (window.__threadPlay = false)); // a still thread: no play
   const page = await ctx.newPage();
   const tag = `${w}px cpu${cpu}x #${i}`;
   page.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));

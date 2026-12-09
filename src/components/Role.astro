@@ -1,5 +1,6 @@
 ---
 import type { Company } from '../data/site';
+import Figures from './Figures.astro';
 import Items from './Items.astro';
 import Phase from './Phase.astro';
 import Station from './Station.astro';
@@ -13,7 +14,15 @@ const { company: c } = Astro.props;
 const headId = `${c.id}-title`;
 ---
 
-<article class:list={['role', { 'role--parent': !!c.phases }]} aria-labelledby={headId}>
+<article class:list={['role', { 'role--parent': !!c.phases }]} aria-labelledby={headId} data-role={c.role ?? ''}>
+  {/* Once the company's heading has scrolled away, its name (and the role being read) stays pinned under the nav. */}
+  <div class="pin" aria-hidden="true">
+    <div class="pin__in">
+      <span class={`pin__mark pin__mark--${c.tint}`}>{c.name[0]}</span>
+      <span class="pin__name">{c.name}</span>
+      <span class="pin__role">{c.role}</span>
+    </div>
+  </div>
   <div class="row">
     <div class="text">
       <header class="role__head">
@@ -24,6 +33,7 @@ const headId = `${c.id}-title`;
         <Meta text={c.meta} />
       </header>
       <p class="role__line">{c.line}</p>
+      <Figures figures={c.figures} tint={c.tint} />
       {c.items && <Items items={c.items} />}
       {c.footnote && <p class="footnote">{c.footnote}</p>}
     </div>

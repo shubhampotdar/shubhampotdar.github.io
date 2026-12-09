@@ -25,6 +25,7 @@ for (const [w, h] of sizes) {
     isMobile: w < 640,
     hasTouch: w < 640,
   });
+  await ctx.addInitScript(() => (window.__threadPlay = false)); // a still thread: no play
   const page = await ctx.newPage();
   page.on('console', (m) => m.type() === 'error' && console.log(`[console ${w}] ${m.text()}`));
   page.on('pageerror', (e) => console.log(`[pageerror ${w}] ${e.message}`));

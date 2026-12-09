@@ -1,6 +1,6 @@
 # Site copy
 
-Every fact here comes from `reference/resume/resume.pdf`. Trim for fit if a layout needs it; never add a claim, number or technology that is not on this page. Keep all copy in one data file in the build (`src/data/site.ts`) so Shubham can edit it without touching markup.
+Every fact here comes from `reference/resume/resume.pdf` (the GitHub address is from Shubham himself). Trim for fit if a layout needs it; never add a claim, number or technology that is not on this page. Keep all copy in one data file in the build (`src/data/site.ts`) so Shubham can edit it without touching markup.
 
 Date ranges use an en dash with spaces (`Apr 2025 – Present`). No em dashes in body copy.
 
@@ -12,10 +12,11 @@ Date ranges use an en dash with spaces (`Apr 2025 – Present`). No em dashes in
 | Description | Senior full-stack engineer. Six-plus years building product and platform systems, from device management at Rippling to payroll, tax and stablecoin infrastructure at Toku. |
 | Email | `potdarsm14@gmail.com` (shown, as a `mailto:` link) |
 | LinkedIn | `https://www.linkedin.com/in/shubhampotdar` |
+| GitHub | `https://github.com/shubhampotdar` |
 | Phone | On the résumé. **Not on the site.** |
 | Résumé PDF | Not linked (the PDF carries the phone number). Add only if Shubham supplies a public copy. |
 
-Left out on purpose, per Shubham: Skills and Education sections.
+Left out on purpose, per Shubham: Skills and Education sections. (His student roles at university are in, under Other experience; the degree is not.)
 
 ## Nav
 
@@ -26,24 +27,20 @@ Left out on purpose, per Shubham: Skills and Education sections.
 - **H1:** Hi, I’m Shubham.
 - **Sub:** Senior full-stack engineer. Six-plus years building product and platform systems, from device management at Rippling to payroll, tax and stablecoin infrastructure at Toku.
 - **Primary button:** Get in touch (mailto)
-- **Secondary button:** LinkedIn
+- **Secondary buttons:** LinkedIn · GitHub
 - **Portrait alt text:** Line drawing of Shubham sitting at a table, smiling, hands clasped under his chin.
-- **Label beside the loose end of the thread** (v2; a link to the About section, fades as the page scrolls): Pull the thread
 
 ## 2. About
 
 - **Lead:** I work AI-native. I direct coding agents through large, well-gated changes, build the agent tooling my team ships with, and put LLM features into products, with parity gates, audit logs and revertible tooling so speed never costs correctness.
-- **Three figures:**
 
-| Figure | Caption |
-| --- | --- |
-| ~1,100 | PRs shipped in 19 months at Toku |
-| 100K+ | macOS and Windows devices running the Rippling agent I worked on |
-| 2× | company-wide Hackweek winner at Rippling |
+(The figures that used to sit under the lead are now with the company each one belongs to.)
 
 ## 3. Experience
 
 Section label: `Experience`
+
+Each company has a row of figures under its summary line, on tiles in the pale colour of its drawing. Once the company's heading has scrolled away, a bar under the nav keeps its name in view: its initial on a chip of its drawing's colour, the name, and the role being read (for Rippling, whichever of its roles has reached the top of the screen).
 
 ### Toku
 
@@ -51,6 +48,13 @@ Section label: `Experience`
 - **Meta:** Apr 2025 – Present · Remote
 - **Line:** Global payroll, HRIS, token compensation and stablecoin payroll.
 - **Thread drawing:** stablecoin
+- **Figures:**
+
+| Figure | Caption |
+| --- | --- |
+| ~1,100 | PRs shipped in 19 months |
+| 150+ | teammate PRs reviewed |
+| 250 ms | global documents page load, down from 20 s |
 
 | Heading | Body |
 | --- | --- |
@@ -70,8 +74,14 @@ Section label: `Experience`
 - **Tag beside the name:** YC 24
 - **Role:** Founding Engineer (Frontend)
 - **Meta:** Oct 2024 – Mar 2025 · Bengaluru
-- **Line:** Eighth engineer, CTO included.
+- **Line:** Built the web app from the ground up as its founding frontend engineer.
 - **Thread drawing:** a woven table
+- **Figures:**
+
+| Figure | Caption |
+| --- | --- |
+| 8th | engineer, CTO included |
+| 1M+ | rows in a client-side grid table that stays smooth |
 
 | Heading | Body |
 | --- | --- |
@@ -81,9 +91,16 @@ Section label: `Experience`
 
 ### Rippling
 
-- **Meta:** Device Management · Bengaluru · Jun 2020 – Oct 2024
-- **Line:** First frontend engineer on Device Management, then full stack across web, backend and the on-device agent.
+- **Meta:** Device Management · Bengaluru · Dec 2019 – Oct 2024
+- **Line:** One of the first two interns on the Bengaluru team, then the first frontend engineer on Device Management, then full stack across web, backend and the on-device agent.
 - **Thread drawing:** laptop
+- **Figures:**
+
+| Figure | Caption |
+| --- | --- |
+| 100K+ | macOS and Windows devices running the agent I worked on |
+| 5,000+ | Macs kept from being bricked by Activation Lock syncing |
+| 2× | company-wide Hackweek winner |
 
 #### Software Engineer 2 (Full Stack, Frontend)
 
@@ -127,22 +144,43 @@ Section label: `Experience`
 
 - **Footnote:** Ran frontend fundamentals and problem-solving interviews.
 
-## 4. Internships and early experience
+#### Front End Engineering Intern
 
-Section label: `Internships and early experience`
+- **Meta:** Dec 2019 – May 2020
+- **Thread drawing:** building blocks
+
+| Heading | Body |
+| --- | --- |
+| One of the first two interns in Bengaluru | Built core components for Rippling’s component library, and the new App Shop UI. |
+| A new admin action in 15 lines, not 400 | An admin-actions framework that cut the code for each new action from about 400 lines to 15. |
+
+## 4. Other experience
+
+Section label: `Other experience`
 
 | Organisation | Role and meta | Body | Thread drawing |
 | --- | --- | --- | --- |
-| Rippling | Front End Engineering Intern · Dec 2019 – May 2020 · Bengaluru | One of the first two interns on the Bengaluru team. Built core components for Rippling’s component library, an admin-actions framework that cut a new action from about 400 lines to 15, and the new App Shop UI. | building blocks |
 | NEC Technologies India | Intern · May 2018 – Jun 2018 · Noida | Built the Java/J2EE feedback application and fixed critical bugs in internal IT tools. | coffee cup (Java) |
 | FusionEra Edutech | Lead Web Development Executive · Aug 2017 – Sep 2018 · Chennai | Led web projects, managed a team of student developers and ran frontend bootcamps. | graduation cap |
+
+Then the student roles, in one row with no drawing:
+
+- **Heading:** SRM Institute of Science and Technology
+- **Meta:** Student roles · Chennai · 2016 – 2020
+
+| Role | Organisation |
+| --- | --- |
+| Tech Team Head | Software Engineering Association |
+| Webmaster | IEEE SRM Student Branch |
+| Co-Founder | Extreme Digital Networks |
+| Web Development Associate | Camber Racing |
 
 ## 5. Closer
 
 - **H2:** Let’s talk.
 - **Sub:** Email is the quickest way to reach me.
 - **Primary button:** Email me (mailto)
-- **Secondary button:** LinkedIn
+- **Secondary buttons:** LinkedIn · GitHub
 - **Address line** (under the buttons, quiet and selectable, because `mailto:` does nothing for many people): potdarsm14@gmail.com
 - **After a click on the address copies it** (shown in its place for a moment): Copied
 - **Thread drawing** (under the address line): the thread sweeps in as an underline and signs `Shubham` in a joined hand (a drawn wordmark, not his legal signature), then its last stroke loops once and folds into a paper plane, where the thread ends
@@ -150,8 +188,6 @@ Section label: `Internships and early experience`
 ## Footer
 
 `© 2026 Shubham Potdar` · `Drawn with a single thread, 7.4 m long.`
-
-At the right of the footer line, a small toggle `Sound` (off by default; its tooltip: `Pluck the thread to hear it`). With it on, a click or a tap that plucks the thread plays one soft note. Shown only with JavaScript, and not with reduced motion.
 
 The length is not typed: the thread engine measures the thread actually drawn on the reader's screen (portrait strokes plus every line, at 96px to the inch) and writes it in, one decimal, so it differs a little by screen size. Without JavaScript the sentence ends at `Drawn with a single thread.`
 

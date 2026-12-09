@@ -28,6 +28,14 @@ export interface Phase {
   footnote?: string;
 }
 
+/** A colour from the drawings' palette: a company's figures and its pinned mark take the colour of its drawing's wash. */
+export type Tint = 'yellow' | 'blue' | 'purple';
+
+export interface Figure {
+  figure: string;
+  caption: string;
+}
+
 export interface Company {
   id: string;
   name: string;
@@ -36,6 +44,8 @@ export interface Company {
   meta: string;
   line: string;
   drawing: DrawingName;
+  tint: Tint;
+  figures: Figure[];
   items?: Item[];
   footnote?: string;
   phases?: Phase[];
@@ -47,6 +57,11 @@ export interface EarlyRole {
   meta: string;
   body: string;
   drawing: DrawingName;
+}
+
+export interface CampusRole {
+  role: string;
+  org: string;
 }
 
 const email = 'potdarsm14@gmail.com';
@@ -69,6 +84,7 @@ export const site = {
   email,
   mailto: `mailto:${email}`,
   linkedin: 'https://www.linkedin.com/in/shubhampotdar',
+  github: 'https://github.com/shubhampotdar',
 
   nav: {
     links: [
@@ -85,18 +101,12 @@ export const site = {
     sub: 'Senior full-stack engineer. Six-plus years building product and platform systems, from device management at Rippling to payroll, tax and stablecoin infrastructure at Toku.',
     primary: 'Get in touch',
     secondary: 'LinkedIn',
+    tertiary: 'GitHub',
     portraitAlt: 'Line drawing of Shubham sitting at a table, smiling, hands clasped under his chin.',
-    // v2: beside the loose end of the thread (placed there by the engine), a link to About
-    pull: 'Pull the thread',
   },
 
   about: {
     lead: 'I work AI-native. I direct coding agents through large, well-gated changes, build the agent tooling my team ships with, and put LLM features into products, with parity gates, audit logs and revertible tooling so speed never costs correctness.',
-    figures: [
-      { figure: '~1,100', caption: 'PRs shipped in 19 months at Toku', tint: 'yellow' },
-      { figure: '100K+', caption: 'macOS and Windows devices running the Rippling agent I worked on', tint: 'purple' },
-      { figure: '2×', caption: 'company-wide Hackweek winner at Rippling', tint: 'orange' },
-    ],
   },
 
   experience: {
@@ -109,6 +119,12 @@ export const site = {
         meta: 'Apr 2025 – Present · Remote',
         line: 'Global payroll, HRIS, token compensation and stablecoin payroll.',
         drawing: 'coin',
+        tint: 'yellow',
+        figures: [
+          { figure: '~1,100', caption: 'PRs shipped in 19 months' },
+          { figure: '150+', caption: 'teammate PRs reviewed' },
+          { figure: '250 ms', caption: 'global documents page load, down from 20 s' },
+        ],
         items: [
           {
             heading: 'About 1,100 PRs in 19 months',
@@ -151,8 +167,13 @@ export const site = {
         tag: 'YC 24',
         role: 'Founding Engineer (Frontend)',
         meta: 'Oct 2024 – Mar 2025 · Bengaluru',
-        line: 'Eighth engineer, CTO included.',
+        line: 'Built the web app from the ground up as its founding frontend engineer.',
         drawing: 'table',
+        tint: 'blue',
+        figures: [
+          { figure: '8th', caption: 'engineer, CTO included' },
+          { figure: '1M+', caption: 'rows in a client-side grid table that stays smooth' },
+        ],
         items: [
           {
             heading: 'The web app’s foundations',
@@ -171,9 +192,15 @@ export const site = {
       {
         id: 'rippling',
         name: 'Rippling',
-        meta: 'Device Management · Bengaluru · Jun 2020 – Oct 2024',
-        line: 'First frontend engineer on Device Management, then full stack across web, backend and the on-device agent.',
+        meta: 'Device Management · Bengaluru · Dec 2019 – Oct 2024',
+        line: 'One of the first two interns on the Bengaluru team, then the first frontend engineer on Device Management, then full stack across web, backend and the on-device agent.',
         drawing: 'laptop',
+        tint: 'purple',
+        figures: [
+          { figure: '100K+', caption: 'macOS and Windows devices running the agent I worked on' },
+          { figure: '5,000+', caption: 'Macs kept from being bricked by Activation Lock syncing' },
+          { figure: '2×', caption: 'company-wide Hackweek winner' },
+        ],
         phases: [
           {
             id: 'rippling-swe2',
@@ -250,21 +277,30 @@ export const site = {
             ],
             footnote: 'Ran frontend fundamentals and problem-solving interviews.',
           },
+          {
+            id: 'rippling-intern',
+            title: 'Front End Engineering Intern',
+            meta: 'Dec 2019 – May 2020',
+            drawing: 'blocks',
+            items: [
+              {
+                heading: 'One of the first two interns in Bengaluru',
+                body: 'Built core components for Rippling’s component library, and the new App Shop UI.',
+              },
+              {
+                heading: 'A new admin action in 15 lines, not 400',
+                body: 'An admin-actions framework that cut the code for each new action from about 400 lines to 15.',
+              },
+            ],
+          },
         ],
       },
     ] satisfies Company[],
   },
 
   early: {
-    label: 'Internships and early experience',
+    label: 'Other experience',
     roles: [
-      {
-        org: 'Rippling',
-        role: 'Front End Engineering Intern',
-        meta: 'Dec 2019 – May 2020 · Bengaluru',
-        body: 'One of the first two interns on the Bengaluru team. Built core components for Rippling’s component library, an admin-actions framework that cut a new action from about 400 lines to 15, and the new App Shop UI.',
-        drawing: 'blocks',
-      },
       {
         org: 'NEC Technologies India',
         role: 'Intern',
@@ -280,6 +316,17 @@ export const site = {
         drawing: 'cap',
       },
     ] satisfies EarlyRole[],
+    // student roles, from the résumé's education section (the degree itself stays off the page)
+    campus: {
+      org: 'SRM Institute of Science and Technology',
+      meta: 'Student roles · Chennai · 2016 – 2020',
+      roles: [
+        { role: 'Tech Team Head', org: 'Software Engineering Association' },
+        { role: 'Webmaster', org: 'IEEE SRM Student Branch' },
+        { role: 'Co-Founder', org: 'Extreme Digital Networks' },
+        { role: 'Web Development Associate', org: 'Camber Racing' },
+      ] satisfies CampusRole[],
+    },
   },
 
   closer: {
@@ -287,6 +334,7 @@ export const site = {
     sub: 'Email is the quickest way to reach me.',
     primary: 'Email me',
     secondary: 'LinkedIn',
+    tertiary: 'GitHub',
     // the address as text under the buttons: mailto: does nothing for many people (no mail app, or inside a viewer)
     copied: 'Copied',
   },
@@ -295,8 +343,5 @@ export const site = {
     copyright: '© 2026 Shubham Potdar',
     // the engine appends ", 7.4 m long" (the thread's real length on this screen); without JavaScript it ends here
     note: 'Drawn with a single thread',
-    // v2: the sound toggle, off by default; with it on, plucking the thread with a click or a tap plays a note
-    sound: 'Sound',
-    soundHint: 'Pluck the thread to hear it',
   },
 } as const;

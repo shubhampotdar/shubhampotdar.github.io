@@ -7,15 +7,14 @@
 // exactly.
 //
 // v2 adds life (PLAN-v2.md section 4). Time may add a short answer to something the reader did: the free runs bow when
-// the page scrolls and can be plucked, the loose end swings and can be pulled, each drawing answers a hover or a tap
-// once. Every answer decays back to exactly where scroll put the thread. One requestAnimationFrame loop serves all of
+// the page scrolls, the loose end swings, each drawing answers a hover or a tap once, and while the reader reads, the
+// thread plays a little on its own (a run in view twitches now and then). Every answer decays back to exactly where scroll put the thread. One requestAnimationFrame loop serves all of
 // it, and once everything is at rest it requests nothing.
 
 import { DRAWINGS } from './drawings';
 import { clamp01, lenOf, smoothstep, type Pt } from './kit';
 import { MODES, PLUCK_END, pluck, pluckAt, spring, xAt, type Run, type Spring } from './life';
 import { entryOf, placeDrawing, placeMoving, type Box } from './place';
-import { midiFor, pluckNote, soundState } from './sound';
 import { connector, knotAt, type Box2 } from './route';
 
 const HEAD_LINE = 0.72; // the thread's tip rides this far down the viewport
@@ -39,22 +38,19 @@ const LOOP_D_PHONE = 17;
 const TEXT_CLEAR = 6; // px: a loop keeps at least this far from any text box
 
 // life (PLAN-v2.md section 4)
-const SWAY_GAIN = 0.012; // px of bow per px/s of scroll
-const SWAY_W = 2 * Math.PI * 2.4; // the bow's spring: about 2.4Hz
-const SWAY_Z = 0.32; // and its damping ratio
-const AMP_MAX = 9; // px: the most a run may move sideways
+const SWAY_GAIN = 0.018; // px of bow per px/s of scroll
+const SWAY_Z = 0.25; // the bow's damping ratio: it swings through and back a couple of times before it settles
+const AMP_MAX = 13; // px: the most a run may move sideways
 const AMP_GAP = 6; // px: kept between a run at full stretch and the nearest text
 const AMP_MIN = 3; // px: a run with less room than this does not move at all
-const PLUCK_SPEED = 150; // px/s: a pointer crossing a run faster than this plucks it
-const TOUCH_R = 14; // px: a finger landing this close to a run plucks it
-const TOUCH_H = 8; // px: and how hard
-const CLICK_R = 10; // px: a mouse click this close to a run plucks it (and, with sound on, plays its note)
 const PEND_W = 5; // rad/s: the loose end's swing (a period of about 1.3s)
 const PEND_Z = 0.3; // settled in about 3s
 const PEND_FADE = 60; // px of scroll over which the swing fades out
-const PULL_FADE = 80; // px of scroll over which the label fades out
-const PULL_RATE = 1.4; // px of scroll per px of drag on the loose end
-const GRAB_R = 12; // px: how close to the loose end a mouse can grab it
+// play: while the reader reads, every PLAY_GAP (plus up to PLAY_JITTER) ms one free run in view twitches as if flicked
+// (at the top of the page, the loose end swings instead), for PLAY_FOR ms after the reader last did anything
+const PLAY_GAP = 1800;
+const PLAY_JITTER = 2800;
+const PLAY_FOR = 30000;
 // The safety valve: if the clock has run this long since the reader last did anything (scrolled, moved or pressed a
 // pointer, plucked, set off a reaction) and the draw-in is over, everything goes back to rest and the clock stops. In
 // normal use nothing lasts half this long; it is there so that "nothing loops forever" does not rest on finding every bug.
@@ -66,7 +62,6 @@ const svg = document.getElementById('thread') as unknown as SVGSVGElement | null
 const portrait = document.getElementById('portrait');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
-const pull = document.querySelector<HTMLAnchorElement>('.pull');
 
 interface Seg {
   path: SVGPathElement;
@@ -130,7 +125,6 @@ let lastShare = NaN;
 let navScrolled = false;
 let lastP = -1; // scroll progress written to the nav
 let lastDisc = -1; // the portrait's disc, written to the portrait
-let lastPull = -1; // the label's opacity
 let again = false; // the portrait can be clicked to draw it again
 const threadLen = document.querySelector<HTMLElement>('.thread-len');
 
@@ -142,7 +136,7 @@ let lastY = 0;
 const pend: Spring = { x: 0, v: 0 }; // the loose end's swing, radians
 let lean: Float64Array = new Float64Array(0); // per point of the first connector: px sideways per radian of swing
 let leanMax = 0; // px per radian at the knot
-let swingMax = 0; // rad: the most it may swing before it would come near the label
+let swingMax = 0; // rad: the most it may swing before it would come near text
 let looseN = 0; // points of the first connector that make up the loose end at the top of the page
 let stressK = 0; // test hook: every run and the loose end at full stretch (+1 or -1)
 let frozen = false; // test hook: the clock only moves when advance() is called (for film strips)
@@ -194,7 +188,6 @@ const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
     scrollY,
     lastY,
     act: act?.seg.name ?? null,
-    drag: !!drag,
     pend: [pend.x, pend.v],
     bows: lSegs.filter((l) => l.run && (l.run.bow.x || l.run.bow.v)).length,
     sinceStim: simT - lastStim,
@@ -208,10 +201,13 @@ const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
     frame();
   },
   react: (name: string) => react(name),
-  /** Sound: on or off, whether an AudioContext was ever made, how many notes have played and the last one. */
-  sound: () => soundState(),
-  /** The note (MIDI) a run this many px long plays. */
-  noteFor: (len: number) => midiFor(len),
+  /** Play on (the default) or off: the checks that need a still page switch it off before the page loads. */
+  play: (on: boolean) => {
+    playing = on;
+    clearTimeout(playTimer);
+    playTimer = 0;
+    if (on) input();
+  },
   /** The free runs: where they are and how far each may move. */
   runs: () => lSegs.filter((l) => l.run).map((l) => ({ y0: l.run!.y0, y1: l.run!.y1, x: xAt(l.run!, (l.run!.y0 + l.run!.y1) / 2), amp: l.run!.amp, f1: l.run!.f1 })),
   /** Pluck the run at document height y, h px (signed). */
@@ -372,29 +368,7 @@ function runOf(pts: Pt[], y0: number, y1: number, boxes: Box2[]): Run | undefine
     }
   }
   const L = y1 - y0;
-  return { i0, i1, y0, y1, su, cu, amp: roomOf(pts, i0, i1, boxes), f1: Math.min(4.5, Math.max(1.6, 1400 / L)), bow: { x: 0, v: 0 }, plucks: [], ys, xs, last: -1e9 };
-}
-
-/** Put the "Pull the thread" label beside the lower half of the loose end, on the side with room. Returns its box. */
-function placePull(loose: Pt[]): Box2 | null {
-  if (!pull || !loose.length) return null;
-  pull.classList.add('is-placed');
-  const parent = pull.offsetParent;
-  if (!parent) return null;
-  const w = pull.offsetWidth;
-  const h = pull.offsetHeight;
-  const ys = loose.map((p) => p[1]);
-  const top = Math.min(...ys);
-  const bottom = Math.max(...ys);
-  const cy = top + (bottom - top) * 0.7;
-  const band = loose.filter((p) => p[1] > cy - h / 2 - 10 && p[1] < cy + h / 2 + 10);
-  const near = band.length ? band : loose;
-  let x = Math.min(...near.map((p) => p[0])) - 20 - w;
-  if (x < 12) x = Math.max(...near.map((p) => p[0])) + 20;
-  const pb = docBox(parent);
-  pull.style.left = (x - pb.x).toFixed(1) + 'px';
-  pull.style.top = (cy - h / 2 - pb.y).toFixed(1) + 'px';
-  return { x0: x, y0: cy - h / 2, x1: x + w, y1: cy + h / 2 };
+  return { i0, i1, y0, y1, su, cu, amp: roomOf(pts, i0, i1, boxes), f1: Math.min(4.5, Math.max(1.6, 1400 / L)), bow: { x: 0, v: 0 }, plucks: [], ys, xs };
 }
 
 function build() {
@@ -464,7 +438,7 @@ function build() {
 
   const stations = [...document.querySelectorAll<HTMLElement>('[data-draw]')].filter((el) => el.offsetParent);
   // text boxes, so loops (and later, how far each run may sway) can stay clear of them; the label is placed below
-  const text: Box2[] = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a:not(.pull),.tile,.tag')]
+  const text: Box2[] = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')]
     .map((e) => docBox(e))
     .filter((b) => b.w && b.h)
     .map((b) => ({ x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
@@ -544,7 +518,7 @@ function build() {
 
   hint = lSegs.length ? Math.min(0.25, hintEnd / lSegs[0].len) : 0;
 
-  // ---- the loose end: its label, and how it swings -----------------------------------------------------------------
+  // ---- the loose end, and how it swings ---------------------------------------------------------------------------
   const head = lSegs[0];
   lean = new Float64Array(0);
   leanMax = swingMax = 0;
@@ -554,8 +528,6 @@ function build() {
     const sAt: number[] = [0];
     for (let i = 1; i < pts.length; i++) sAt.push(sAt[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     while (looseN < pts.length && sAt[looseN] <= hintEnd) looseN++;
-    const label = placePull(pts.slice(0, looseN));
-    if (label) text.push(label);
     // a pendulum hanging from the table line: each point moves sideways by its drop below the pivot, fading out a little
     // way past the knot (where the thread is still hidden at the top of the page), and gone before the free run begins,
     // so the swing and the run's own bow never add up
@@ -569,7 +541,7 @@ function build() {
       lean[i] = (pts[i][1] - pts[0][1]) * smoothstep(sAt[i] / 30) * (1 - smoothstep((sAt[i] - hintEnd - 20) / fade));
       if (i < looseN) leanMax = Math.max(leanMax, Math.abs(lean[i]));
     }
-    // the most it may swing: clear of the label (and any other text) by AMP_GAP, and inside the page
+    // the most it may swing: clear of any text by AMP_GAP, and inside the page
     swingMax = 0.25;
     for (let i = 0; i < lean.length; i++) {
       const k = Math.abs(lean[i]);
@@ -583,11 +555,11 @@ function build() {
       }
     }
   }
-  // the free runs, and how far each may sway (now that the label is placed)
+  // the free runs, and how far each may sway
   for (const sp of spans) sp.l.run = runOf(sp.l.rest, sp.y0, sp.y1, text);
 
   lastU = lastShare = NaN;
-  lastP = lastDisc = lastPull = -1;
+  lastP = lastDisc = -1;
   act = null;
   pend.x = pend.v = 0;
   for (const st of stations) {
@@ -795,10 +767,7 @@ function disc(k: number) {
   portrait.style.setProperty('--dk', String(q));
 }
 
-/**
- * Scroll-linked chrome: the nav's hairline appears once the page has scrolled, a thin line along it shows how far down
- * the reader is, and the "Pull the thread" label fades over the first PULL_FADE px.
- */
+/** Scroll-linked chrome: the nav's hairline appears once the page has scrolled, and a thin line along it shows how far down the reader is. */
 function progress(y: number) {
   if (navScrolled !== y > 2) {
     navScrolled = y > 2;
@@ -808,12 +777,6 @@ function progress(y: number) {
   if (p !== lastP) {
     lastP = p;
     nav?.style.setProperty('--p', String(p));
-  }
-  const o = Math.round((1 - smoothstep(y / PULL_FADE)) * 100) / 100;
-  if (pull && o !== lastPull) {
-    lastPull = o;
-    pull.style.opacity = String(o);
-    pull.style.visibility = o > 0 ? '' : 'hidden';
   }
 }
 
@@ -834,8 +797,9 @@ function step(dt: number) {
     if (!r || !r.amp) continue;
     const target = Math.max(-r.amp, Math.min(r.amp, -vel * SWAY_GAIN));
     if (target !== 0 || r.bow.x !== 0 || r.bow.v !== 0) {
-      spring(r.bow, target, dt, SWAY_W, SWAY_Z);
-      if (target === 0 && Math.abs(r.bow.x) < 0.02 && Math.abs(r.bow.v) < 0.5) r.bow.x = r.bow.v = 0;
+      spring(r.bow, target, dt, 2 * Math.PI * Math.min(3, Math.max(1.7, 0.6 * r.f1 + 0.9)), SWAY_Z);
+      // let go below a twentieth of a pixel (paths are drawn to a tenth)
+      if (target === 0 && Math.abs(r.bow.x) < 0.05 && Math.abs(r.bow.v) < 1) r.bow.x = r.bow.v = 0;
       else moving = true;
     }
     if (r.plucks.length) {
@@ -895,16 +859,48 @@ function stillOf(l: LineSeg, at: Pt) {
   return (l.still = l.restD.slice(0, cut) + cmd(1, at[0], at[1]));
 }
 
-/** Pluck a run at height y, h px. `voiced`: a click or a tap, which (with sound on) plays the run's note. */
-function pluckRun(r: Run, y: number, h: number, voiced = false) {
+/** Pluck a run at height y, h px (signed). */
+function pluckRun(r: Run, y: number, h: number) {
   stim();
   const u0 = Math.min(0.97, Math.max(0.03, (y - r.y0) / (r.y1 - r.y0)));
   const hh = Math.sign(h) * Math.min(Math.abs(h), r.amp);
   r.plucks.push(pluck(u0, hh, simT));
   if (r.plucks.length > 4) r.plucks.shift();
-  r.last = simT;
-  if (voiced) pluckNote(r.y1 - r.y0, Math.abs(hh) / Math.max(1, Math.min(TOUCH_H, r.amp)), xAt(r, y) - scrollX);
   request();
+}
+
+// ---- play -----------------------------------------------------------------------------------------------------------
+let playing = (window as unknown as { __threadPlay?: boolean }).__threadPlay !== false;
+let playTimer = 0;
+let lastInput = 0; // performance.now() of the reader's last scroll or pointer
+
+/** The reader did something: the thread plays on for another PLAY_FOR ms. */
+function input() {
+  lastInput = performance.now();
+  if (playing && !playTimer && !reduced.matches) playTimer = window.setTimeout(play, PLAY_GAP + Math.random() * PLAY_JITTER);
+}
+
+/** One small movement of the thread's own, when nothing else is moving and part of it is in view. */
+function play() {
+  playTimer = 0;
+  if (!playing || reduced.matches || performance.now() - lastInput > PLAY_FOR) return;
+  if (!document.hidden && introDone && !live) {
+    const top = scrollY + 40;
+    const bottom = scrollY + innerHeight - 40;
+    const runs = runsInView().filter((l) => Math.min(l.run!.y1, bottom) - Math.max(l.run!.y0, top) > 80);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    if (runs.length) {
+      const r = runs[Math.floor(Math.random() * runs.length)].run!;
+      const y0 = Math.max(r.y0, top);
+      const y1 = Math.min(r.y1, bottom);
+      pluckRun(r, y0 + (y1 - y0) * (0.3 + 0.4 * Math.random()), side * r.amp * (0.5 + 0.3 * Math.random()));
+    } else if (scrollY < PEND_FADE && leanMax) {
+      stim();
+      pend.v += side * (0.5 + 0.4 * Math.random());
+      request();
+    }
+  }
+  playTimer = window.setTimeout(play, PLAY_GAP + Math.random() * PLAY_JITTER);
 }
 
 /** A drawing answers the reader, if it is completely drawn and nothing else is answering. */
@@ -919,133 +915,36 @@ function react(name: string) {
 }
 
 // ---- the reader's pointer -----------------------------------------------------------------------------------------
-let last: { x: number; y: number; t: number; sy: number } | null = null; // last pointer sample, client px
 let hovered: string | null = null;
-let grab = false;
-let drag: { y0: number; s0: number } | null = null;
 let tap: { x: number; y: number; t: number } | null = null;
 
 const runsInView = () => lSegs.filter((l) => l.run && l.run.amp && l.vis && l.run.y1 > scrollY && l.run.y0 < scrollY + innerHeight);
-
-/** Is the point (document px) within r of the loose end, as it hangs at the top of the page? */
-function nearLoose(x: number, y: number, r: number) {
-  const l = lSegs[0];
-  if (!l || !introDone || scrollY > 30 || !looseN) return false;
-  for (let i = 0; i < looseN; i += 2) if (Math.hypot(l.rest[i][0] - x, l.rest[i][1] - y) < r) return true;
-  return false;
-}
-
-/** Did the pointer's last move (document px) cross the loose end? */
-function crossesLoose(x0: number, y0: number, x1: number, y1: number) {
-  const pts = lSegs[0]?.rest;
-  if (!pts || !introDone || scrollY > PEND_FADE) return false;
-  for (let i = 1; i < looseN; i++) {
-    const [ax, ay] = pts[i - 1];
-    const [bx, by] = pts[i];
-    const d = (x1 - x0) * (by - ay) - (y1 - y0) * (bx - ax);
-    if (!d) continue;
-    const t = ((ax - x0) * (by - ay) - (ay - y0) * (bx - ax)) / d;
-    const s = ((ax - x0) * (y1 - y0) - (ay - y0) * (x1 - x0)) / d;
-    if (t >= 0 && t <= 1 && s >= 0 && s <= 1) return true;
-  }
-  return false;
-}
 
 const stationAt = (x: number, y: number) =>
   lSegs.find((l) => l.box && x >= l.box.x && x <= l.box.x + l.box.w && y >= l.box.y && y <= l.box.y + l.box.h)?.name ?? null;
 
 function onMove(e: PointerEvent) {
+  input();
   if (reduced.matches) return;
   stim();
-  if (drag) {
-    scrollTo(0, Math.max(0, drag.s0 + (e.clientY - drag.y0) * PULL_RATE));
-    return;
-  }
-  const x = e.clientX + scrollX;
-  const y = e.clientY + scrollY;
-  if (e.pointerType !== 'touch') {
-    // hover: a drawing answers when the pointer arrives on it
-    const name = stationAt(x, y);
-    if (name !== hovered) {
-      hovered = name;
-      if (name) react(name);
-    }
-    const g = nearLoose(x, y, GRAB_R);
-    if (g !== grab) {
-      grab = g;
-      root.classList.toggle('is-grab', g);
-    }
-  }
-  const p = last;
-  last = { x: e.clientX, y: e.clientY, t: e.timeStamp, sy: scrollY };
-  if (!p || p.sy !== scrollY || e.timeStamp - p.t > 100 || e.timeStamp <= p.t) return;
-  const dx = e.clientX - p.x;
-  const speed = Math.hypot(dx, e.clientY - p.y) / ((e.timeStamp - p.t) / 1000);
-  if (speed < PLUCK_SPEED) return;
-  const x0 = p.x + scrollX;
-  const y0 = p.y + scrollY;
-  // a pointer crossing a run plucks it where it crossed, harder the faster it went, in the direction it went
-  for (const l of runsInView()) {
-    const r = l.run!;
-    if (Math.max(y0, y) < r.y0 || Math.min(y0, y) > r.y1 || simT - r.last < 120) continue;
-    const f0 = x0 - xAt(r, y0);
-    const f1 = x - xAt(r, y);
-    if (f0 * f1 >= 0) continue;
-    const yc = y0 + (y - y0) * (f0 / (f0 - f1));
-    pluckRun(r, yc, Math.sign(dx || 1) * Math.min(14, Math.max(4, speed * 0.02)));
-  }
-  // brushing the loose end nudges its swing
-  if (crossesLoose(x0, y0, x, y)) {
-    const vx = dx / ((e.timeStamp - p.t) / 1000);
-    pend.v += Math.max(-1.2, Math.min(1.2, vx * 0.0012));
-    request();
+  if (e.pointerType === 'touch') return;
+  // hover: a drawing answers when the pointer arrives on it
+  const name = stationAt(e.clientX + scrollX, e.clientY + scrollY);
+  if (name !== hovered) {
+    hovered = name;
+    if (name) react(name);
   }
 }
 
 function onDown(e: PointerEvent) {
+  input();
   if (reduced.matches) return;
   stim();
-  const x = e.clientX + scrollX;
-  const y = e.clientY + scrollY;
-  if (e.pointerType === 'touch') {
-    tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
-    // a finger landing on (or next to) a run plucks it, pushing it away from the finger
-    for (const l of runsInView()) {
-      const r = l.run!;
-      if (y < r.y0 || y > r.y1) continue;
-      const rx = xAt(r, y);
-      if (Math.abs(x - rx) <= TOUCH_R) pluckRun(r, y, (x <= rx ? 1 : -1) * TOUCH_H, true);
-    }
-    if (nearLoose(x, y, TOUCH_R)) {
-      pend.v += 0.7;
-      request();
-    }
-    return;
-  }
-  // a mouse or pen can take hold of the loose end and pull: the page scrolls with it
-  if (e.button === 0 && nearLoose(x, y, GRAB_R)) {
-    e.preventDefault();
-    drag = { y0: e.clientY, s0: scrollY };
-    root.classList.add('is-grabbing');
-    (e.target as Element | null)?.setPointerCapture?.(e.pointerId);
-    return;
-  }
-  // a click on (or right next to) a run plucks it, pushing it away from the pointer
-  if (e.button !== 0) return;
-  for (const l of runsInView()) {
-    const r = l.run!;
-    if (y < r.y0 || y > r.y1) continue;
-    const rx = xAt(r, y);
-    if (Math.abs(x - rx) <= CLICK_R) pluckRun(r, y, (x <= rx ? 1 : -1) * TOUCH_H, true);
-  }
+  if (e.pointerType === 'touch') tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
 }
 
 function onUp(e: PointerEvent) {
   stim();
-  if (drag) {
-    drag = null;
-    root.classList.remove('is-grabbing');
-  }
   // a tap on a drawing (touch has no hover) makes it answer
   if (e.pointerType === 'touch' && tap && e.type === 'pointerup') {
     if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && e.timeStamp - tap.t < 500) {
@@ -1129,10 +1028,12 @@ function start() {
     'scroll',
     () => {
       stim();
+      input();
       request();
     },
     { passive: true },
   );
+  input();
   addEventListener('resize', () => {
     // a height-only change on a phone is its toolbar sliding; the stable vh does not move, so only the end ramp needs it
     if (root.clientWidth === width && Math.abs(stableVh() - vh) < 1) {
@@ -1159,7 +1060,6 @@ function start() {
   addEventListener('pointerdown', onDown);
   addEventListener('pointerup', onUp, { passive: true });
   addEventListener('pointercancel', onUp, { passive: true });
-  document.addEventListener('pointerleave', () => (last = null), { passive: true });
 
   // at the top of the page, a click or tap on the finished portrait draws it again
   portrait?.addEventListener('click', () => {
@@ -1173,14 +1073,6 @@ function start() {
   });
   // "Email me" sends the paper plane on its dart (the link still opens)
   document.querySelector('.closer .btn--primary')?.addEventListener('click', () => react('plane'));
-  // "Pull the thread" goes to About: smoothly, or at once with reduced motion
-  pull?.addEventListener('click', (e) => {
-    const about = document.getElementById('about');
-    if (!about) return;
-    e.preventDefault();
-    about.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
-    about.focus({ preventScroll: true });
-  });
 }
 
 start();

@@ -43,7 +43,7 @@
   /* the palest versions, for the figure tiles and the tag (by night, the quietest: just off the paper) */
   --tint-yellow: light-dark(#fbf3db, #2c271d);
   --tint-purple: light-dark(#f4f0f9, #27232e);
-  --tint-orange: light-dark(#fbecdd, #2d241d);
+  --tint-blue: light-dark(#e9f3fb, #1e272f);
   --tag-orange: light-dark(#fadec9, #5c3b23);
   --shadow: 0 0.175px 1.041px rgba(0, 0, 0, 0.01), 0 0.8px 2.925px rgba(0, 0, 0, 0.02),
     0 2.025px 7.847px rgba(0, 0, 0, 0.027), 0 4px 18px rgba(0, 0, 0, 0.04);

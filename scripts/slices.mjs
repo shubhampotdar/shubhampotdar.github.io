@@ -11,6 +11,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: w < 640, hasTouch: w < 640,
   reducedMotion: flags.includes('--reduced') ? 'reduce' : 'no-preference', javaScriptEnabled: !flags.includes('--js=off'),
   colorScheme: flags.includes('--dark') ? 'dark' : 'light' });
+await ctx.addInitScript(() => (window.__threadPlay = false)); // a still thread: no play
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text()));

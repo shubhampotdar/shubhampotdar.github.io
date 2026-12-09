@@ -11,3 +11,34 @@ import Role from './Role.astro';
   </div>
   {site.experience.companies.map((c) => <Role company={c} />)}
 </section>
+
+<script>
+  // While the reader is inside a company's chapter, past its heading, the company stays pinned under the nav with the
+  // role they are reading (for Rippling, whichever of its roles has reached the top of the screen).
+  const roles = [...document.querySelectorAll<HTMLElement>('.role')];
+  const nav = document.querySelector('.nav');
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const top = nav?.getBoundingClientRect().bottom ?? 64;
+    for (const r of roles) {
+      const head = r.querySelector('.role__head');
+      const on = !!head && head.getBoundingClientRect().bottom < top && r.getBoundingClientRect().bottom > top + 64;
+      r.classList.toggle('is-pinned', on);
+      const phases = r.querySelectorAll<HTMLElement>('.phase');
+      if (!on || !phases.length) continue;
+      let title = r.dataset.role ?? '';
+      for (const p of phases) if (p.getBoundingClientRect().top < top + 96) title = p.dataset.title ?? '';
+      const role = r.querySelector('.pin__role');
+      if (role && role.textContent !== title) role.textContent = title;
+    }
+  };
+  const soon = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  };
+  addEventListener('scroll', soon, { passive: true });
+  addEventListener('resize', soon);
+  update();
+</script>

@@ -59,7 +59,6 @@ export interface Run {
   plucks: Pluck[];
   ys: number[]; // its rest line as x(y), for hit tests
   xs: number[];
-  last: number; // ms of its last pluck
 }
 
 /** Where the run's rest line is at height y. */

@@ -105,6 +105,21 @@ a {
   gap: 12px;
 }
 
+/* phone: the main button on its own line, the two quiet ones side by side under it */
+@media (max-width: 639px) {
+  .btns {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .btns .btn--primary {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -586,49 +601,8 @@ a {
   cursor: pointer;
 }
 
-/* v2: the invitation beside the loose end of the thread, placed there by the engine; a real link to About. It fades
-   as the page scrolls (the engine sets its opacity). Without JavaScript there is no thread, so no label. */
-.pull {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: none;
-  color: var(--ink-muted);
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: -0.005em;
-  white-space: nowrap;
-  transition: color 0.15s;
-}
-
-.js .pull.is-placed {
-  display: block;
-}
-
-.pull:hover {
-  color: var(--ink-body);
-}
-
-.pull:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
 .about:focus {
   outline: none;
-}
-
-/* the loose end can be taken hold of with a mouse and pulled */
-.is-grab,
-.is-grab * {
-  cursor: grab;
-}
-
-.is-grabbing,
-.is-grabbing * {
-  cursor: grabbing !important;
-  user-select: none;
 }
 
 /* With JavaScript the engine draws the portrait in; hide the static one until it has taken over. */
@@ -648,72 +622,6 @@ a {
   line-height: 1.35;
   font-weight: 500;
   letter-spacing: -0.02em;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 48px;
-}
-
-.tile {
-  padding: 20px 20px 22px;
-  border-radius: 12px;
-  background: var(--paper-warm);
-}
-
-/* each figure takes the palest version of the colour of the drawing it points at */
-.tile--yellow {
-  background: var(--tint-yellow);
-}
-
-.tile--purple {
-  background: var(--tint-purple);
-}
-
-.tile--orange {
-  background: var(--tint-orange);
-}
-
-.tile__fig {
-  display: block;
-  color: var(--ink);
-  font-size: 40px;
-  line-height: 44px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-.tile__cap {
-  display: block;
-  margin-top: 10px;
-  text-wrap: pretty;
-  color: var(--ink-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-@media (max-width: 639px) {
-  .stats {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    margin-top: 32px;
-  }
-
-  .tile {
-    padding: 16px 16px 18px;
-  }
-
-  .tile__fig {
-    font-size: 32px;
-    line-height: 36px;
-  }
-
-  .tile__cap {
-    margin-top: 6px;
-  }
 }
 
 /* ---------------------------------------------------------------- experience */
@@ -767,6 +675,169 @@ a {
   margin-top: 20px;
   max-width: 34em;
   color: var(--ink-body);
+}
+
+/* a company's figures: tiles in the palest version of the colour of its drawing */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.tile {
+  padding: 16px 18px 18px;
+  border-radius: 12px;
+  background: var(--paper-warm);
+}
+
+.tile--yellow {
+  background: var(--tint-yellow);
+}
+
+.tile--blue {
+  background: var(--tint-blue);
+}
+
+.tile--purple {
+  background: var(--tint-purple);
+}
+
+.tile__fig {
+  display: block;
+  color: var(--ink);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tile__cap {
+  display: block;
+  margin-top: 8px;
+  text-wrap: pretty;
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* the pinned company: a band the width of the text column, under the nav, shown only once the company's own heading
+   has scrolled away (Experience.astro sets .is-pinned). It takes no room in the page. */
+.pin {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 4;
+  height: 0;
+}
+
+.pin__in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc((100% - 11 * var(--col-gap)) / 12 * 7 + 6 * var(--col-gap));
+  height: 48px;
+  background: linear-gradient(var(--paper) 78%, transparent);
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.role.is-pinned .pin__in {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* the company's mark: its initial on a chip of its drawing's colour */
+.pin__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pin__mark--yellow {
+  background: var(--wash-yellow);
+}
+
+.pin__mark--blue {
+  background: var(--wash-blue);
+}
+
+.pin__mark--purple {
+  background: var(--wash-purple);
+}
+
+.pin__name {
+  flex: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pin__role {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pin__role:not(:empty)::before {
+  content: '/';
+  margin-right: 10px;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 1023px) {
+  .pin__in {
+    width: calc((100% - 11 * var(--col-gap)) / 12 * 8 + 7 * var(--col-gap));
+  }
+}
+
+/* phone: the text column is the page less the thread's lane; figures stack, each a figure beside its caption */
+@media (max-width: 639px) {
+  .pin__in {
+    width: calc(100% - var(--lane));
+  }
+
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 24px;
+  }
+
+  .tile {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 12px;
+    padding: 12px 14px 13px;
+  }
+
+  .tile__fig {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .tile__cap {
+    margin-top: 0;
+  }
 }
 
 .items {
@@ -875,6 +946,54 @@ a {
 
   .early-role__body {
     margin-top: 12px;
+  }
+}
+
+/* the student roles at university: one row, the university on the left, the roles in a list */
+.campus {
+  margin-top: 16px;
+}
+
+.campus > .text {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  column-gap: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.campus__org {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+
+.campus .meta {
+  margin-top: 2px;
+}
+
+.campus__roles {
+  display: grid;
+  gap: 10px;
+}
+
+.campus__role {
+  display: block;
+  color: var(--ink-body);
+}
+
+.campus__of {
+  display: block;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 1023px) {
+  .campus > .text {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .campus__roles {
+    margin-top: 16px;
   }
 }
 
@@ -988,56 +1107,6 @@ a {
   color: var(--ink-muted);
   font-size: 14px;
   line-height: 20px;
-}
-
-/* v2: sound, off by default. A quiet text button: a still line when off, a plucked one when on. */
-.sound {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  margin: -4px -10px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.sound[hidden] {
-  display: none;
-}
-
-.sound:hover {
-  background: var(--fill);
-  color: var(--ink);
-}
-
-.sound[aria-pressed='true'] {
-  color: var(--ink);
-}
-
-.sound svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-  stroke-linecap: round;
-}
-
-.sound[aria-pressed='true'] .sound__off,
-.sound[aria-pressed='false'] .sound__on {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sound {
-    display: none;
-  }
 }
 
 .footer .dot {

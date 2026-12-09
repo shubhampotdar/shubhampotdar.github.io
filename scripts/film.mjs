@@ -23,6 +23,7 @@ mkdirSync(tmp, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: W < 640, hasTouch: W < 640 });
+await ctx.addInitScript(() => (window.__threadPlay = false)); // a still thread: no play
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(url, { waitUntil: 'load' });

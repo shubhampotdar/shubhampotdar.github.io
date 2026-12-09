@@ -8,6 +8,7 @@ const sizes = (sizesArg && !sizesArg.startsWith('--') ? sizesArg : '1440x900,102
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 for (const [w, h] of sizes) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 640, hasTouch: w < 640, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  await ctx.addInitScript(() => (window.__threadPlay = false)); // a still thread: no play
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text()));

@@ -1,0 +1,22 @@
+---
+// A company's figures: a few numbers, each on a tile in the pale colour of the company's drawing.
+import type { Figure, Tint } from '../data/site';
+
+interface Props {
+  figures: readonly Figure[];
+  tint: Tint;
+}
+
+const { figures, tint } = Astro.props;
+---
+
+<ul class="stats" style={`--n: ${figures.length}`}>
+  {
+    figures.map((f) => (
+      <li class={`tile tile--${tint}`}>
+        <span class="tile__fig">{f.figure}</span>
+        <span class="tile__cap">{f.caption}</span>
+      </li>
+    ))
+  }
+</ul>

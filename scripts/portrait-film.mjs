@@ -27,6 +27,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const strips = [];
 for (const [w, h] of SIZES) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: w < 640, hasTouch: w < 640 });
+  await ctx.addInitScript(() => (window.__threadPlay = false)); // a still thread: no play
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 
