@@ -9,9 +9,10 @@ Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI f
 
 ## Versions
 
-- **v1** is the live site: branch `main`, tag `v1.0`, published on `gh-pages`, with a frozen built copy in
-  `versions/v1/site` (serve it with `node scripts/serve-static.mjs versions/v1/site 4330`). It is not changed.
-- **v2** is built on branch `v2` to `PLAN-v2.md` and is not published yet. It adds colour (a soft wash behind each
+- **v1** was the first live site: tag `v1.0`, with a frozen built copy in `versions/v1/site` (serve it with
+  `node scripts/serve-static.mjs versions/v1/site 4330`). It is not changed.
+- **v2** is the live site: `main`, tag `v2.0`, published on `gh-pages`. It was built on branch `v2` to `PLAN-v2.md`,
+  where work continues. It adds colour (a soft wash behind each
   drawing, a disc behind the portrait, tinted figure tiles for each company, a progress line under the nav, loops and a
   knotted loose end on the thread) and life: the free runs of thread bow and swing when you scroll, each drawing answers
   a hover or tap once, the portrait redraws when clicked, and "Email me" sends the paper plane on its dart. While you

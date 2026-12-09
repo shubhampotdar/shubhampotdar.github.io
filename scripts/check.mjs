@@ -812,18 +812,17 @@ if (run('play')) {
   await ctx.close();
 }
 
-// v2 check 7: v1 untouched. main is still the v1.0 commit, the frozen copy is byte-for-byte the same, nothing pushed.
+// v2 check 7: v1 kept. Since v2 shipped (2026-12-09) main is v2; v1 lives on as the tag v1.0 (its tag object, which
+// points at commit 939417d) and the frozen copy, which must stay byte-for-byte the same.
 if (run('v1')) {
   const v = report.v1;
   const ref = (p) => (existsSync(`.git/${p}`) ? readFileSync(`.git/${p}`, 'utf8').trim() : (readFileSync('.git/packed-refs', 'utf8').match(new RegExp(`^([0-9a-f]{40}) ${p}$`, 'm')) ?? [])[1]);
   v.main = ref('refs/heads/main');
-  v.originMain = ref('refs/remotes/origin/main');
-  v.mainIsV1 = v.main?.startsWith('939417d') ?? false;
-  v.originMainIsV1 = v.originMain?.startsWith('939417d') ?? false;
-  v.remoteBranches = existsSync('.git/refs/remotes/origin') ? readdirSync('.git/refs/remotes/origin') : [];
-  v.v2NotPushed = !v.remoteBranches.includes('v2');
+  v.v1Tag = ref('refs/tags/v1.0');
+  v.v1TagOk = v.v1Tag?.startsWith('4f6cd62') ?? false;
   v.frozenHash = createHash('sha256').update(readFileSync('versions/v1/site/index.html')).digest('hex');
   v.frozenOk = v.frozenHash.startsWith('ce670537ea5f5bfc');
+  v.ok = v.v1TagOk && v.frozenOk;
   log('v1', JSON.stringify(v));
 }
 
