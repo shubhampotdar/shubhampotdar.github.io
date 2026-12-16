@@ -1,0 +1,42 @@
+---
+// A thing he is building now: name, one line, the headline figure, points, links, and a picture. Its drawing sits
+// beside it (above it, on phones), as a company's does.
+import type { Project } from '../data/site';
+import Points from './Points.astro';
+import Media from './Media.astro';
+import Station from './Station.astro';
+
+interface Props {
+  project: Project;
+}
+
+const { project: p } = Astro.props;
+const headId = `${p.id}-title`;
+---
+
+<article class="project row" aria-labelledby={headId}>
+  <div class="text">
+    <h3 class="project__name" id={headId}>{p.name}</h3>
+    <p class="project__line">{p.oneLiner}</p>
+    <p class="headline">
+      <span class="headline__fig">{p.figure}</span>
+      <span class="headline__cap">{p.caption}</span>
+    </p>
+    <Points points={p.points} />
+    {p.finePrint && <p class="project__fine">{p.finePrint}</p>}
+    <p class="project__links">
+      {
+        p.links.map((l) => (
+          <a href={l.href} rel="noopener">
+            {l.label}
+            <span class="arrow" aria-hidden="true">
+              {' →'}
+            </span>
+          </a>
+        ))
+      }
+    </p>
+    <Media item={p.media} crop />
+  </div>
+  <Station draw={p.drawing} size="company" />
+</article>

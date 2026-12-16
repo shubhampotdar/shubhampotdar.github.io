@@ -23,6 +23,14 @@ if (head !== "ref: refs/heads/main") {
 
 execSync("npm run build", { stdio: "inherit" });
 
+// v3: nothing fake ships (PLAN-v3.md section 11.4): no placeholder picture, no missing video, no OWED in the page.
+// Needs the preview running (npm run preview, http://localhost:4331/), which serves the dist/ just built.
+try {
+  execSync("node scripts/check.mjs --only=media --ship", { stdio: "inherit" });
+} catch {
+  throw new Error("publish refused: the media check failed with --ship (a placeholder, a missing video or OWED). Hide the block in site.ts or send the files.");
+}
+
 const dir = mkdtempSync(join(tmpdir(), "gh-pages-"));
 cpSync("dist", dir, { recursive: true });
 writeFileSync(join(dir, ".nojekyll"), "");

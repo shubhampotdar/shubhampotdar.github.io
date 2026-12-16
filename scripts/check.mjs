@@ -30,7 +30,9 @@ const sfx = (theme) => (theme === 'dark' ? '-dark' : '');
 mkdirSync(out, { recursive: true });
 const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, words: {}, split: {}, rows: {}, sign: {}, flight: {}, final: {}, flow: {}, media: {}, video: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, play: {}, frozen: {} };
 // v3: media, images and buttons count as text: the thread never touches them either (PLAN-v3.md section 2, rule 4)
-const TEXT_SEL = 'h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag,img,video,.media,.reel-card,.badge,button';
+// (a picture inside a .media frame counts as its frame: a zoomed phone crop overflows the frame, clipped, and only the
+// frame is seen)
+const TEXT_SEL = 'h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag,img:not(.media img),video:not(.media video),.media,.reel-card,.badge,button';
 const log = (...a) => console.log(...a);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -75,13 +77,13 @@ const toParked = async (page) => {
   await page.waitForTimeout(150);
   await still(page);
 };
-const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane'];
+const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart'];
 
 // The exact script from PLAN.md section 12, check 3.
 const THREAD_VS_TEXT = `(() => {
   const rects = [...document.querySelectorAll('${TEXT_SEL}')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
   let hits = 0;
-  for (const p of document.querySelectorAll('#thread .lines path')) {
+  for (const p of document.querySelectorAll('#thread .lines path:not(.rider)')) {
     for (let d = 0, L = p.getTotalLength(); d <= L; d += 6) {
       const { x, y } = p.getPointAtLength(d), cx = x - scrollX, cy = y - scrollY;
       if (rects.some(r => cx > r.left - 4 && cx < r.right + 4 && cy > r.top - 2 && cy < r.bottom + 2)) hits++;
@@ -598,12 +600,12 @@ for (const [theme, [w, h]] of run('washes') ? THEMES.flatMap((t) => SIZES.map((s
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(800);
-  const r = (report.washes[`${w}x${h}${sfx(theme)}`] = await page.evaluate(() => {
+  const r = (report.washes[`${w}x${h}${sfx(theme)}`] = await page.evaluate((SEL) => {
     const box = (e) => {
       const r = e.getBoundingClientRect();
       return { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY, w: r.width, h: r.height };
     };
-    const text = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')].filter((e) => !e.closest('#nav')).map((e) => [e, box(e)]).filter(([, b]) => b.w && b.h);
+    const text = [...document.querySelectorAll(SEL)].filter((e) => !e.closest('#nav')).map((e) => [e, box(e)]).filter(([, b]) => b.w && b.h);
     const shapes = [...document.querySelectorAll('.wash, .portrait__disc')].map((e) => [e, box(e)]);
     const name = (e) => e.closest('[data-draw]')?.dataset.draw ?? 'disc';
     const label = (e) => `${e.tagName.toLowerCase()}${e.className ? '.' + String(e.className).split(' ')[0] : ''} "${e.textContent.trim().slice(0, 24)}"`;
@@ -615,7 +617,7 @@ for (const [theme, [w, h]] of run('washes') ? THEMES.flatMap((t) => SIZES.map((s
     }
     const shown = shapes.filter(([s, b]) => b.w > 0 && getComputedStyle(s).opacity === '1').length;
     return { shapes: shapes.length, shown, hits };
-  }));
+  }, TEXT_SEL));
   await page.screenshot({ path: `${out}/washes-${w}${sfx(theme)}.png`, fullPage: true });
   log('washes', `${w}x${h}${sfx(theme)}`, JSON.stringify(r));
   await ctx.close();
@@ -631,7 +633,7 @@ for (const [w, h] of run('stress') ? SIZES : []) {
   await introDone(page);
   await still(page);
   const H = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-  const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path')].map((p) => p.getAttribute('d')));
+  const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path:not(.rider)')].map((p) => p.getAttribute('d')));
   const rest = await ds();
   for (const k of [1, -1]) {
     await page.evaluate(() => scrollTo(0, 0));
@@ -727,7 +729,7 @@ for (const [w, h] of run('reactions') ? [[1440, 900], [375, 812]] : []) {
     r.each[n] = await page.evaluate((nn) => {
       const t = window.__thread;
       const i = t.segments().findIndex((x) => x.name === nn);
-      const p = document.querySelectorAll('#thread .lines path')[i];
+      const p = document.querySelectorAll('#thread .lines path:not(.rider)')[i];
       const st = document.querySelector(`[data-draw="${nn}"]`);
       const before = p.getAttribute('d');
       t.freeze(true);
@@ -745,7 +747,7 @@ for (const [w, h] of run('reactions') ? [[1440, 900], [375, 812]] : []) {
   }
   r.allBack = Object.values(r.each).every((x) => x.started && x.movedFrames >= 8 && x.back && x.wash);
   // the reader's input
-  const dOf = (n) => page.evaluate((nn) => document.querySelectorAll('#thread .lines path')[window.__thread.segments().findIndex((x) => x.name === nn)].getAttribute('d'), n);
+  const dOf = (n) => page.evaluate((nn) => document.querySelectorAll('#thread .lines path:not(.rider)')[window.__thread.segments().findIndex((x) => x.name === nn)].getAttribute('d'), n);
   await toDrawing(page, 'coin');
   const coin = await page.evaluate(() => {
     const b = window.__thread.segments().find((x) => x.name === 'coin').box;
@@ -811,7 +813,7 @@ for (const [w, h] of run('valve') ? [[1440, 900], [375, 812]] : []) {
   await page.goto(url, { waitUntil: 'load' });
   await introDone(page);
   await toDrawing(page, 'globe');
-  const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path')].map((p) => p.getAttribute('d')));
+  const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path:not(.rider)')].map((p) => p.getAttribute('d')));
   const rest = await ds();
   // the clock may already have run a while since the last input (settling the scroll): the valve allows 4 s in all
   v.runSinceInputMs = await page.evaluate(() => window.__thread.state().sinceStim);
@@ -929,7 +931,7 @@ if (run('play')) {
     await page.evaluate((y) => scrollTo(0, y), Math.max(0, (longest.y0 + longest.y1) / 2 - h / 2));
     await page.waitForTimeout(300);
     await still(page);
-    const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path')].map((p) => p.getAttribute('d')).join('|'));
+    const ds = () => page.evaluate(() => [...document.querySelectorAll('#thread .lines path:not(.rider)')].map((p) => p.getAttribute('d')).join('|'));
     const rest = await ds();
     r.moved = await page.evaluate(
       () =>
@@ -1127,6 +1129,98 @@ for (const [w, h] of run('final') ? [[1440, 900], [375, 812]] : []) {
   r.ok = r.last === 'end' && r.endIndex === r.segments - 1 && r.head === 1 && r.tail === 0 && /\d+\.\d m long/.test(r.length);
   log('final', `${w}x${h}`, JSON.stringify(r));
   await ctx.close();
+}
+
+// v3 media (PLAN-v3.md sections 7.2, 11, 14): every /v3/ file the page uses exists, matches media.json and its limit,
+// and has width, height and alt; nothing from /v3/ is fetched before the reader scrolls; the Countersign chip plays the
+// loop once and the still comes back. --ship (11.4): no placeholder among the slots the page shows, both rap videos
+// present if By night is shown, and no OWED in the built page.
+if (run('media')) {
+  const m = report.media;
+  const { SLOTS } = await import('./slots.mjs');
+  const sharp = (await import('sharp')).default;
+  const record = JSON.parse(readFileSync('public/v3/media.json', 'utf8'));
+  const html = readFileSync('dist/index.html', 'utf8');
+  const used = [...new Set([...html.matchAll(/\/v3\/([\w/.-]+\.(?:webp|mp4))/g)].map((x) => x[1]))];
+  m.used = used;
+  m.files = [];
+  for (const file of used) {
+    const p = join('public/v3', file);
+    const [name, s] = Object.entries(SLOTS).find(([, s]) => [s.file, s.poster, s.loop, s.video].includes(file)) ?? [];
+    const row = { file, slot: name, exists: existsSync(p) };
+    if (row.exists && s) {
+      row.kb = Math.round(statSync(p).size / 1024);
+      const isLoop = file === s.loop;
+      const isVideo = file === s.video;
+      row.limit = isLoop ? s.loopKb : isVideo ? s.videoKb : s.kb;
+      if (!isLoop && !isVideo) {
+        const meta = await sharp(p).metadata();
+        row.size = `${meta.width}x${meta.height}`;
+        row.match = meta.width === s.w && meta.height === s.h && record[name]?.w === s.w && record[name]?.h === s.h;
+      } else row.match = isLoop ? record[name]?.loop === file : record[name]?.video === file;
+      row.ok = row.kb <= row.limit && row.match;
+    }
+    m.files.push(row);
+  }
+  const total = readdirSync('public/v3', { recursive: true }).filter((f) => !/^night\/rap-\d\.mp4$/.test(f)).map((f) => join('public/v3', f)).filter((f) => statSync(f).isFile()).reduce((a, f) => a + statSync(f).size, 0);
+  m.publicV3KB = Math.round(total / 1024);
+  m.placeholders = Object.entries(record).filter(([, v]) => v.placeholder).map(([k]) => k);
+  for (const [w, h] of [[1440, 900], [375, 812]]) {
+    const ctx = await ctxFor(w, h);
+    const page = await ctx.newPage();
+    const early = [];
+    page.on('request', (r) => r.url().includes('/v3/') && early.push(r.url().replace(/^.*\/v3\//, '')));
+    await page.goto(url, { waitUntil: 'load' });
+    await page.waitForTimeout(2000);
+    const k = `${w}x${h}`;
+    const v = (m[k] = { requestsAtTop: early.slice() });
+    v.tags = await page.evaluate(() =>
+      [...document.querySelectorAll('img[src*="/v3/"]')].map((i) => ({ src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), alt: !!i.getAttribute('alt')?.trim(), lazy: i.loading === 'lazy' })),
+    );
+    v.tagsOk = v.tags.length > 0 && v.tags.every((t) => t.w && t.h && t.alt && t.lazy);
+    v.shiftFrames = await page.evaluate(() => [...document.querySelectorAll('.media')].every((f) => Math.abs(f.getBoundingClientRect().width / f.getBoundingClientRect().height - (getComputedStyle(f).aspectRatio.split('/').map(Number).reduce((a, b) => a / b))) < 0.02));
+    // the chip: press it, play the loop (fast), and see the still come back
+    const chip = page.locator('.media__play').first();
+    if (await chip.count()) {
+      await chip.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      await chip.click();
+      const played = await page.evaluate(async () => {
+        const frame = document.querySelector('.media__play').parentElement;
+        const v = frame.querySelector('video');
+        if (!v) return { video: false };
+        const info = { video: true, loopAttr: v.loop, muted: v.muted, autoplayBefore: false, ends: 0 };
+        v.addEventListener('ended', () => info.ends++);
+        v.playbackRate = 8;
+        const t0 = performance.now();
+        await new Promise((r) => { const tick = () => (!frame.querySelector('video') || performance.now() - t0 > 6000 ? r() : setTimeout(tick, 50)); tick(); });
+        await new Promise((r) => setTimeout(r, 500));
+        info.removed = !frame.querySelector('video');
+        info.stillShown = getComputedStyle(frame.querySelector('img')).visibility !== 'hidden' && !!frame.querySelector('img').complete;
+        info.chipBack = getComputedStyle(frame.querySelector('.media__play')).opacity === '1';
+        info.ms = Math.round(performance.now() - t0);
+        return info;
+      });
+      v.chip = played;
+      v.chipOk = played.video && !played.loopAttr && played.muted && played.ends === 1 && played.removed && played.stillShown && played.chipBack;
+    } else v.chipOk = false;
+    v.ok = v.requestsAtTop.length === 0 && v.tagsOk && v.shiftFrames && v.chipOk;
+    await ctx.close();
+  }
+  m.ok = m.files.every((f) => f.exists && f.ok !== false) && m.publicV3KB < 1024 && m['1440x900'].ok && m['375x812'].ok;
+  if (process.argv.includes('--ship')) {
+    const shownSlots = Object.entries(SLOTS).filter(([, s]) => used.includes(s.file ?? s.poster)).map(([k]) => k);
+    const nightShown = /night\/rap-\d\.webp/.test(html);
+    m.ship = {
+      placeholdersShown: shownSlots.filter((k) => record[k]?.placeholder),
+      rapVideosMissing: nightShown ? ['rap-1', 'rap-2'].filter((k) => !record[k]?.video || !existsSync(join('public/v3', record[k].video))) : [],
+      owed: /OWED/.test(html),
+    };
+    m.ship.ok = m.ship.placeholdersShown.length === 0 && m.ship.rapVideosMissing.length === 0 && !m.ship.owed;
+    m.ok = m.ok && m.ship.ok;
+  }
+  log('media', JSON.stringify(m));
+  if (!m.ok && process.argv.includes('--ship')) process.exitCode = 1;
 }
 
 // v3 frozen (replaces v2's v1 key): v1 and v2 are kept. Both tags resolve, both frozen copies are byte-for-byte what

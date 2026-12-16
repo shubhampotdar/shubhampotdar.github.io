@@ -1,5 +1,6 @@
 ---
 import { site } from '../data/site';
+import Project from './Project.astro';
 ---
 
 <section class="section section--new" id="building" aria-labelledby="building-title">
@@ -8,4 +9,44 @@ import { site } from '../data/site';
       <h2 class="statement" id="building-title">{site.building.title}</h2>
     </div>
   </div>
+  {site.building.projects.map((p) => <Project project={p} />)}
 </section>
+
+<script>
+  // The Play chip: the loop plays once, silent, over the still, and the still comes back when it ends (or when the
+  // reader scrolls it away). The video is made only when pressed, so nothing is fetched before.
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('.media__play')) {
+    const frame = chip.parentElement!;
+    let video: HTMLVideoElement | null = null;
+    let seen: IntersectionObserver | null = null;
+    const done = () => {
+      if (!video) return;
+      const v = video;
+      video = null;
+      seen?.disconnect();
+      frame.classList.remove('is-playing');
+      v.addEventListener('transitionend', () => v.remove(), { once: true });
+      setTimeout(() => v.remove(), 400);
+      v.classList.remove('is-on');
+    };
+    chip.addEventListener('click', () => {
+      if (video) return;
+      const v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'none';
+      v.setAttribute('aria-hidden', 'true');
+      v.src = chip.dataset.loop!;
+      v.className = 'media__video';
+      v.addEventListener('ended', done, { once: true });
+      v.addEventListener('error', done, { once: true });
+      v.addEventListener('playing', () => v.classList.add('is-on'), { once: true });
+      frame.appendChild(v);
+      video = v;
+      frame.classList.add('is-playing');
+      v.play().catch(done);
+      seen = new IntersectionObserver(([e]) => !e.isIntersecting && done());
+      seen.observe(frame);
+    });
+  }
+</script>

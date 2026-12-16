@@ -1,0 +1,38 @@
+---
+// A picture from public/v3/, in a frame sized from public/v3/media.json (so nothing shifts as it loads). A slot with a
+// loop gets a Play chip: pressing it plays the loop once, silently, then the still comes back (rule 6: nothing loops,
+// nothing plays on its own). With crop, phones show a wide screenshot zoomed to 170% in a 4:3 frame, anchored at the
+// slot's focus, since a whole dashboard shrunk to a phone column is unreadable.
+import media from '../../public/v3/media.json';
+import type { Slot } from '../data/site';
+
+interface Props {
+  item: Slot;
+  crop?: boolean;
+  class?: string;
+}
+
+const { item: slot, crop = false, class: extra } = Astro.props;
+type Entry = { file?: string; poster?: string; w: number; h: number; loop?: string; loopSeconds?: number; video?: string | null; placeholder: boolean };
+const m = (media as Record<string, Entry>)[slot.slot];
+if (!m) throw new Error(`media.json has no slot ${slot.slot}`);
+const src = `/v3/${m.file ?? m.poster}`;
+const [fx, fy] = (slot.focus ?? '0% 0%').split(/\s+/).map((v) => parseFloat(v) / 100);
+const loop = m.loop && slot.play ? `/v3/${m.loop}` : null;
+---
+
+<div
+  class:list={['media', { 'media--crop': crop, 'media--ph': m.placeholder }, extra]}
+  style={`--ar: ${m.w} / ${m.h}; --fx: ${fx}; --fy: ${fy * 100}%`}
+  data-slot={slot.slot}
+>
+  <img src={src} width={m.w} height={m.h} alt={slot.alt} loading="lazy" decoding="async" />
+  {
+    loop && slot.play && (
+      <button class="media__play" type="button" aria-label={slot.play.name} data-loop={loop}>
+        <span class="media__tri" aria-hidden="true" />
+        {slot.play.label}
+      </button>
+    )
+  }
+</div>

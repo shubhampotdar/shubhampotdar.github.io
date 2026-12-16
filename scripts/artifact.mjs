@@ -9,13 +9,13 @@ import { rolldown } from 'rolldown';
 
 const DIST = 'dist';
 const OUT = 'artifact/portfolio.html';
-const TITLE = process.argv[2] || 'Shubham Potdar Portfolio v2';
+const TITLE = process.argv[2] || 'Shubham Potdar Portfolio v3';
 // What the page is, for the artifact gallery's search. Plain sentences, nothing the page itself does not show.
 const SEARCH =
   'A one-page portfolio website for Shubham Potdar, a senior full-stack engineer. You scroll, and a single thread ' +
   'unwinds from a line-drawn portrait and runs down the page, knitting itself into a small drawing with a patch of ' +
   'colour for each job: a coin, a table, a laptop, a padlock, a globe, a trophy and more, and ends by signing his ' +
-  'name and turning into a paper plane. Black line art on white with soft pastel shapes, or a white line on ' +
+  'name and turning into a paper plane that flies on to what he is building now, his Instagram page and his music. Black line art on white with soft pastel shapes, or a white line on ' +
   'near-black at night. A personal site, résumé page or CV.';
 
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');
@@ -60,6 +60,15 @@ rmSync(entry);
 if (output.length !== 1) throw new Error('artifact: the scripts did not bundle into one file');
 const js = output[0].code + '\n';
 const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
+
+// v3: the pictures in public/v3/ are inlined as data, and videos show as their posters: an artifact cannot carry them
+// (the Play chips go, and the no-script video fallbacks with them).
+body = body
+  .replace(/<button class="media__play"[\s\S]*?<\/button>/g, '')
+  .replace(/<noscript>(?:(?!<\/noscript>)[\s\S])*?\/v3\/(?:(?!<\/noscript>)[\s\S])*<\/noscript>/g, '')
+  .replace(/\s(?:data-loop|data-video)="\/v3\/[^"]+"/g, '')
+  .replace(/(src|poster)="\/v3\/([^"]+\.webp)"/g, (_, a, p) => `${a}="data:image/webp;base64,${readFileSync(join(DIST, 'v3', p)).toString('base64')}"`);
+if (/\/v3\/[^"]+\.mp4/.test(body)) throw new Error('artifact: a video is still referenced; show its poster instead');
 
 // mailto: links do nothing for many people inside the artifact viewer, so the address is also shown as text there.
 // If the site already shows it as text somewhere, nothing is added.

@@ -481,6 +481,25 @@ a {
   --wc: var(--wash-purple);
 }
 
+/* v3: Countersign, a document (green, a sheet behind the sheet) and MACD Monitor, a chart (a yellow disc) */
+.station[data-draw='doc'] {
+  --wx: 0.22;
+  --wy: 0.14;
+  --ww: 0.6;
+  --wh: 0.74;
+  --wr: 8% 9% 8% 8% / 6% 7% 6% 6%;
+  --wc: var(--wash-green);
+}
+
+.station[data-draw='chart'] {
+  --wx: 0.3;
+  --wy: 0.2;
+  --ww: 0.52;
+  --wh: 0.52;
+  --wr: 50% 49% 51% 50% / 49% 51% 50% 50%;
+  --wc: var(--wash-yellow);
+}
+
 .station[data-draw='plane'] {
   --wx: 0.77;
   --wy: 0.06;
@@ -1044,6 +1063,161 @@ a {
   margin-bottom: 48px;
 }
 
+/* ---------------------------------------------------------------- v3: things he is building now */
+/* the plane needs room to fly in: on wide screens, where it loops, the section comes a little later */
+@media (min-width: 640px) {
+  #building {
+    margin-top: calc(var(--gap-section) + 96px);
+  }
+}
+
+.project + .project {
+  margin-top: 72px;
+}
+
+.project__name {
+  font-size: var(--fs-project);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.project__line {
+  margin-top: 8px;
+  color: var(--ink-body);
+  font-size: 18px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+/* the headline figure: where the showing off happens */
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 28px 0 20px;
+}
+
+.headline__fig {
+  font-size: clamp(44px, 5vw, 64px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline__cap {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.headline + .points {
+  margin-top: 0;
+}
+
+.project__fine {
+  margin-top: 16px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.project__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.project__links a {
+  color: var(--ink);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.project__links a:hover {
+  text-decoration: underline;
+}
+
+.project .media {
+  margin-top: 28px;
+}
+
+/* ---------------------------------------------------------------- media: a picture in a frame that never shifts */
+.media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--ar);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--ph);
+}
+
+.media > img,
+.media__video {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media__video {
+  object-fit: contain;
+  background: var(--ph);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.media__video.is-on {
+  opacity: 1;
+}
+
+.media__play {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.media__play:active {
+  transform: scale(0.97);
+}
+
+.media__tri {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+
+.media.is-playing .media__play {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* the signature, under the address: the thread comes in from the right, underlines, signs, and flies off as the plane */
 .closer .station--plane {
   margin-top: 28px;
@@ -1332,6 +1506,23 @@ a {
 }
 
 /* phone: the tag sits above the organisation, so a long name keeps the card's full width */
+@media (max-width: 639px) {
+  .project + .project {
+    margin-top: 56px;
+  }
+
+  /* a dashboard shrunk to a phone column is unreadable: show it zoomed, anchored at its focus */
+  .media--crop {
+    aspect-ratio: 4 / 3;
+  }
+
+  .media--crop > img {
+    left: calc(var(--fx) * -70%);
+    width: 170%;
+    object-position: 0 var(--fy);
+  }
+}
+
 @media (max-width: 639px) {
   .row.early-role:has(> .station) {
     min-height: 0;

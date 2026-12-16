@@ -75,7 +75,7 @@ async function round(w, h, cpu, i) {
       if (!(await toDrawing(n))) break;
       const back = await page.evaluate((nn) => {
         const t = window.__thread;
-        const p = document.querySelectorAll('#thread .lines path')[t.segments().findIndex((x) => x.name === nn)];
+        const p = document.querySelectorAll('#thread .lines path:not(.rider)')[t.segments().findIndex((x) => x.name === nn)];
         const before = p.getAttribute('d');
         t.freeze(true);
         t.react(nn);

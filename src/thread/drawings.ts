@@ -1,4 +1,4 @@
-// The ten drawings. Each is one continuous polyline in a unit box: it enters at top centre (0.5, 0) and leaves at
+// The drawings (v3: sixteen). Each is one continuous polyline in a unit box: it enters at top centre (0.5, 0) and leaves at
 // bottom centre (0.5, 1), except the paper plane, which enters from the right and is where the thread ends.
 //
 // One-line art has to double back on itself now and then: a closed shape that the thread enters at the top and leaves
@@ -490,6 +490,106 @@ function end(t = 0, shape: Shape = { w: 44, h: 64 }): Pt[] {
   });
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// v3, Countersign: a document with its top-right corner folded, three lines of text, and at its foot a scribbled
+// signature beside a tick: the thread signs a second time. In along the top edge to the fold, round the folded flap,
+// once round the sheet, back along the flap's foot, then the text as one serpentine, the signature, the tick, and out
+// along the bottom edge.
+function doc(t = 0): Pt[] {
+  const L = 0.24;
+  const R = 0.76;
+  const T = 0.1;
+  const B = 0.86;
+  const f = 0.13; // the fold
+  const F: Pt = [R - f, T]; // where the fold cuts the top edge
+  const G: Pt = [R, T + f]; // where it cuts the right edge
+  const K: Pt = [R - f, T + f]; // the folded corner
+  const tl = 0.33; // where text starts
+  const rows = [0.35, 0.425, 0.5];
+  const hr = (rows[1] - rows[0]) / 2; // a turn at the end of a line: half a circle
+  const text = join(
+    cubic(K, [K[0], K[1] + 0.05], [0.68, rows[0] - 0.02], [0.66, rows[0]], 14),
+    line([0.66, rows[0]], [tl, rows[0]]),
+    arc(tl, rows[0] + hr, hr, hr, 270, 90, 0.9, 0).map(([x, y]) => [tl - (tl - x) * 0.55, y] as Pt),
+    line([tl, rows[1]], [0.67, rows[1]]),
+    arc(0.67, rows[1] + hr, hr, hr, -90, 90, 0.9, 0).map(([x, y]) => [0.67 + (x - 0.67) * 0.55, y] as Pt),
+    line([0.67, rows[2]], [tl, rows[2]]),
+  );
+  // the signature: a quick run of loops (a prolate trochoid), a little tilted, like a pen in a hurry
+  const s0: Pt = [0.32, 0.64];
+  const sig: Pt[] = [];
+  for (let i = 0; i <= 60; i++) {
+    const u = (i / 60) * 3.2 * 2 * Math.PI;
+    const x = s0[0] + 0.011 * u - 0.026 * Math.sin(u);
+    const y = s0[1] + 0.036 * (1 - Math.cos(u)) * (1 - (0.3 * i) / 60) - 0.03 * (i / 60);
+    sig.push([x, y]);
+  }
+  const lead = cubic([tl, rows[2]], [tl - 0.04, rows[2] + 0.02], [s0[0] - 0.03, s0[1] - 0.05], sig[0], 14);
+  const sEnd = sig[sig.length - 1];
+  // the tick: a short stroke down, a long one up
+  const V: Pt = [0.63, 0.785]; // its corner
+  const a: Pt = [0.595, 0.735];
+  const b: Pt = [0.715, 0.635];
+  const parts = [
+    join(
+      line([cx, 0], [cx, T]),
+      path([[cx, T], F, K, G, F, [L, T], [L, B], [R, B], G, K], 0.012),
+      text,
+      lead,
+      sig,
+    ),
+    cubic(sEnd, [sEnd[0] + 0.03, sEnd[1] - 0.03], [a[0] - 0.02, a[1] - 0.03], a, 10),
+    path([a, V, b, V], 0.006),
+    join(cubic(V, [V[0], V[1] + 0.04], [0.6, B - 0.01], [0.58, B], 10), line([0.58, B], [cx, B]), line([cx, B], [cx, 1])),
+  ];
+  if (!live(t)) return join(...parts);
+  // the reaction: the tick is struck again, larger, and settles
+  const k = 1 + 0.55 * kick(t, 0.3);
+  const grow: Move = ([x, y]) => [V[0] + (x - V[0]) * k, V[1] + (y - V[1]) * k];
+  return join(parts[0], moved(parts[1], grow, 'in'), moved(parts[2], grow), parts[3]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// v3, MACD Monitor: a chart. The thread comes in as an arrow pointing up at the crossing of two wavy lines, draws each
+// line out from the crossing and back, then the axes, and leaves through the foot of the x-axis.
+function chart(t = 0): Pt[] {
+  const ax = 0.17; // the y-axis
+  const ay = 0.84; // the x-axis
+  const top = 0.12;
+  const xr = 0.86; // where the lines and the x-axis end
+  const yc = 0.44;
+  // the reaction: the crossing slides right and back
+  const xc = cx + (live(t) ? 0.13 * (0.5 - 0.5 * Math.cos(2 * Math.PI * smoother(t))) : 0);
+  // both lines carry the same wave, so they differ by a straight line and cross exactly once, at xc
+  const wave = (x: number) => 0.024 * Math.sin(((x - ax) / (cx - ax)) * 2 * Math.PI);
+  const A = (x: number) => yc - 0.56 * (x - xc) + wave(x); // rising: the fast line
+  const Bf = (x: number) => yc + 0.3 * (x - xc) + wave(x); // flat, falling: the slow one
+  const run = (fn: (x: number) => number, x0: number, x1: number): Pt[] => {
+    const n = Math.max(6, Math.ceil(Math.abs(x1 - x0) / 0.01));
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const x = x0 + ((x1 - x0) * i) / n;
+      return [x, fn(x)] as Pt;
+    });
+  };
+  const X: Pt = [xc, A(xc)];
+  const tip: Pt = [xc, X[1] - 0.14];
+  const barb = 0.045;
+  const there = (fn: (x: number) => number, x1: number) => {
+    const p = run(fn, xc, x1);
+    return join(p, p.slice().reverse());
+  };
+  return join(
+    line([cx, 0], tip),
+    path([tip, [tip[0] - barb, tip[1] + barb], tip, [tip[0] + barb, tip[1] + barb], tip, X], 0.006),
+    there(A, xr),
+    there(Bf, xr),
+    there(A, ax),
+    run(Bf, xc, ax),
+    path([[ax, Bf(ax)], [ax, top], [ax, ay], [xr, ay], [cx, ay]], 0.012),
+    line([cx, ay], [cx, 1]),
+  );
+}
+
 // Closer: the signature and the paper plane, in their own module (signature.ts).
 
 export const DRAWINGS: Record<string, Drawing> = {
@@ -502,6 +602,8 @@ export const DRAWINGS: Record<string, Drawing> = {
   blocks: { pts: blocks, ms: 650, enter: 'top' },
   cup: { pts: cup, ms: 900, enter: 'top' },
   cap: { pts: cap, ms: 850, enter: 'top' },
+  doc: { pts: doc, ms: 700, enter: 'top' },
+  chart: { pts: chart, ms: 800, enter: 'top' },
   // v3: no longer the end: the plane flies on from the middle of the page (engine.ts, fly)
   plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', wobble: 0.4, washFrom: 0.86 },
   end: { pts: end, ms: 700, enter: 'top', final: true },

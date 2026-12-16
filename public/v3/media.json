@@ -1,0 +1,54 @@
+{
+  "countersign": {
+    "file": "building/countersign.webp",
+    "w": 1200,
+    "h": 720,
+    "loop": "building/countersign.mp4",
+    "loopSeconds": 12,
+    "placeholder": false
+  },
+  "macd": {
+    "file": "building/macd.webp",
+    "w": 1600,
+    "h": 1000,
+    "placeholder": false
+  },
+  "studio-frame": {
+    "file": "decoded/studio-frame.webp",
+    "w": 540,
+    "h": 960,
+    "placeholder": false
+  },
+  "reel-1": {
+    "file": "decoded/reel-1.webp",
+    "w": 720,
+    "h": 1280,
+    "placeholder": true
+  },
+  "reel-2": {
+    "file": "decoded/reel-2.webp",
+    "w": 540,
+    "h": 960,
+    "placeholder": true
+  },
+  "reel-3": {
+    "file": "decoded/reel-3.webp",
+    "w": 540,
+    "h": 960,
+    "placeholder": true
+  },
+  "rap-1": {
+    "poster": "night/rap-1.webp",
+    "w": 540,
+    "h": 960,
+    "video": null,
+    "placeholder": true
+  },
+  "rap-2": {
+    "poster": "night/rap-2.webp",
+    "w": 540,
+    "h": 960,
+    "video": null,
+    "placeholder": true
+  }
+}
