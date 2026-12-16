@@ -18,10 +18,10 @@ const headId = `${p.id}-title`;
   <div class="text">
     <h3 class="project__name" id={headId}>{p.name}</h3>
     <p class="project__line">{p.oneLiner}</p>
-    <p class="headline">
-      <span class="headline__fig">{p.figure}</span>
-      <span class="headline__cap">{p.caption}</span>
-    </p>
+    <div class="headline">
+      <p class="headline__fig">{p.figure}</p>
+      <p class="headline__cap">{p.caption}</p>
+    </div>
     <Points points={p.points} />
     {p.finePrint && <p class="project__fine">{p.finePrint}</p>}
     <p class="project__links">

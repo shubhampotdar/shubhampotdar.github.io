@@ -53,7 +53,8 @@ import Footer from '../components/Footer.astro';
         }
       } catch (e) {}
       // Progressive enhancement: the thread engine takes over only if it actually starts.
-      document.documentElement.classList.add('js');
+      // (scripted stays even if the thread does not start: it lays out the night toggle from the first paint, v3)
+      document.documentElement.classList.add('js', 'scripted');
       setTimeout(function () {
         if (!window.__thread) document.documentElement.classList.remove('js');
       }, 2000);

@@ -238,6 +238,7 @@ v2’s closer, word for word, plus one line.
 - **Titles under each video:** `[OWED]` track 1, `[OWED]` track 2. No title line until they arrive.
 - **Play button name:** Play {title}. Without a title: Play track 1, Play track 2.
 - **Before a video file arrives**, its slot’s button is disabled and named: Video coming soon.
+- **Poster alt:** Poster of “{title}”. Without a title: Poster of track 1, Poster of track 2.
 - `[OWED]` optional: his artist name, for the line (“Two of my tracks as {name}. Sound on.”).
 
 ## Footer

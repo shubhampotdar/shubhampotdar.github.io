@@ -255,7 +255,8 @@ a {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.nav__theme[hidden] {
+.nav__theme[hidden],
+html:not(.scripted) .nav__theme {
   display: none;
 }
 
@@ -520,6 +521,11 @@ a {
   /* each disc in a tile one bead wide (the bead is min(56px, slot width - 4px)) and a fifth of the slot tall */
   --wc: radial-gradient(circle closest-side, var(--wash-orange) 0 80%, transparent calc(80% + 0.5px)) center top / min(56px, calc(100cqw - 4px)) 20% repeat-y;
   container-type: inline-size;
+}
+
+/* five discs in one tile: growing the wash would pull the outer ones off their beads, so this one only fades in */
+.station[data-draw='flow'] .wash {
+  transform: none;
 }
 
 /* v3: By night, a microphone (a pink disc behind its head) */
@@ -1136,6 +1142,7 @@ a {
 }
 
 .headline__fig {
+  margin: 0;
   font-size: clamp(44px, 5vw, 64px);
   line-height: 1;
   font-weight: 700;
@@ -1144,6 +1151,7 @@ a {
 }
 
 .headline__cap {
+  margin: 0;
   color: var(--ink-muted);
   font-size: 15px;
   line-height: 22px;

@@ -8,7 +8,7 @@ import { site } from '../data/site';
     <nav class="nav__links" aria-label="Primary">
       {site.nav.links.map((l) => <a class="nav__link" href={l.href}>{l.label}</a>)}
       <a class="nav__pill" href={site.mailto}>{site.nav.cta}</a>
-      <button class="nav__theme" type="button" aria-pressed="false" aria-label={site.nav.night} title={site.nav.night} hidden>
+      <button class="nav__theme" type="button" aria-pressed="false" aria-label={site.nav.night} title={site.nav.night}>
         <svg class="nav__moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
           <path d="M13.3 10.2A5.6 5.6 0 0 1 5.8 2.7a5.6 5.6 0 1 0 7.5 7.5Z"></path>
         </svg>
@@ -45,7 +45,6 @@ import { site } from '../data/site';
     sync();
   };
   if (button) {
-    button.hidden = false;
     sync();
     system.addEventListener('change', sync);
     button.addEventListener('click', () => {

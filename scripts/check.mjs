@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 setTimeout(() => {
   console.log('check.mjs: overall timeout');
   process.exit(2);
-}, 15 * 60 * 1000).unref();
+}, 30 * 60 * 1000).unref();
 
 const url = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'http://localhost:4331/';
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '--only=all').slice(7);
@@ -264,7 +264,7 @@ for (const [theme, [w, h]] of !run('nojs') ? [] : THEMES.flatMap((t) => [[t, [14
   // night needs no JavaScript: the system setting alone turns the page
   n.paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   n.paperOk = n.paper === (theme === 'dark' ? 'rgb(25, 25, 25)' : 'rgb(255, 255, 255)');
-  n.toggleHidden = await page.evaluate(() => document.querySelector('.nav__theme')?.hidden === true);
+  n.toggleHidden = await page.evaluate(() => getComputedStyle(document.querySelector('.nav__theme')).display === 'none');
   await page.screenshot({ path: `${out}/nojs-${w}${sfx(theme)}.png`, fullPage: false });
   log('no-js', `${w}x${h}${sfx(theme)}`, JSON.stringify(n));
   await ctx.close();
@@ -282,10 +282,11 @@ if (run('content')) {
   const ctx = await ctxFor(1440, 900);
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
-  const blocks = await page.$$eval('h1,h2,h3,p:not(.footer__links),li:not(.tile),dt,dd,figcaption,.tile__fig,.tile__cap,.tag,.card__tag,.label__sub,.nav a,.footer a,.btn,.pin__name,.pin__role,.badge,button', (els) =>
+    // (v3: a row of links is read link by link, without its arrows; a step of the flow, by its name and its line)
+  const blocks = await page.$$eval('h1,h2,h3,p:not(.footer__links,.project__links),li:not(.tile,.flow li),dt,dd,figcaption,.tile__fig,.tile__cap,.tag,.card__tag,.label__sub,.nav a,.footer a,.project__links a,.flow__name,.flow__line,.btn,.pin__name,.pin__role,.badge,button', (els) =>
     els.filter((e) => !e.closest('.pin') || e.matches('.pin__name,.pin__role')).map((e) => {
       const clone = e.cloneNode(true);
-      clone.querySelectorAll('.tag,.label__sub,.card__tag,.vh').forEach((t) => t.remove());
+      clone.querySelectorAll('.tag,.label__sub,.card__tag,.vh,.arrow').forEach((t) => t.remove());
       return clone.textContent.replace(/\s+/g, ' ').trim();
     }),
   );
@@ -295,7 +296,7 @@ if (run('content')) {
   blocks.push(...(await page.$$eval('main img[alt], main [aria-label]', (els) => els.map((e) => e.getAttribute('alt') ?? e.getAttribute('aria-label')).filter(Boolean))));
   c.blocksChecked = blocks.length;
   // generated names, built from CONTENT-v3's patterns ("Cover of a Bombay Decoded reel, {badge} views", "Play track 1")
-  const generated = (b) => /^Cover of (a|the) Bombay Decoded reel/.test(b) || /^Play track \d$/.test(b) || /^\d+$/.test(b);
+  const generated = (b) => /^Cover of (a|the) Bombay Decoded reel/.test(b) || /^Play track \d$/.test(b) || /^Poster of (track \d|“.+”)$/.test(b) || /^\d+$/.test(b);
   c.notInContent = [...new Set(blocks.filter((b) => b && !generated(b) && !content.includes(len(b))))];
   // the other way: strings CONTENT-v3.md gives for the page (bold-labelled values, list points, table cells), on the page
   const pageText = norm(await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[alt],[aria-label],[title],[data-copied]')].flatMap((e) => [e.getAttribute('alt'), e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('data-copied')])].filter(Boolean).join('\n')));

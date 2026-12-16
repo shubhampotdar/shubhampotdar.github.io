@@ -2,8 +2,9 @@
 
 A one-page portfolio in Notion's visual language, built around one thread. The page opens on a line-drawn portrait that
 draws itself in. As you scroll, the thread unwinds out of the portrait, runs down the side of the page and knits a small
-one-line drawing for each chapter of the career, then signs his name under the contact buttons and ends as a paper
-plane.
+one-line drawing for each chapter of the career, signs his name
+under "Let's talk" mid-page, and flies on as a paper plane into what he is building now, his Instagram page and his
+music, ending in a small knot in the footer.
 
 Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI framework, no animation library.
 
@@ -22,6 +23,13 @@ Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI f
   company's heading, its name and the role being read stay pinned under the nav. There is a night version: it follows
   the system setting, and a small toggle in the nav pins day or night. Every motion ends exactly where scroll puts the
   thread; between movements, and once play has stopped, nothing moves and no frame is requested.
+- **v3** is being made on branch `v3` to `PLAN-v3.md` (words in `CONTENT-v3.md`), and is not live. Experience is
+  shorter, with internships as small grey cards apart from the full-time jobs. "Let's talk" moves to the middle as a
+  title card, where the signature is written while it is on screen; the paper plane then takes off, loops (on wide
+  screens) and lands as the first stroke of the next drawing. After it: Things I'm building right now (Countersign and
+  MACD Monitor, with a headline figure and a picture each), Bombay Decoded (how a reel gets made, as five beads strung
+  beside the steps; Reel Studio; the top reels), and By night (two music videos), and the thread ends in the footer.
+  Six new drawings: doc, chart, reel, flow, mic and end. v2 is kept as tag `v2.0` and `versions/v2/site` (port 4332).
 
 ## Run it
 
@@ -31,7 +39,7 @@ Needs Node 22 or newer.
 npm install
 npm run dev        # http://localhost:4321, live reload
 npm run build      # type-checks, then writes the static site to dist/
-npm run preview    # serves dist/ at http://localhost:4331 (v2)
+npm run preview    # serves dist/ at http://localhost:4331 (v3, on branch v3)
 ```
 
 `dist/` is plain static files (one HTML page, two small scripts, one font file) and can go on any static host.
@@ -42,7 +50,7 @@ Live at **https://shubhampotdar.github.io**, served by GitHub Pages from the `gh
 source; `gh-pages` holds only the built site.
 
 ```bash
-node scripts/publish.mjs   # builds, checks for a phone number, pushes dist/ to gh-pages; live in about a minute
+node scripts/publish.mjs   # builds, runs the media check with --ship, checks for a phone number, pushes dist/ to gh-pages
 ```
 
 The site is built here rather than on GitHub because GitHub Actions jobs do not start on this account while it has a
@@ -85,9 +93,19 @@ items, the early experience, the closer and the footer. Change it there; the mar
 
 `PLAN.md` is the full build spec.
 
+## Pictures and videos (v3)
+
+Everything the new sections show is in `public/v3/`, under fixed names (the table is in `PLAN-v3.md` section 11). To
+put a file in a slot, run `node scripts/media.mjs <file> <slot>`: it crops, resizes and compresses it (ffmpeg for
+videos), writes it in place and marks the slot real in `public/v3/media.json`. No code changes. Raw files stay in
+`reference/v3-assets/` (git-ignored). `node scripts/placeholders.mjs` writes a grey panel for any slot that is
+missing. `node scripts/check.mjs --only=media --ship` fails while any shown slot is a placeholder or a video is owed;
+`publish.mjs` runs it first (with the preview running). To ship before the files arrive, switch the block off in
+`site.ts` (`decoded.reels.show`, `night.show`).
+
 ## Dev tools
 
-- `http://localhost:4321/drawings` (dev server only): a contact sheet of all ten drawings at their real sizes. It is
+- `http://localhost:4321/drawings` (dev server only): a contact sheet of all the drawings (sixteen in v3) at their real sizes. It is
   removed from the production build.
 - `node scripts/check.mjs` runs the acceptance checks against a running preview (`npm run preview` first): thread never
   touches text at four widths, scrubbing, reduced motion, no JavaScript, copy matches `CONTENT.md`, no phone number in
@@ -107,7 +125,9 @@ items, the early experience, the closer and the footer. Change it there; the mar
 - v2's checks in `scripts/check.mjs` add: washes clear of text, the thread clear of text at full stretch, still at
   rest, every reaction back to its exact rest shape, reduced motion, motion budgets, the safety valve, the night
   toggle (and text contrast in both themes), play (the thread moves on its own, always back to rest, never with reduced
-  motion), and v1 untouched. Every screenshot check runs by day and by night
+  motion), and v1 untouched. v3's add: words (Experience at most 320 words and 60% of its v2 height), split, rows,
+  sign, flight (the plane's path scrubbed in 16px steps), final, flow, media, video (with a stand-in clip) and frozen
+  (v1 and v2 untouched, nothing pushed). Every screenshot check runs by day and by night
   (night shots in `checks/accept/<width>-dark/` and files ending `-dark`).
 
 - `node scripts/artifact.mjs` (after `npm run build`) writes `artifact/portfolio.html` (git-ignored): the whole site in
