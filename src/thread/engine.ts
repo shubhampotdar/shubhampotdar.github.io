@@ -21,8 +21,8 @@ const HEAD_LINE = 0.72; // the thread's tip rides this far down the viewport
 const TAIL_LINE = 0.1; // whatever rises above this line is pulled back out
 const UNRAVEL = 0.62; // viewport heights of scroll that pull the whole portrait out
 const RAMP = 0.6; // over the last RAMP viewport heights of scroll the head line slides to the bottom edge
-const SIGN_SCROLL = 300; // px: the signature in the closer is written over at most this much of the last scroll
-const SIGN_DONE = 24; // px: and is finished this far before the end of the page
+const SIGN_SCROLL = 300; // px: the signature mid-page is written over at most this much scroll (0.34 vh on short screens)
+const SIGN_LEAD = 0.08; // the name is finished once the head line is this far (vh) below its slot: slot bottom at 64%
 const INTRO_MS = 2800; // the portrait draws itself once on load
 const REDRAW_MS = 1900; // and again, a little quicker, when it is clicked
 // If the reader scrolls during the intro, the draw-in speeds up, and the thread then runs along its own length to catch
@@ -486,13 +486,11 @@ function build() {
       const above = el.previousElementSibling ?? el.closest('.closer')?.previousElementSibling;
       const clearTop = above ? docBox(above).y + docBox(above).h + 24 : at[1] - 160;
       inRoom = Math.max(40, Math.min(150, at[1] - clearTop));
-      // it is written over the last stretch of scroll: begun once its slot is well up the screen, finished just
-      // before the end of the page, so the reader watches it written rather than finds it done. Measured with a
-      // phone's toolbar hidden (the shortest scroll there is), so the end is always within reach.
-      const maxLow = Math.max(0, H - stableVh('lvh'));
-      const S = Math.min(SIGN_SCROLL, Math.max(120, maxLow - (box.y - 0.9 * vh)));
-      bandEnd = Math.max(from[1] + 40, headAt(Math.max(0, maxLow - S), maxLow));
-      drawEnd = Math.max(bandEnd + 100, headAt(maxLow - SIGN_DONE, maxLow));
+      // v3: mid-page, it is written while its own slot is on screen: begun as the slot comes up, finished when the
+      // slot's foot is at 64% of the screen, with "Let's talk." in view above it (PLAN-v3.md section 5.2)
+      const S = Math.min(SIGN_SCROLL, 0.34 * vh);
+      drawEnd = box.y + box.h + SIGN_LEAD * vh;
+      bandEnd = Math.max(from[1] + 40, drawEnd - S);
     }
     const c = connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX, loop });
     let pts = c.pts;

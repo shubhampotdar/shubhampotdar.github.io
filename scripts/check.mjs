@@ -133,7 +133,8 @@ for (const [theme, [w, h]] of run('viewports') ? THEMES.flatMap((t) => SIZES.map
       const segs = window.__thread.segments();
       const bad = [];
       for (const s of segs) {
-        if (!s.name || !s.box) continue;
+        // (v3: the signature is written while it is on screen, by design: PLAN-v3.md section 5.2)
+        if (!s.name || !s.box || s.name === 'plane') continue;
         const top = s.box.y - scrollY;
         const bottom = top + s.box.h;
         const inMiddle = top >= vh * 0.3 && bottom <= vh * 0.7;
@@ -158,7 +159,7 @@ for (const [theme, [w, h]] of run('viewports') ? THEMES.flatMap((t) => SIZES.map
     return { a: s.a, b: +s.b.toFixed(4), px: +(s.b * s.len).toFixed(1) };
   });
   await page.screenshot({ path: `${dir}/15-back-at-top.png` });
-  log(`${w}x${h}${sfx(theme)}`, JSON.stringify({ threadVsText: v.threadVsText, sweep: v.threadVsTextSweep, partial: violations.length, plane: v.planeAtBottom, portrait: v.portraitWholeAtTop, errors: v.errors.length, cls: v.cls }));
+  log(`${w}x${h}${sfx(theme)}`, JSON.stringify({ threadVsText: v.threadVsText, sweep: v.threadVsTextSweep, partial: violations.length, partialAt: violations.slice(0, 3), plane: v.planeAtBottom, portrait: v.portraitWholeAtTop, errors: v.errors.length, cls: v.cls }));
   await ctx.close();
 }
 
@@ -720,9 +721,7 @@ for (const [w, h] of run('reactions') ? [[1440, 900], [375, 812]] : []) {
   await page.waitForTimeout(1200);
   r.pointerBack = (await dOf('coin')) === coinRest;
   // "Email me" sends the plane (the mail link is stopped here, after the engine's own listener has run)
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(200);
-  await still(page);
+  await toDrawing(page, 'plane');
   const planeRest = await dOf('plane');
   await page.evaluate(() => {
     const b = document.querySelector('.closer .btn--primary');
@@ -931,6 +930,39 @@ if (run('play')) {
       }),
   );
   log('play', 'reduced motion, nothing moves:', report.play.reducedStill);
+  await ctx.close();
+}
+
+// v3 sign: the signature is written mid-page while it is on screen. At the first scroll position where it is whole,
+// "Let's talk." and the hint under the signature are both inside the viewport (below the nav), at every size.
+for (const [w, h] of run('sign') ? SIZES : []) {
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  await introDone(page);
+  const r = (report.sign[`${w}x${h}`] = await page.evaluate(async () => {
+    const t = window.__thread;
+    const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const b = () => t.segments().find((s) => s.name === 'plane').b;
+    let y = Math.max(0, document.querySelector('#contact').getBoundingClientRect().top + scrollY - innerHeight);
+    scrollTo(0, y);
+    await frame();
+    let started = null;
+    for (; y < document.documentElement.scrollHeight; y += 4) {
+      scrollTo(0, y);
+      await frame();
+      if (started === null && b() > 0) started = y;
+      if (b() >= 1) break;
+    }
+    const navB = document.querySelector('#nav').getBoundingClientRect().bottom;
+    const inView = (sel) => {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      return r.top >= navB && r.bottom <= innerHeight;
+    };
+    return { startedAt: started, doneAt: y, scroll: y - started, h2: inView('#contact h2'), hint: inView('.closer__hint') };
+  }));
+  r.ok = r.h2 && r.hint && r.scroll > 60;
+  log('sign', `${w}x${h}`, JSON.stringify(r));
   await ctx.close();
 }
 

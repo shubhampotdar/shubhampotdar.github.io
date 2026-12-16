@@ -140,8 +140,10 @@ for (const name of names) {
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       return page.evaluate(() => window.__thread.segments().find((s) => s.name === 'plane')?.b ?? 0);
     };
-    await goTo(Math.max(0, max - 1600));
-    let y0 = Math.max(0, max - 1600);
+    // v3: mid-page, from a screen above the closer
+    const top = await page.evaluate(() => Math.max(0, document.querySelector('#contact').getBoundingClientRect().top + scrollY - innerHeight));
+    await goTo(top);
+    let y0 = top;
     while (y0 < max && (await drawn(y0)) <= 0) y0 += 8;
     let y1 = y0;
     while (y1 < max && (await drawn(y1)) < 1) y1 += 8;

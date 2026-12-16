@@ -1000,13 +1000,48 @@ a {
 }
 
 /* ---------------------------------------------------------------- closer */
+/* v3: the middle of the page. "Let's talk." stands alone on the screen as a title card; the thread signs under it, and
+   a quiet line says there is more. The room under the hint is the plane's: it takes off from here. */
 .closer {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 84vh;
+  min-height: 84svh;
   margin-top: var(--gap-section);
-  padding-bottom: 136px;
+  padding-bottom: 160px;
   text-align: center;
+}
+
+.closer__hint {
+  margin-top: 28px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.closer__chev {
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin-top: 8px;
+  border-right: 1.5px solid var(--ink-faint);
+  border-bottom: 1.5px solid var(--ink-faint);
+  transform: rotate(45deg);
+}
+
+/* ---------------------------------------------------------------- v3: what he is doing now
+   The new sections open with a statement instead of a small label: the page changes voice. */
+.statement {
+  font-size: var(--fs-section);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.section--new .section__head {
+  margin-bottom: 48px;
 }
 
 /* the signature, under the address: the thread comes in from the right, underlines, signs, and flies off as the plane */
@@ -1241,7 +1276,11 @@ a {
   /* the thread comes down the lane past the closer to sign under it: no text enters the lane */
   .closer {
     padding-right: var(--lane);
-    padding-bottom: 96px;
+    padding-bottom: 120px;
+  }
+
+  .section--new .section__head {
+    margin-bottom: 32px;
   }
 }
 

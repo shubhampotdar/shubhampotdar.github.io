@@ -15,6 +15,8 @@ import Station from './Station.astro';
     <span class="addr" data-copied={site.closer.copied}>{site.email}</span><span class="vh" role="status"></span>
   </p>
   <Station draw="plane" size="plane" />
+  <p class="closer__hint">{site.closer.hint}</p>
+  <span class="closer__chev" aria-hidden="true"></span>
 </section>
 
 <script>
