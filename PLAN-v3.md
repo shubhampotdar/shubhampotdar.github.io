@@ -285,9 +285,9 @@ Everything the new sections show is in **`public/v3/`**, served from `/v3/…`. 
 | `countersign` loop | `building/countersign.mp4` | 1200×720 H.264, 12 s, silent | 1 MB | **real** (300 KB) |
 | `macd` | `building/macd.webp` | 1600×1000 WebP | 180 KB | **real** (86 KB) |
 | `studio-frame` | `decoded/studio-frame.webp` | 540×960 WebP | 80 KB | **real** (66 KB) |
-| `reel-1` | `decoded/reel-1.webp` | 720×1280 WebP | 140 KB | placeholder: owed by Shubham |
-| `reel-2` | `decoded/reel-2.webp` | 540×960 WebP | 80 KB | placeholder: owed by Shubham |
-| `reel-3` | `decoded/reel-3.webp` | 540×960 WebP | 80 KB | placeholder: owed by Shubham |
+| `reel-1` | `decoded/reel-1.webp` | 360×640 WebP | 60 KB | real: Instagram's grid cover (not enlarged) |
+| `reel-2` | `decoded/reel-2.webp` | 360×640 WebP | 60 KB | real: Instagram's grid cover (not enlarged) |
+| `reel-3` | `decoded/reel-3.webp` | 360×640 WebP | 60 KB | real: Instagram's grid cover (not enlarged) |
 | `rap-1` | `night/rap-1.mp4` | 720×1280 H.264 + AAC, `+faststart` | 25 MB | absent: owed by Shubham |
 | `rap-1` poster | `night/rap-1.webp` | 540×960 WebP | 80 KB | placeholder |
 | `rap-2` | `night/rap-2.mp4` | as `rap-1` | 25 MB | absent: owed by Shubham |

@@ -88,9 +88,9 @@ export interface Project {
 export interface Reel {
   slot: string;
   badge: string;
-  /** OWED: the reel's title, null until Shubham sends it (no title line shows) */
+  /** the reel's title (null: no title line shows) */
   title: string | null;
-  /** OWED: the reel's link, null until Shubham sends it (the card is not a link) */
+  /** the reel's link (null: the card is not a link) */
   href: string | null;
 }
 
@@ -343,7 +343,7 @@ export const site = {
     title: 'Bombay Decoded',
     lead: 'I also run an Instagram page about Mumbai’s hidden stories. Claude agents research, write and build every reel.',
     tint: 'orange' as Tint,
-    // CONFIRM: "started Nov 2026" and "8K+ in the first month" (Shubham's words; the page's notes show ~6.3K on 11 Nov 2026)
+    // "8K+ in the first month": the page showed 8,551 followers on 17 Dec 2026. CONFIRM: "started Nov 2026" (Shubham's words; the page's notes show ~6.3K on 11 Nov 2026)
     figures: [
       { figure: 'Nov 2026', caption: 'started' },
       { figure: '8K+', caption: 'followers in the first month' },
@@ -379,9 +379,9 @@ export const site = {
       title: 'Top reels',
       views: 'views',
       items: [
-        { slot: 'reel-1', badge: '500K+', title: null, href: null }, // OWED: title and link
-        { slot: 'reel-2', badge: '100K', title: null, href: null }, // OWED: title and link
-        { slot: 'reel-3', badge: '99.1K', title: null, href: null }, // OWED: title and link
+        { slot: 'reel-1', badge: '514K', title: 'Why Churchgate?', href: 'https://www.instagram.com/bombaydecoded_/reel/DfSBhWnSFqN/' },
+        { slot: 'reel-2', badge: '104K', title: 'Bombay went dry. Aunty didn’t.', href: 'https://www.instagram.com/bombaydecoded_/reel/Dfjvlo1yf3s/' },
+        { slot: 'reel-3', badge: '99.1K', title: 'Nala Sopara, Vasai Road', href: 'https://www.instagram.com/bombaydecoded_/reel/DfTlXw4IrCz/' },
       ] as Reel[],
     },
   },

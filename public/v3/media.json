@@ -21,21 +21,21 @@
   },
   "reel-1": {
     "file": "decoded/reel-1.webp",
-    "w": 720,
-    "h": 1280,
-    "placeholder": true
+    "w": 360,
+    "h": 640,
+    "placeholder": false
   },
   "reel-2": {
     "file": "decoded/reel-2.webp",
-    "w": 540,
-    "h": 960,
-    "placeholder": true
+    "w": 360,
+    "h": 640,
+    "placeholder": false
   },
   "reel-3": {
     "file": "decoded/reel-3.webp",
-    "w": 540,
-    "h": 960,
-    "placeholder": true
+    "w": 360,
+    "h": 640,
+    "placeholder": false
   },
   "rap-1": {
     "poster": "night/rap-1.webp",

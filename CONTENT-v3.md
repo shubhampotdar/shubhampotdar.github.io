@@ -189,7 +189,7 @@ v2’s closer, word for word, plus one line.
 
 - **Link:** `@bombaydecoded_ on Instagram` → https://www.instagram.com/bombaydecoded_/
 
-`[CONFIRM]` “started Nov 2026” and “8K+ in the first month”. They are Shubham’s words. The page’s own notes show about 6.3K followers on 11 Nov 2026, so the first reels may be a little older than November.
+“8K+ in the first month” holds: the page showed 8,551 followers on 17 Dec 2026. `[CONFIRM]` “started Nov 2026”, Shubham’s words; the page’s own notes show about 6.3K followers on 11 Nov 2026, so the first reels may be a little older than November.
 
 ### How a reel gets made
 
@@ -223,13 +223,13 @@ v2’s closer, word for word, plus one line.
 
 | Slot | Badge | Title under the card | Link |
 | --- | --- | --- | --- |
-| `reel-1` (large) | `500K+` `views` | `[OWED]` | `[OWED]` |
-| `reel-2` | `100K` `views` | `[OWED]` | `[OWED]` |
-| `reel-3` | `99.1K` `views` | `[OWED]` | `[OWED]` |
+| `reel-1` (large) | `514K` `views` | Why Churchgate? | https://www.instagram.com/bombaydecoded_/reel/DfSBhWnSFqN/ |
+| `reel-2` | `104K` `views` | Bombay went dry. Aunty didn’t. | https://www.instagram.com/bombaydecoded_/reel/Dfjvlo1yf3s/ |
+| `reel-3` | `99.1K` `views` | Nala Sopara, Vasai Road | https://www.instagram.com/bombaydecoded_/reel/DfTlXw4IrCz/ |
 
 - Until a title arrives, no title line shows (never “Reel 1”). Until a link arrives, the card is not a link.
 - **Card alt:** Cover of the Bombay Decoded reel “{title}”, {badge} views. Without a title: Cover of a Bombay Decoded reel, {badge} views.
-- A guess to save Shubham time, not to ship: the page’s notes put *Why is it called Churchgate?* at 448K and *Bombay went dry: Aunty’s bars* at 90K in mid-November, so those are probably `reel-1` and one of the other two.
+- Covers, views, titles and links are from the page itself (instagram.com/bombaydecoded_, 17 Dec 2026). Each card links to its reel.
 
 ## 8. By night
 
