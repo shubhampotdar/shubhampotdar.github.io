@@ -78,7 +78,7 @@ const toParked = async (page) => {
   await page.waitForTimeout(150);
   await still(page);
 };
-const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart', 'reel', 'flow'];
+const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart', 'reel', 'flow', 'mic'];
 
 // The exact script from PLAN.md section 12, check 3.
 const THREAD_VS_TEXT = `(() => {
@@ -1172,6 +1172,86 @@ for (const [w, h] of run('flow') ? SIZES : []) {
   r.ok = r.rows === 5 && r.off.every((o) => o <= 6) && (!r.lane || (r.lane.left >= r.lane.laneFrom && r.lane.right <= r.lane.laneTo));
   log('flow', `${w}x${h}`, JSON.stringify(r));
   await ctx.close();
+}
+
+// v3 video (PLAN-v3.md section 9.1): nothing plays after load; pressing video 1 then video 2 leaves exactly one playing;
+// a playing video pauses when scrolled out of view; __thread.active() is false 2.5 s after a video starts; on a phone,
+// play goes full screen and leaving it puts the poster back. While the real videos have not arrived, a stand-in clip
+// (4 s, silent, 720x1280, made with ffmpeg in a temp folder) is served by the check in their place, and the page's
+// disabled buttons are swapped for the ones it renders when a video exists. Nothing is written to public/.
+if (run('video')) {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir, homedir } = await import('node:os');
+  const ffmpeg = [process.env.FFMPEG, join(homedir(), '.claude/skills/reel-studio/node_modules/ffmpeg-static/ffmpeg')].find((p) => p && existsSync(p));
+  const tmp = mkdtempSync(join(tmpdir(), 'v3-video-'));
+  const clip = join(tmp, 'stand-in.mp4');
+  const record = JSON.parse(readFileSync('public/v3/media.json', 'utf8'));
+  const missing = ['rap-1', 'rap-2'].filter((k) => !record[k]?.video);
+  if (missing.length) {
+    if (!ffmpeg) throw new Error('video: no ffmpeg for the stand-in clip');
+    execFileSync(ffmpeg, ['-y', '-f', 'lavfi', '-i', 'color=c=0x333333:s=720x1280:d=4:r=30', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', clip], { stdio: 'ignore' });
+  }
+  const standIn = async (ctx) => {
+    if (!missing.length) return;
+    await ctx.route(/\/v3\/night\/rap-\d\.mp4$/, (route) => route.fulfill({ path: clip, contentType: 'video/mp4' }));
+    await ctx.route(url, async (route) => {
+      const res = await route.fetch();
+      let n = 0;
+      const body = (await res.text()).replace(/<button class="track__play track__play--soon"[^>]*>[\s\S]*?<\/button>/g, () => {
+        n++;
+        return `<button class="track__play" type="button" aria-label="Play track ${n}" data-video="/v3/night/rap-${n}.mp4"><span class="track__tri" aria-hidden="true"></span></button>`;
+      });
+      await route.fulfill({ response: res, body });
+    });
+  };
+  const playing = (page) => page.evaluate(() => [...document.querySelectorAll('.track__video')].map((v) => !v.paused && !v.ended));
+  for (const [w, h] of [[1440, 900], [375, 812]]) {
+    const ctx = await ctxFor(w, h);
+    await standIn(ctx);
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    await introDone(page);
+    const k = `${w}x${h}`;
+    const v = (report.video[k] = { standIn: missing.length > 0 });
+    await page.waitForTimeout(1000);
+    v.afterLoad = await page.evaluate(() => [...document.querySelectorAll('video')].filter((x) => !x.paused).length);
+    const buttons = page.locator('.track__play[data-video]');
+    v.buttons = await buttons.count();
+    await page.locator('#night').scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.querySelector('.tracks').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(600);
+    await still(page);
+    if (w >= 640) {
+      await buttons.nth(0).click();
+      await page.waitForTimeout(400);
+      v.first = await playing(page);
+      // the thread's clock stays asleep while a video plays
+      await page.waitForTimeout(2100);
+      v.threadAsleep = await page.evaluate(() => !window.__thread.active());
+      await buttons.nth(1).click();
+      await page.waitForTimeout(500);
+      v.both = await playing(page);
+      v.oneAtATime = v.both.length === 2 && v.both.filter(Boolean).length === 1 && v.both[1] === true;
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(500);
+      v.afterScrollAway = await playing(page);
+      v.pausedAway = v.afterScrollAway.every((p) => !p);
+      v.ok = v.afterLoad === 0 && v.buttons === 2 && v.first.filter(Boolean).length === 1 && v.threadAsleep && v.oneAtATime && v.pausedAway;
+    } else {
+      await buttons.nth(0).click();
+      await page.waitForTimeout(500);
+      v.fullscreen = await page.evaluate(() => document.fullscreenElement?.tagName ?? null);
+      v.first = await playing(page);
+      await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+      await page.waitForTimeout(500);
+      v.afterExit = await page.evaluate(() => ({ videos: document.querySelectorAll('.track__video').length, button: getComputedStyle(document.querySelector('.track__play')).opacity }));
+      v.ok = v.afterLoad === 0 && v.buttons === 2 && v.fullscreen === 'VIDEO' && v.first.filter(Boolean).length === 1 && v.afterExit.videos === 0 && v.afterExit.button !== '0';
+    }
+    log('video', k, JSON.stringify(v));
+    await ctx.close();
+  }
+  rmSync(tmp, { recursive: true, force: true });
 }
 
 // v3 media (PLAN-v3.md sections 7.2, 11, 14): every /v3/ file the page uses exists, matches media.json and its limit,

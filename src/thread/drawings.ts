@@ -693,6 +693,72 @@ function flow(t = 0, shape: Shape = { w: 72, h: 400 }): Pt[] {
   return out.map(([x, y]) => [x / w, y / h] as Pt);
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// v3, By night: a handheld microphone, tilted. In at the top of its head, once round it, the two grille lines across
+// it, down one side of the handle and up the other, and out of its base as the cable, curving down to the bottom
+// centre: the cable is the thread, and it runs on to the end of the page.
+function mic(t = 0): Pt[] {
+  const H: Pt = [0.6, 0.32]; // the head's centre
+  const r = 0.15;
+  const Bs: Pt = [0.35, 0.73]; // the base of the handle
+  const ux = Bs[0] - H[0];
+  const uy = Bs[1] - H[1];
+  const ul = Math.hypot(ux, uy);
+  const u: Pt = [ux / ul, uy / ul]; // along the mic, head to base
+  const n: Pt = [-u[1], u[0]]; // across it
+  const at = (d: number, s: number): Pt => [H[0] + u[0] * d + n[0] * s, H[1] + u[1] * d + n[1] * s];
+  const ang = (p: Pt) => (Math.atan2(p[1] - H[1], p[0] - H[0]) * 180) / Math.PI;
+  const round = (a0: number, a1: number) => arc(H[0], H[1], r, r, a0, a1, 1, 0);
+  const chord = (d: number) => Math.sqrt(r * r - d * d);
+  const E1a = at(-0.05, -chord(0.05));
+  const E1b = at(-0.05, chord(0.05));
+  const E2b = at(0.05, chord(0.05));
+  const E2a = at(0.05, -chord(0.05));
+  const w0 = 0.055;
+  const K1 = at(chord(w0), -w0);
+  const K2 = at(chord(w0), w0);
+  const B1: Pt = [Bs[0] - n[0] * 0.035, Bs[1] - n[1] * 0.035];
+  const B2: Pt = [Bs[0] + n[0] * 0.035, Bs[1] + n[1] * 0.035];
+  // the reaction: two short sound arcs open beside the head, away from the handle, and close
+  const open = live(t) ? Math.sin(Math.PI * smoother(t)) : 0;
+  const q = ang(at(-r, 0)); // the side of the head facing away from the handle
+  const sound: Pt[] = [];
+  if (open > 0) {
+    const s = 34 * open;
+    const ring = (rr: number) => [...arc(H[0], H[1], rr, rr, q, q + s, 1, 0), ...arc(H[0], H[1], rr, rr, q + s, q - s, 1, 0), ...arc(H[0], H[1], rr, rr, q - s, q, 1, 0)];
+    const r1 = r + 0.06 * open;
+    const r2 = r + 0.12 * open;
+    const spoke = (a: number, b: number) => line([H[0] + Math.cos((q * Math.PI) / 180) * a, H[1] + Math.sin((q * Math.PI) / 180) * a], [H[0] + Math.cos((q * Math.PI) / 180) * b, H[1] + Math.sin((q * Math.PI) / 180) * b], 0.008);
+    sound.push(...spoke(r, r1), ...ring(r1), ...spoke(r1, r2), ...ring(r2), ...spoke(r2, r));
+  }
+  const top = -90;
+  const a1 = ang(E1a);
+  const a1b = ang(E1b);
+  const a2b = ang(E2b);
+  const a2 = ang(E2a);
+  const k1 = ang(K1);
+  // go the short way round between two points of the rim
+  const short = (from: number, to: number) => {
+    let d = to - from;
+    while (d > 180) d -= 360;
+    while (d < -180) d += 360;
+    return round(from, from + d);
+  };
+  return join(
+    cubic([cx, 0], [cx, 0.08], [H[0], 0.08], [H[0], H[1] - r], 12),
+    round(top, q),
+    sound,
+    round(q, top + 360),
+    short(top, a1),
+    line(E1a, E1b),
+    short(a1b, a2b),
+    line(E2b, E2a),
+    short(a2, k1),
+    path([K1, B1, B2, K2, B2, Bs], 0.01),
+    cubic(Bs, [Bs[0] + u[0] * 0.1, Bs[1] + u[1] * 0.1], [cx - 0.02, 0.86], [cx, 1], 16),
+  );
+}
+
 // Closer: the signature and the paper plane, in their own module (signature.ts).
 
 export const DRAWINGS: Record<string, Drawing> = {
@@ -709,6 +775,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   chart: { pts: chart, ms: 800, enter: 'top' },
   reel: { pts: reel, ms: 700, enter: 'top' },
   flow: { pts: flow, ms: 900, enter: 'top' },
+  mic: { pts: mic, ms: 800, enter: 'top' },
   // v3: no longer the end: the plane flies on from the middle of the page (engine.ts, fly)
   plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', wobble: 0.4, washFrom: 0.86 },
   end: { pts: end, ms: 700, enter: 'top', final: true },

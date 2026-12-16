@@ -522,6 +522,16 @@ a {
   container-type: inline-size;
 }
 
+/* v3: By night, a microphone (a pink disc behind its head) */
+.station[data-draw='mic'] {
+  --wx: 0.3;
+  --wy: 0.06;
+  --ww: 0.48;
+  --wh: 0.48;
+  --wr: 50% 49% 51% 50% / 51% 50% 49% 50%;
+  --wc: var(--wash-pink);
+}
+
 .station[data-draw='plane'] {
   --wx: 0.77;
   --wy: 0.06;
@@ -1347,6 +1357,113 @@ a {
   line-height: 22px;
 }
 
+/* ---------------------------------------------------------------- v3: by night */
+.night__line {
+  margin-top: 16px;
+}
+
+.night__row {
+  margin-top: 8px;
+}
+
+.tracks {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track {
+  width: min(300px, calc(50% - 6px));
+}
+
+.track__slot {
+  position: relative;
+}
+
+.track__frame {
+  aspect-ratio: 9 / 16;
+}
+
+.track__play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--solid);
+  opacity: 0.92;
+  color: var(--paper);
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.track__play:active {
+  transform: scale(0.96);
+}
+
+.track__tri {
+  width: 0;
+  height: 0;
+  margin-left: 5px;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  border-left: 18px solid currentColor;
+}
+
+/* no video yet: the poster, and a quiet disabled label in place of the button */
+.track__play--soon {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  cursor: default;
+}
+
+.track__play--soon:active {
+  transform: translate(-50%, -50%);
+}
+
+.track__slot.is-playing .track__play {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.track__video {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.track__title {
+  margin-top: 10px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
 /* ---------------------------------------------------------------- media: a picture in a frame that never shifts */
 .media {
   position: relative;
@@ -1707,6 +1824,34 @@ a {
 
 /* phone: the tag sits above the organisation, so a long name keeps the card's full width */
 @media (max-width: 639px) {
+  .night__row {
+    margin-top: 28px;
+  }
+
+  .track__play {
+    width: 48px;
+    height: 48px;
+    margin: -24px 0 0 -24px;
+  }
+
+  .track__play--soon {
+    margin: 0;
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: normal;
+    text-align: center;
+    width: max-content;
+    max-width: calc(100% - 16px);
+  }
+
+  .track__tri {
+    margin-left: 4px;
+    border-top-width: 8px;
+    border-bottom-width: 8px;
+    border-left-width: 13px;
+  }
+
   .section--new > .sub {
     margin-top: 56px;
   }

@@ -1,11 +1,116 @@
 ---
+// By night: two of his tracks, side by side. Each is a poster with a play button. On wide screens the video plays in
+// place, with sound and its own controls; on phones it plays full screen, the way reels are watched. One plays at a
+// time, a video scrolled out of view pauses, and nothing ever plays on its own (these have sound). A slot whose video
+// has not arrived shows its poster with the button disabled.
+import media from '../../public/v3/media.json';
 import { site } from '../data/site';
+import Media from './Media.astro';
+import Station from './Station.astro';
+
+const n = site.night;
+type Entry = { poster?: string; video?: string | null };
+const tracks = n.tracks.map((t, i) => {
+  const m = (media as Record<string, Entry>)[t.slot];
+  const name = t.title ?? `track ${i + 1}`;
+  return { ...t, video: m?.video ? `/v3/${m.video}` : null, poster: `/v3/${m?.poster}`, name, alt: `Poster of ${t.title ? `“${t.title}”` : `track ${i + 1}`}` };
+});
 ---
 
-<section class="section section--new" id="night" aria-labelledby="night-title">
-  <div class="row section__head">
-    <div class="text">
-      <h2 class="statement" id="night-title">{site.night.title}</h2>
-    </div>
-  </div>
-</section>
+{
+  n.show && (
+    <section class="section section--new" id="night" aria-labelledby="night-title">
+      <div class="row night__head">
+        <div class="text">
+          <h2 class="statement" id="night-title">{n.title}</h2>
+          <p class="project__line night__line">{n.line}</p>
+        </div>
+        <Station draw="mic" size="phase" />
+      </div>
+      <div class="row night__row">
+        <div class="text">
+          <ul class="tracks">
+            {tracks.map((t) => (
+              <li class="track">
+                <div class="track__slot">
+                  <Media item={{ slot: t.slot, alt: t.alt }} class="track__frame" />
+                  {t.video ? (
+                    <button class="track__play" type="button" aria-label={`${n.play} ${t.name}`} data-video={t.video}>
+                      <span class="track__tri" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button class="track__play track__play--soon" type="button" disabled>
+                      {n.soon}
+                    </button>
+                  )}
+                  {t.video && (
+                    <noscript>
+                      <video class="track__video" controls preload="none" poster={t.poster} src={t.video} />
+                    </noscript>
+                  )}
+                </div>
+                {t.title && <p class="track__title">{t.title}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  // Inline with sound on wide screens; full screen on phones (requestFullscreen, else iOS's webkitEnterFullscreen,
+  // else inline). Starting one pauses the other; one scrolled fully out of view pauses; leaving full screen pauses it
+  // and puts the poster back. The video is made only when pressed, so nothing is fetched before.
+  type IOSVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+  const phone = matchMedia('(max-width: 639px)');
+  const videos = new Set<HTMLVideoElement>();
+  const away = new IntersectionObserver((es) => {
+    for (const e of es) if (!e.isIntersecting) (e.target as HTMLVideoElement).pause();
+  });
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.track__play[data-video]')) {
+    const slot = button.parentElement!;
+    const frame = slot.querySelector<HTMLElement>('.media')!;
+    let video: IOSVideo | null = null;
+    const reset = () => {
+      if (!video) return;
+      video.pause();
+      away.unobserve(video);
+      videos.delete(video);
+      video.remove();
+      video = null;
+      slot.classList.remove('is-playing');
+    };
+    button.addEventListener('click', () => {
+      if (video) return;
+      const v: IOSVideo = document.createElement('video');
+      v.className = 'track__video';
+      v.controls = true;
+      v.playsInline = true;
+      v.preload = 'none';
+      v.src = button.dataset.video!;
+      v.addEventListener('play', () => videos.forEach((o) => o !== v && o.pause()));
+      frame.appendChild(v);
+      video = v;
+      videos.add(v);
+      away.observe(v);
+      slot.classList.add('is-playing');
+      if (phone.matches) {
+        const leave = () => {
+          if (document.fullscreenElement === v) return;
+          document.removeEventListener('fullscreenchange', leave);
+          if (video === v) reset();
+        };
+        v.addEventListener('webkitendfullscreen', () => video === v && reset(), { once: true });
+        if (v.requestFullscreen) {
+          v.requestFullscreen()
+            .then(() => document.addEventListener('fullscreenchange', leave))
+            .catch(() => {});
+        } else v.webkitEnterFullscreen?.();
+      }
+      v.play().catch(() => {});
+      v.focus({ preventScroll: true });
+    });
+  }
+</script>
