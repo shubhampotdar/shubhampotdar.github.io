@@ -15,7 +15,7 @@ const seedOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0))
 /** The drawing in its slot. `t` is its reaction, 0..1 (0, the default, is the drawing at rest). */
 export function placeDrawing(name: string, box: Box, t = 0): Pt[] {
   const d = DRAWINGS[name];
-  return d ? place(d, name, box, d.pts(t)) : [];
+  return d ? place(d, name, box, d.pts(t, { w: box.w, h: box.h })) : [];
 }
 
 /**

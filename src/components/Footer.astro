@@ -1,5 +1,6 @@
 ---
 import { site } from '../data/site';
+import Station from './Station.astro';
 ---
 
 <footer class="footer wrap">
@@ -19,5 +20,7 @@ import { site } from '../data/site';
       <span class="dot" aria-hidden="true">·</span>
       <span class="nw">{site.footer.note}<span class="thread-len"></span>.</span>
     </p>
+    {/* v3: the end of the thread, beside the sentence that gives its length */}
+    <Station draw="end" size="end" />
   </div>
 </footer>

@@ -15,7 +15,8 @@ import { DRAWINGS } from './drawings';
 import { clamp01, lenOf, smoothstep, type Pt } from './kit';
 import { MODES, PLUCK_END, pluck, pluckAt, spring, xAt, type Run, type Spring } from './life';
 import { entryOf, placeDrawing, placeMoving, type Box } from './place';
-import { connector, knotAt, type Box2 } from './route';
+import { connector, flight, knotAt, type Box2 } from './route';
+import { foldUnit, HEADING_DEG, riderPts, SIGN_W } from './signature';
 
 const HEAD_LINE = 0.72; // the thread's tip rides this far down the viewport
 const TAIL_LINE = 0.1; // whatever rises above this line is pulled back out
@@ -102,7 +103,33 @@ interface LineSeg extends Seg {
   run?: Run; // connectors: the free run that can sway
   strs?: string[]; // its points as path commands, to rewrite a bent connector quickly
   still?: string; // a drawing whose end alone moves as it answers: its rest shape up to where that end begins
+  fly?: boolean; // v3: the flight connector, whose head carries the paper plane
+  bx?: Float64Array; // the flight connector's x per point while it is bent (so the plane rides the line it is on)
+  ymax?: Float64Array; // connectors: the lowest y reached up to each point, and the arc length there, so the tail line
+  sy?: Float64Array; // pulls out exactly what has risen above it (v3: the long turn into the mid-page signature)
 }
+
+// v3, the flight (PLAN-v3.md section 6): the plane leaves the signature and rides the head of the next connector.
+interface Flight {
+  seg: LineSeg; // the flight connector
+  sig: LineSeg; // the signature
+  cutD: string; // the signature up to the fold, without its plane
+  rider: SVGPathElement; // the plane, in its own frame, placed by one transform per frame
+  sAt: Float64Array; // arc length at each rest point of the connector
+  cw: Float64Array; // the "cost" of the connector up to each point: its length plus FLY_TURN per degree it turns, so
+  // the plane slows through the arch and the loop and makes up the time on the straight dive and the rail
+  kb: number; // the parked plane's scale
+  lane: boolean;
+  flying: boolean;
+  tf: string; // the transform last written
+  loop: boolean; // whether the route has its loop-the-loop
+}
+const FLY_LAND = 80; // px: over the connector's last stretch the plane shrinks into the next drawing's first stroke
+const FLY_WASH = 60; // px: the parked plane's wash fades out over the flight's first stretch
+const FLY_LOOK = 10; // px: the plane points along the line from this far behind it to this far ahead
+const FLY_PARK = 0.06; // vh of scroll the finished signature rests, plane parked, before it takes off
+const FLY_TURN = 10; // px of scroll-cost per degree of turn (see Flight.cw)
+let fl: Flight | null = null;
 
 let pSegs: PortraitSeg[] = [];
 let lSegs: LineSeg[] = [];
@@ -156,7 +183,13 @@ const perfWorst: number[] = []; // [ms, scrollY] of the slowest frame
 
 // A small window into the engine, for the acceptance checks in scripts/check.mjs and the film strips (scripts/film.mjs).
 (window as unknown as { __thread: unknown }).__thread = {
-  segments: () => lSegs.map((l) => ({ name: l.name ?? null, box: l.box ?? null, a: l.a, b: l.b, len: l.len })),
+  segments: () => lSegs.map((l) => ({ name: l.name ?? null, box: l.box ?? null, a: l.a, b: l.b, len: l.len, fly: !!l.fly })),
+  /** v3: the plane in flight: whether it shows, its transform, and its box on screen */
+  rider: () => {
+    if (!fl) return null;
+    const r = fl.rider.getBoundingClientRect();
+    return { loop: fl.loop, shown: fl.rider.getAttribute('visibility') !== 'hidden', transform: fl.rider.getAttribute('transform'), box: { x: r.left, y: r.top, w: r.width, h: r.height }, flying: fl.flying };
+  },
   portrait: () => pSegs.map((p) => ({ a: p.a, b: p.b })),
   introDone: () => introDone,
   perf: () => perf,
@@ -374,6 +407,7 @@ function runOf(pts: Pt[], y0: number, y1: number, boxes: Box2[]): Run | undefine
 function build() {
   if (!svg || !portrait || !main) return;
   svg.replaceChildren();
+  fl = null;
   svg.style.width = '0px';
   svg.style.height = '0px';
   width = root.clientWidth;
@@ -447,6 +481,7 @@ function build() {
   // on a phone the lane's right half is the side away from the text
   const loop = { d: lane ? LOOP_D_PHONE : LOOP_D, sides: lane ? [-1] : [-1, 1], clear };
   let hintEnd = 0;
+  let sig: { F: Pt; Rin: number; slotBottom: number; drawEnd: number; cutD: string; seg: LineSeg; kb: number } | null = null;
   lSegs = [];
   let cum = 0;
   const spans: { l: LineSeg; y0: number; y1: number }[] = [];
@@ -492,10 +527,45 @@ function build() {
       drawEnd = box.y + box.h + SIGN_LEAD * vh;
       bandEnd = Math.max(from[1] + 40, drawEnd - S);
     }
-    const c = connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX, loop });
+    // v3: after the signature, the thread leaves from the plane's fold and flies (route.ts, flight)
+    const c = sig
+      ? flight({ F: sig.F, heading: (HEADING_DEG * Math.PI) / 180, Rin: sig.Rin, slotBottom: sig.slotBottom, to: at, toDir: dir, lane, laneX, maxX, clear })
+      : connector({ from, fromDir, to: at, toDir: dir, rail, outRoom, inRoom, maxX, loop });
     let pts = c.pts;
     let l: LineSeg | null;
-    if (first) {
+    if (sig) {
+      l = add(pts, sig.drawEnd + FLY_PARK * vh, bandEnd, sig.F[1], bandEnd);
+      if (l) {
+        l.fly = true;
+        const sAt = new Float64Array(pts.length);
+        const cw = new Float64Array(pts.length);
+        let dir = NaN;
+        for (let i = 1; i < pts.length; i++) {
+          const dx = pts[i][0] - pts[i - 1][0];
+          const dy = pts[i][1] - pts[i - 1][1];
+          const ds = Math.hypot(dx, dy);
+          sAt[i] = sAt[i - 1] + ds;
+          let turn = 0;
+          if (ds > 1e-6) {
+            const a = (Math.atan2(dy, dx) * 180) / Math.PI;
+            if (!Number.isNaN(dir)) {
+              turn = Math.abs(a - dir) % 360;
+              if (turn > 180) turn = 360 - turn;
+            }
+            dir = a;
+          }
+          cw[i] = cw[i - 1] + ds + FLY_TURN * turn;
+        }
+        const rider = document.createElementNS(NS, 'path');
+        rider.setAttribute('class', 'rider');
+        rider.setAttribute('d', dOf(riderPts()));
+        rider.setAttribute('vector-effect', 'non-scaling-stroke');
+        rider.setAttribute('visibility', 'hidden');
+        g.appendChild(rider);
+        fl = { seg: l, sig: sig.seg, cutD: sig.cutD, rider, sAt, cw, kb: sig.kb, lane: !!lane, flying: false, tf: '', loop: 'loop' in c && c.loop === true };
+      }
+      sig = null;
+    } else if (first) {
       // the loose end hanging from the table line ends in a small knot
       const tied = knotAt(pts, (lane ? HINT_PX_PHONE : HINT_PX) - KNOT * 0.6, KNOT, 1);
       pts = tied.pts;
@@ -504,9 +574,39 @@ function build() {
       l = add(pts, Math.min(from[1], HEAD_LINE * vh), bandEnd, (UNRAVEL + TAIL_LINE) * vh, bandEnd, true);
     } else l = add(pts, from[1], bandEnd, from[1], bandEnd);
     if (l) spans.push({ l, y0: c.y0, y1: c.y1 });
+    if (l && !l.first) {
+      const ym = new Float64Array(pts.length);
+      const sy = new Float64Array(pts.length);
+      for (let j = 0; j < pts.length; j++) {
+        ym[j] = j ? Math.max(ym[j - 1], pts[j][1]) : pts[j][1];
+        sy[j] = j ? sy[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]) : 0;
+      }
+      l.ymax = ym;
+      l.sy = sy;
+    }
 
     const drawing = placeDrawing(name, box);
-    add(drawing, bandEnd, drawEnd, bandEnd, drawEnd, false, final, name, box, el);
+    // (the signature is written before its slot reaches the head line, but, like every drawing, it is pulled out only
+    // as its own slot passes the tail line)
+    const sigTail = def?.enter === 'right';
+    const dl = add(drawing, bandEnd, drawEnd, sigTail ? box.y : bandEnd, sigTail ? box.y + box.h : drawEnd, false, final, name, box, el);
+    // v3: the signature hands its plane to the flight: where the thread reaches the fold, and the name cut there
+    if (def?.enter === 'right' && dl && !final) {
+      const [fu, fv] = foldUnit();
+      const fx = box.x + fu * box.w;
+      const fy = box.y + fv * box.h;
+      let k = -1;
+      let best = Infinity;
+      for (let j = 0; j < drawing.length; j++) {
+        const dd = Math.hypot(drawing[j][0] - fx, drawing[j][1] - fy);
+        if (dd < 2) {
+          k = j;
+          break;
+        }
+        if (dd < best) [best, k] = [dd, j];
+      }
+      sig = { F: drawing[k], Rin: rail, slotBottom: box.y + box.h, drawEnd, cutD: dOf(drawing.slice(0, k + 1)), seg: dl, kb: box.w / SIGN_W };
+    }
 
     from = drawing[drawing.length - 1];
     fromDir = [0, 1];
@@ -555,6 +655,13 @@ function build() {
   }
   // the free runs, and how far each may sway
   for (const sp of spans) sp.l.run = runOf(sp.l.rest, sp.y0, sp.y1, text);
+  // the plane is wider than the line it rides: its run sways only as far as keeps the plane clear of text too
+  const fb = fl as Flight | null; // (set inside the stations loop, which TypeScript cannot follow)
+  if (fb?.seg.run) {
+    const r = fb.seg.run;
+    const half = 19 * fb.kb * (fb.lane ? 0.8 : 1);
+    r.amp = r.amp - half < AMP_MIN ? 0 : r.amp - half;
+  }
 
   lastU = lastShare = NaN;
   lastP = lastDisc = -1;
@@ -564,6 +671,14 @@ function build() {
     st.style.removeProperty('--k');
     st.style.removeProperty('--r');
   }
+  // v3: once the page is idle, work out each drawing's answering pose once and throw it away, so the reader's first
+  // hover runs warm code (the first, cold frame of a reaction was the slowest frame on the page). No DOM is touched.
+  const warm = () => {
+    for (const l of lSegs) if (l.name && l.box && !reduced.matches) dOf(DRAWINGS[l.name]?.moves ? placeMoving(l.name, l.box, 0.4, l.rest[0]) : placeDrawing(l.name, l.box, 0.4));
+  };
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (idle) idle(warm, { timeout: 3000 });
+  else setTimeout(warm, 1500);
   // the footer gives the thread's real length: the portrait as drawn plus every line, at 96px to the inch
   if (threadLen) threadLen.textContent = `, ${(((portraitPx + cum) / 96) * 0.0254).toFixed(1)} m long`;
 }
@@ -584,6 +699,7 @@ function frame(y = scrollY) {
   if (!svg) return;
   progress(y);
   if (reduced.matches) {
+    if (fl) park();
     for (const p of pSegs) showPiece(p, 0, 1);
     for (const l of lSegs) {
       if (l.bent) unbend(l);
@@ -619,17 +735,20 @@ function frame(y = scrollY) {
   scrollReach = 0;
   for (const l of lSegs) {
     let head = headOf(l, P);
+    if (fl && l === fl.seg) head = flyHead(head);
     if (head > 0) scrollReach = l.cum + head * l.len;
     if (!introDone) head = Math.min(head, clamp01((lineReach - l.cum) / l.len));
-    const tail = l.final ? 0 : clamp01((Q - l.t0) / (l.t1 - l.t0));
+    const tail = l.final ? 0 : l.ymax ? tailAt(l, Q) : clamp01((Q - l.t0) / (l.t1 - l.t0));
     if (l.run || l.first) bend(l, y); // before show: a bent run is a little longer
     show(l, tail, head);
     // a drawing's wash arrives as the drawing completes and leaves before the thread does
     if (l.el) {
       const from = DRAWINGS[l.name ?? '']?.washFrom ?? 0.55;
-      wash(l, clamp01((head - from) / (1 - from)) * (1 - clamp01(tail / 0.35)));
+      const gone = fl && l === fl.sig ? 1 - smoothstep((flyHead(headOf(fl.seg, P)) * fl.seg.restLen) / FLY_WASH) : 1;
+      wash(l, clamp01((head - from) / (1 - from)) * (1 - clamp01(tail / 0.35)) * gone);
     }
   }
+  if (fl) fly();
   if (!introDone && introT >= 1 && lineReach >= scrollReach - 0.5) introDone = true;
   if (act) answer();
   const can = introDone && y < 40;
@@ -637,6 +756,96 @@ function frame(y = scrollY) {
     again = can;
     portrait?.classList.toggle('is-again', can);
   }
+}
+
+/** The flight's head as a share of its length, from its share of its scroll band (spent by cost, not by length). */
+function flyHead(u: number) {
+  if (!fl || u <= 0 || u >= 1) return u;
+  const C = fl.cw;
+  const want = u * C[C.length - 1];
+  let lo = 0;
+  let hi = C.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (C[mid] <= want) lo = mid;
+    else hi = mid;
+  }
+  const k = C[hi] > C[lo] ? (want - C[lo]) / (C[hi] - C[lo]) : 0;
+  const A = fl.sAt;
+  return (A[lo] + (A[hi] - A[lo]) * k) / A[A.length - 1];
+}
+
+/** A connector's tail at tail line Q: everything before the first point at or below Q has risen above it. */
+function tailAt(l: LineSeg, Q: number) {
+  const Y = l.ymax!;
+  const n = Y.length;
+  if (Y[0] >= Q) return 0;
+  if (Y[n - 1] < Q) return 1;
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (Y[mid] >= Q) hi = mid;
+    else lo = mid;
+  }
+  return l.sy![hi] / l.sy![n - 1];
+}
+
+/** v3: the plane rides the flight connector's head; at head 0 it is parked, and the page is exactly v2's ending. */
+function fly() {
+  if (!fl) return;
+  const L = fl.seg;
+  const s = L.b * L.restLen;
+  if (!(s > 0.5) || L.a >= L.b) {
+    park();
+    return;
+  }
+  if (!fl.flying) {
+    if (act?.seg === fl.sig) hush();
+    fl.sig.path.setAttribute('d', fl.cutD);
+    fl.rider.setAttribute('visibility', 'visible');
+    fl.flying = true;
+  }
+  const [x, y] = ptAt(s);
+  const [bxp, byp] = ptAt(Math.max(0, s - FLY_LOOK));
+  const [axp, ayp] = ptAt(Math.min(L.restLen, s + FLY_LOOK));
+  const a = s < 0.5 ? HEADING_DEG : (Math.atan2(ayp - byp, axp - bxp) * 180) / Math.PI;
+  const k = fl.kb * (fl.lane ? 1 - 0.2 * smoothstep(s / 60) : 1) * smoothstep((L.restLen - s) / FLY_LAND);
+  const tf = k < 0.01 ? '' : `translate(${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}) rotate(${Math.round(a * 10) / 10}) scale(${Math.round(k * 1000) / 1000})`;
+  if (tf === fl.tf) return;
+  fl.tf = tf;
+  if (tf) {
+    fl.rider.setAttribute('transform', tf);
+    fl.rider.setAttribute('visibility', 'visible');
+  } else fl.rider.setAttribute('visibility', 'hidden');
+}
+
+/** The point at arc length s along the flight connector as it is drawn right now (its run may be bowed). */
+function ptAt(s: number): Pt {
+  const f = fl!;
+  const pts = f.seg.rest;
+  const A = f.sAt;
+  let lo = 0;
+  let hi = A.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (A[mid] <= s) lo = mid;
+    else hi = mid;
+  }
+  const u = A[hi] > A[lo] ? Math.min(1, Math.max(0, (s - A[lo]) / (A[hi] - A[lo]))) : 0;
+  const bent = f.seg.bent && f.seg.bx;
+  const x0 = bent ? f.seg.bx![lo] : pts[lo][0];
+  const x1 = bent ? f.seg.bx![hi] : pts[hi][0];
+  return [x0 + (x1 - x0) * u, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * u];
+}
+
+/** The plane back on the signature: the whole signature path, and no rider. */
+function park() {
+  if (!fl || !fl.flying) return;
+  if (act?.seg !== fl.sig) fl.sig.path.setAttribute('d', fl.sig.restD);
+  fl.rider.setAttribute('visibility', 'hidden');
+  fl.flying = false;
+  fl.tf = '';
 }
 
 /** The loose end's swing right now, radians: faded out over the first PEND_FADE px of scroll, and never too far. */
@@ -702,6 +911,7 @@ function bend(l: LineSeg, y: number) {
       moved = true;
     }
     d += moved ? cmd(i, x, yy) : strs[i];
+    if (l.fly) (l.bx ??= new Float64Array(pts.length))[i] = x;
     if (i) len += Math.hypot(x - px, yy - py);
     px = x;
     py = yy;
@@ -904,6 +1114,7 @@ function play() {
 /** A drawing answers the reader, if it is completely drawn and nothing else is answering. */
 function react(name: string) {
   if (reduced.matches || act) return false;
+  if (name === 'plane' && fl?.flying) return false; // the dart only while the plane is parked
   const l = lSegs.find((s) => s.name === name);
   if (!l || !(l.a === 0 && l.b === 1) || !l.box) return false;
   stim();

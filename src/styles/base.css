@@ -1151,10 +1151,52 @@ a {
   color: var(--ink-faint);
 }
 
-/* v3: the contact block now lives mid-page, so the last thing on the page still offers a way to reach him */
+/* v3: the contact block now lives mid-page, so the last thing on the page still offers a way to reach him. The thread
+   ends here too: a curl and a knot in the drawings column, beside the line that gives its length. */
 .footer__in {
-  flex-direction: column;
-  align-items: flex-start;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  row-gap: 8px;
+  align-items: end;
+}
+
+.footer__in > p {
+  grid-column: 1 / 8;
+}
+
+.footer__in > .station--end {
+  grid-column: 9 / 13;
+  grid-row: 1 / 3;
+  justify-self: center;
+  align-self: end;
+  width: 44px;
+  height: 64px;
+  aspect-ratio: auto;
+}
+
+@media (max-width: 1023px) {
+  .footer__in > p {
+    grid-column: 1 / 9;
+  }
+}
+
+@media (max-width: 639px) {
+  .footer__in {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-right: var(--lane);
+  }
+
+  .footer__in > .station--end {
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+    width: 28px;
+    height: 48px;
+  }
 }
 
 .footer__links {

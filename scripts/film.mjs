@@ -132,6 +132,45 @@ async function strip(name, clipOf, ys, seg, cols = 5) {
 }
 
 for (const name of names) {
+  if (name === 'flight') {
+    // v3: twelve frames by scroll position, from the plane parked on the signature to where it lands; whole viewport
+    const segs = await page.evaluate(() => window.__thread.segments());
+    const fi = segs.findIndex((x) => x.fly);
+    if (fi < 0) continue;
+    const bAt = async (y) => {
+      await page.evaluate((yy) => scrollTo(0, yy), y);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      return page.evaluate((i) => window.__thread.segments()[i].b, fi);
+    };
+    const si = segs.findIndex((x) => x.name === 'plane');
+    await goTo(Math.max(0, segs[si].box.y - H));
+    let y0 = Math.max(0, segs[si].box.y - H);
+    while ((await bAt(y0)) <= 0) y0 += 8;
+    let y1 = y0;
+    while ((await bAt(y1)) < 1) y1 += 16;
+    y0 -= 8;
+    const n = 12;
+    const files = [];
+    for (let i = 0; i < n; i++) {
+      const y = Math.round(y0 + ((y1 - y0) * i) / (n - 1));
+      await goTo(y);
+      const f = `${tmp}/flight-${String(i).padStart(2, '0')}.png`;
+      await page.screenshot({ path: f, scale: 'css' });
+      files.push([y, f, await page.evaluate((i) => window.__thread.segments()[i].b, fi)]);
+    }
+    const cw = W < 640 ? 260 : 420;
+    const ch = Math.round((cw * H) / W);
+    const url = (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
+    const cell = (y, f, b) => `<figure style="margin:0;background:#fff"><img src="${url(f)}" style="display:block;width:${cw}px;height:${ch}px"><figcaption style="padding:4px 6px;font:500 11px/14px system-ui;color:#666;border-top:1px solid #eee">scrollY ${y}<span style="color:#aaa"> · flight ${Math.round(b * 100)}%</span></figcaption></figure>`;
+    const cols = W < 640 ? 6 : 4;
+    const html = `<body style="margin:0;padding:12px;background:#e6e6e6"><div style="font:600 13px system-ui;margin-bottom:8px">flight · ${W}px · by scroll position</div><div style="display:grid;grid-template-columns:repeat(${cols},${cw}px);gap:8px">${files.map(([y, f, b]) => cell(y, f, b)).join('')}</div></body>`;
+    const sheet = await browser.newPage({ viewport: { width: 24 + cols * (cw + 8), height: 400 }, deviceScaleFactor: 2 });
+    await sheet.setContent(html);
+    await sheet.screenshot({ path: `${out}-${W}-flight.png`, fullPage: true });
+    await sheet.close();
+    console.log(`${out}-${W}-flight.png  scrollY ${y0} to ${y1}`);
+    continue;
+  }
   if (name === 'sign') {
     // from the first scroll position where the signature has begun to the first where it is whole, in even steps
     const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);

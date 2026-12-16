@@ -14,8 +14,11 @@ import { arc, cubic, join, line, rounded, smoothstep as ss, type Pt } from './ki
 import { signature, signatureTail } from './signature';
 
 export interface Drawing {
-  /** the polyline, unit coordinates; x spans the slot width, y the slot height. t: the reaction, 0..1 (0 = at rest) */
-  pts: (t?: number) => Pt[];
+  /**
+   * the polyline, unit coordinates; x spans the slot width, y the slot height. t: the reaction, 0..1 (0 = at rest).
+   * shape (v3): the slot's size in px, for the drawings whose slot is not square (the flow beads, the loose end)
+   */
+  pts: (t?: number, shape?: Shape) => Pt[];
   /** how long its reaction lasts, ms */
   ms: number;
   /** where the thread comes in */
@@ -31,6 +34,11 @@ export interface Drawing {
    * lying exactly on pts(t). The engine then keeps the rest as it is drawn and redraws only this, each frame.
    */
   moves?: (t: number) => Pt[];
+}
+
+export interface Shape {
+  w: number;
+  h: number;
 }
 
 const cx = 0.5;
@@ -452,6 +460,36 @@ function cap(t = 0): Pt[] {
   return join(moved(parts[0], body, 'in'), moved(parts[1], body), moved(parts[2], tassel), moved(parts[3], tassel, 'out'));
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// v3, the footer: the end of the thread. In at the top, a short lazy curl, and the same small knot the loose end has
+// under the portrait. Drawn in px of its slot (it is taller than wide) so the knot is round.
+function end(t = 0, shape: Shape = { w: 44, h: 64 }): Pt[] {
+  const { w, h } = shape;
+  const x0 = w / 2;
+  const kc: Pt = [x0 + w * 0.08, h * 0.66];
+  const b = Math.max(3.2, Math.min(4.5, w / 10));
+  const a = b * 0.26;
+  const kh = a * Math.PI;
+  const knot: Pt[] = [];
+  for (let i = 0; i <= 28; i++) {
+    const u = -Math.PI + (2 * Math.PI * i) / 28;
+    // a prolate trochoid along +y, bulging to the right: the line crosses itself once
+    knot.push([kc[0] + b * (1 + Math.cos(u)), kc[1] + a * u - b * Math.sin(u)]);
+  }
+  const px = join(
+    cubic([x0, 0], [x0, h * 0.22], [x0 + w * 0.2, h * 0.3], [x0 + w * 0.08, kc[1] - kh], 30),
+    knot,
+    cubic([kc[0], kc[1] + kh], [kc[0], kc[1] + kh + h * 0.08], [x0 - w * 0.02, h * 0.86], [x0 - w * 0.04, h * 0.92], 14),
+  );
+  // the reaction: it swings once, like the loose end at the top, about where the thread comes in
+  const th = live(t) ? 0.32 * Math.sin(3 * Math.PI * t) * (1 - t) ** 2 : 0;
+  const m = rigid(0, 0, th, [x0, 0]);
+  return px.map((p) => {
+    const q = th ? m(p) : p;
+    return [q[0] / w, q[1] / h] as Pt;
+  });
+}
+
 // Closer: the signature and the paper plane, in their own module (signature.ts).
 
 export const DRAWINGS: Record<string, Drawing> = {
@@ -464,5 +502,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   blocks: { pts: blocks, ms: 650, enter: 'top' },
   cup: { pts: cup, ms: 900, enter: 'top' },
   cap: { pts: cap, ms: 850, enter: 'top' },
-  plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', final: true, wobble: 0.4, washFrom: 0.86 },
+  // v3: no longer the end: the plane flies on from the middle of the page (engine.ts, fly)
+  plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', wobble: 0.4, washFrom: 0.86 },
+  end: { pts: end, ms: 700, enter: 'top', final: true },
 };

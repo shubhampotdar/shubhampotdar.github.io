@@ -57,6 +57,24 @@ const toDrawing = async (page, name) => {
   await page.waitForTimeout(120);
   await still(page);
 };
+/** v3: the plane darts only while it is parked: scroll to the last position before it takes off. */
+const toParked = async (page) => {
+  await toDrawing(page, 'plane');
+  await page.evaluate(async () => {
+    const t = window.__thread;
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const fi = t.segments().findIndex((x) => x.fly);
+    const si = t.segments().findIndex((x) => x.name === 'plane');
+    if (fi < 0) return;
+    let y = Math.max(0, t.segments()[si].box.y - innerHeight);
+    scrollTo(0, y);
+    await frame();
+    while (t.segments()[si].b < 1) { y += 8; scrollTo(0, y); await frame(); }
+    while (t.rider().flying) { y -= 1; scrollTo(0, y); await frame(); }
+  });
+  await page.waitForTimeout(150);
+  await still(page);
+};
 const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane'];
 
 // The exact script from PLAN.md section 12, check 3.
@@ -535,8 +553,29 @@ if (run('perf')) {
       return r && window.__thread.pluck(scrollY + innerHeight * 0.5, 14);
     }));
     for (const n of ['globe', 'cap', 'plane']) {
-      await toDrawing(page, n);
+      if (n === 'plane') await toParked(page);
+      else await toDrawing(page, n);
       await life(n, () => page.evaluate((nn) => window.__thread.react(nn), n));
+    }
+    // v3: the flight, scrolled through by wheel at 4x CPU: every frame's engine work
+    const flightY = await page.evaluate(() => {
+      const s = window.__thread.segments();
+      const p = s.find((x) => x.name === 'plane');
+      return p ? p.box.y - innerHeight * 0.5 : null;
+    });
+    if (flightY !== null) {
+      await page.evaluate((y) => scrollTo(0, y), flightY);
+      await page.waitForTimeout(150);
+      await life('flight', async () => {
+        for (let i = 0; i < 16; i++) {
+          await page.mouse.wheel(0, 70);
+          await page.waitForTimeout(16);
+        }
+        for (let i = 0; i < 16; i++) {
+          await page.mouse.wheel(0, -70);
+          await page.waitForTimeout(16);
+        }
+      });
     }
     stats.lifeMaxMs = Math.max(...Object.values(stats.life).map((x) => x.max));
     p[`${w}x${h} @4x CPU`] = stats;
@@ -545,7 +584,7 @@ if (run('perf')) {
   }
   // PLAN-v2.md section 7
   p.budgets = {
-    jsGzipOk: p.jsGzipTotal <= 16 * 1024,
+    jsGzipOk: p.jsGzipTotal <= 19 * 1024, // v3 (PLAN-v3.md section 14)
     htmlGzipOk: p.htmlGzip <= 60 * 1024,
     lifeUnder4ms: Object.keys(p).filter((k) => k.includes('@4x')).every((k) => p[k].lifeMaxMs < 4),
   };
@@ -683,7 +722,8 @@ for (const [w, h] of run('reactions') ? [[1440, 900], [375, 812]] : []) {
   await page.goto(url, { waitUntil: 'load' });
   await introDone(page);
   for (const n of REACTIONS) {
-    await toDrawing(page, n);
+    if (n === 'plane') await toParked(page);
+    else await toDrawing(page, n);
     r.each[n] = await page.evaluate((nn) => {
       const t = window.__thread;
       const i = t.segments().findIndex((x) => x.name === nn);
@@ -721,7 +761,7 @@ for (const [w, h] of run('reactions') ? [[1440, 900], [375, 812]] : []) {
   await page.waitForTimeout(1200);
   r.pointerBack = (await dOf('coin')) === coinRest;
   // "Email me" sends the plane (the mail link is stopped here, after the engine's own listener has run)
-  await toDrawing(page, 'plane');
+  await toParked(page);
   const planeRest = await dOf('plane');
   await page.evaluate(() => {
     const b = document.querySelector('.closer .btn--primary');
@@ -963,6 +1003,129 @@ for (const [w, h] of run('sign') ? SIZES : []) {
   }));
   r.ok = r.h2 && r.hint && r.scroll > 60;
   log('sign', `${w}x${h}`, JSON.stringify(r));
+  await ctx.close();
+}
+
+// v3 flight: scrub from the parked plane to where it lands, 16px at a time. The plane never comes within 4px of text or
+// media, turns less than 25 degrees between steps, and its path keeps 8px from the rest of the thread except where it
+// crosses the rail it came down, once. At head 0 the page is exactly the parked signature, before and after the scrub.
+for (const [w, h] of run('flight') ? SIZES : []) {
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  await introDone(page);
+  const r = (report.flight[`${w}x${h}`] = await page.evaluate(async (SEL) => {
+    const t = window.__thread;
+    const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const paths = () => [...document.querySelectorAll('#thread .lines path:not(.rider)')];
+    const segs = t.segments();
+    const fi = segs.findIndex((x) => x.fly);
+    const si = segs.findIndex((x) => x.name === 'plane');
+    if (fi < 0) return { error: 'no flight' };
+    const sigPath = paths()[si];
+    // from where the signature is whole
+    let y = Math.max(0, segs[si].box.y - innerHeight);
+    scrollTo(0, y);
+    await frame();
+    for (; t.segments()[si].b < 1; y += 8) { scrollTo(0, y); await frame(); }
+    // the last position before take-off
+    while (t.segments()[fi].b > 0) { y -= 1; scrollTo(0, y); await frame(); }
+    const parkedD = sigPath.getAttribute('d');
+    const parkedRider = t.rider();
+    const text = [...document.querySelectorAll(SEL)].filter((e) => !e.closest('#nav'));
+    const near = [];
+    let maxTurn = 0;
+    let turnAt = '';
+    let lastA = null;
+    let steps = 0;
+    let start = null;
+    for (; y < document.documentElement.scrollHeight; y += 16) {
+      scrollTo(0, y);
+      await frame();
+      const f = t.segments()[fi];
+      if (f.b <= 0) continue;
+      if (start === null) start = y;
+      steps++;
+      const rd = t.rider();
+      if (rd.shown) {
+        const b = rd.box;
+        for (const e of text) {
+          const q = e.getBoundingClientRect();
+          if (!q.width || !q.height) continue;
+          if (b.x < q.right + 4 && b.x + b.w > q.left - 4 && b.y < q.bottom + 4 && b.y + b.h > q.top - 4) near.push(`y=${y} rider ${Math.round(b.x)}-${Math.round(b.x + b.w)} text ${Math.round(q.left)}-${Math.round(q.right)} ${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} "${e.textContent.trim().slice(0, 20)}"`);
+        }
+        const a = Number((rd.transform.match(/rotate\(([-\d.]+)\)/) ?? [])[1]);
+        if (lastA !== null) {
+          let d = Math.abs(a - lastA) % 360;
+          if (d > 180) d = 360 - d;
+          if (d > maxTurn) [maxTurn, turnAt] = [d, `y=${y} ${lastA}->${a} at ${rd.transform}`];
+        }
+        lastA = a;
+      } else lastA = null;
+      if (f.b >= 1) break;
+    }
+    const landedAt = y;
+    // the flight's path against every other line, measured with the flight whole (the signature cut at the fold)
+    const P = paths();
+    const fp = P[fi];
+    const L = fp.getTotalLength();
+    const others = P.filter((_, i) => i !== fi).flatMap((p) => { const out = []; for (let d = 0, n = p.getTotalLength(); d <= n; d += 3) out.push(p.getPointAtLength(d)); return out; });
+    let runs = 0;
+    let inRun = false;
+    let closest = Infinity;
+    for (let d = 30; d <= L - 40; d += 3) {
+      const q = fp.getPointAtLength(d);
+      let m = Infinity;
+      for (const o of others) { const dd = Math.hypot(o.x - q.x, o.y - q.y); if (dd < m) m = dd; }
+      const close = m < 8;
+      if (close && !inRun) runs++;
+      if (!close) closest = Math.min(closest, m);
+      inRun = close;
+    }
+    // and home again
+    for (let yy = landedAt; yy >= start - 400; yy -= 16) { scrollTo(0, yy); await frame(); }
+    const backD = sigPath.getAttribute('d');
+    const backRider = t.rider();
+    return {
+      flightPx: Math.round(L),
+      steps,
+      start,
+      landedAt,
+      near: near.slice(0, 6),
+      nearCount: near.length,
+      maxTurn: +maxTurn.toFixed(1),
+      turnAt,
+      crossings: runs,
+      parked: { riderHidden: !parkedRider.shown, flying: parkedRider.flying },
+      back: { sameD: backD === parkedD, riderHidden: !backRider.shown, flying: backRider.flying },
+    };
+  }, TEXT_SEL));
+  r.ok = !r.error && r.nearCount === 0 && r.maxTurn < 25 && r.crossings <= 1 && r.parked.riderHidden && !r.parked.flying && r.back.sameD && r.back.riderHidden && !r.back.flying;
+  log('flight', `${w}x${h}`, JSON.stringify(r));
+  await ctx.close();
+}
+
+// v3 final: at the very bottom, the thread's last drawing (the loose end in the footer) is whole and nothing follows it,
+// and the footer gives the thread's length
+for (const [w, h] of run('final') ? [[1440, 900], [375, 812]] : []) {
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  await introDone(page);
+  await page.evaluate(async () => {
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += 300) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 16)); }
+    scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await page.waitForTimeout(300);
+  await still(page);
+  const r = (report.final[`${w}x${h}`] = await page.evaluate(() => {
+    const segs = window.__thread.segments();
+    const last = segs[segs.length - 1];
+    const end = segs.findIndex((x) => x.name === 'end');
+    return { last: last.name, endIndex: end, segments: segs.length, head: last.b, tail: last.a, length: document.querySelector('.thread-len')?.textContent ?? '' };
+  }));
+  r.ok = r.last === 'end' && r.endIndex === r.segments - 1 && r.head === 1 && r.tail === 0 && /\d+\.\d m long/.test(r.length);
+  log('final', `${w}x${h}`, JSON.stringify(r));
   await ctx.close();
 }
 

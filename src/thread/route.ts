@@ -179,3 +179,75 @@ export function connector(c: ConnectorSpec): { pts: Pt[]; y0: number; y1: number
 
   return { pts: join(...parts), y0: yOut, y1: yIn };
 }
+
+export interface FlightSpec {
+  /** the fold of the parked plane, where the thread leaves the signature */
+  F: Pt;
+  /** the plane's heading there, radians */
+  heading: number;
+  /** x of the rail the thread came down to the signature */
+  Rin: number;
+  /** the signature slot's foot, y */
+  slotBottom: number;
+  /** the next station's entry, and the direction the thread arrives in */
+  to: Pt;
+  toDir: Pt;
+  /** the lane's width on phones (0 on wider screens), and its centre */
+  lane: number;
+  laneX: number;
+  maxX: number;
+  clear: (b: Box2) => boolean;
+}
+
+/**
+ * v3, the flight (PLAN-v3.md section 6.3): from the plane's fold, up along its heading in an arch over the rail the
+ * thread came down (crossing it once), a loop-the-loop on wide screens, a dive down just outside that rail, a merge
+ * back onto the rail, and the ordinary run down to the next station. Only the last run may sway.
+ */
+export function flight(c: FlightSpec): { pts: Pt[]; y0: number; y1: number; loop: boolean } {
+  const { F, lane } = c;
+  const off = lane ? 14 : 56;
+  const Rout = Math.min(c.Rin + off, c.maxX - 2);
+  const dx = Rout - F[0];
+  const T: Pt = [Rout, F[1] + (lane ? 20 : 10)];
+  const reach = 0.5 * dx;
+  const rise = Math.min(150, Math.max(56, 0.48 * dx));
+  const arch = cubic(F, [F[0] + reach * Math.cos(c.heading), F[1] + reach * Math.sin(c.heading)], [Rout, F[1] - rise], T, steps(F, T) + 24);
+  const parts: Pt[][] = [arch];
+  let yM = c.slotBottom + (lane ? 40 : 50);
+  let y = T[1];
+  let looped = false;
+  if (!lane) {
+    const d = Math.min(84, c.maxX - Rout - 12);
+    if (d >= 60) {
+      const b = d / 2;
+      const a = 0.2 * b;
+      const h = a * Math.PI;
+      const yc = Math.max(T[1] + 70, T[1] + h + 8);
+      // on the side away from the page (to the right)
+      const pts = loopPoints([Rout, yc], [0, 1], b, a, -1);
+      const xs = pts.map((p) => p[0]);
+      // (the dive runs on past the loop if it needs the room: it is well clear of the page out there)
+      if (c.clear({ x0: Math.min(...xs), x1: Math.max(...xs), y0: yc - h - b, y1: yc + h + b })) {
+        parts.push(line2(T, [Rout, yc - h]), pts);
+        y = yc + h;
+        yM = Math.max(yM, y + 24);
+        looped = true;
+      }
+    }
+  }
+  parts.push(line2([Rout, y], [Rout, yM]));
+  const m = lane ? 90 : 120;
+  const Rc = lane ? c.laneX : c.to[0];
+  parts.push(cubic([Rout, yM], [Rout, yM + m / 2], [Rc, yM + m / 2], [Rc, yM + m], 28));
+  const run = connector({ from: [Rc, yM + m], fromDir: [0, 1], to: c.to, toDir: c.toDir, rail: Rc, outRoom: 0, inRoom: lane ? 40 : 0, maxX: c.maxX });
+  parts.push(run.pts);
+  return { pts: join(...parts), y0: run.y0, y1: run.y1, loop: looped };
+}
+
+function line2(a: Pt, b: Pt): Pt[] {
+  const n = Math.max(2, Math.ceil(Math.abs(b[1] - a[1]) / 5));
+  const out: Pt[] = [];
+  for (let i = 0; i <= n; i++) out.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]);
+  return out;
+}

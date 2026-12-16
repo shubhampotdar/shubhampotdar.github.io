@@ -159,3 +159,21 @@ export function signatureTail(t = 0): Pt[] {
   const { loop, plane } = flight(t);
   return unit(join(spline([...M.slice(-3).map(toPx), ...loop], 1), plane));
 }
+
+// ---- v3: the flight (PLAN-v3.md section 6). The plane leaves the signature and flies on as the thread's moving end.
+export const HEADING_DEG = -24;
+const PLANE_PTS: Pt[] = [[-0.2, 0.04], [-0.45, -0.42], [0.62, 0], [-0.3, 0.4], [-0.2, 0.04], [0.62, 0]]; // fold, wing, nose, keel, fold, nose
+
+/** Where the parked plane's fold is, in the slot's unit box: the thread reaches the plane here. */
+export function foldUnit(): Pt {
+  const c = Math.cos(HEADING);
+  const s = Math.sin(HEADING);
+  const [x, y] = PLANE_PTS[0];
+  return [(ORIGIN[0] + (x * c - y * s) * PLANE) / SIGN_W, (ORIGIN[1] + (x * s + y * c) * PLANE) / SIGN_H];
+}
+
+/** The plane in the rider's own frame: fold at the origin, unturned (heading 0), px at the slot's 320px width. */
+export function riderPts(): Pt[] {
+  const [fx, fy] = PLANE_PTS[0];
+  return rounded(PLANE_PTS.map(([x, y]) => [(x - fx) * PLANE, (y - fy) * PLANE] as Pt), 1.2, 1.5);
+}
