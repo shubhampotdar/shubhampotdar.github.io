@@ -4,25 +4,49 @@
     {
       "name": "site-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 4321
     },
     {
       "name": "site-preview",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview"],
+      "runtimeArgs": [
+        "run",
+        "preview"
+      ],
       "port": 4331
     },
     {
       "name": "site-v1",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["scripts/serve-static.mjs", "versions/v1/site", "4330"],
+      "runtimeArgs": [
+        "scripts/serve-static.mjs",
+        "versions/v1/site",
+        "4330"
+      ],
       "port": 4330
+    },
+    {
+      "name": "site-v2",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/serve-static.mjs",
+        "versions/v2/site",
+        "4332"
+      ],
+      "port": 4332
     },
     {
       "name": "thread-spike",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["scripts/serve-static.mjs", "spike", "4174"],
+      "runtimeArgs": [
+        "scripts/serve-static.mjs",
+        "spike",
+        "4174"
+      ],
       "port": 4174
     }
   ]
