@@ -54,7 +54,8 @@ const still = (page) =>
 const toDrawing = async (page, name) => {
   await page.evaluate((n) => {
     const s = window.__thread.segments().find((x) => x.name === n);
-    scrollTo(0, s.box.y + s.box.h / 2 - innerHeight * 0.45);
+    // (a slot taller than 0.4 of the screen, the flow beads on a phone, is centred between the tail and head lines)
+    scrollTo(0, s.box.y + s.box.h / 2 - innerHeight * (s.box.h > 0.4 * innerHeight ? 0.41 : 0.45));
   }, name);
   await page.waitForTimeout(120);
   await still(page);
@@ -77,7 +78,7 @@ const toParked = async (page) => {
   await page.waitForTimeout(150);
   await still(page);
 };
-const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart'];
+const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart', 'reel', 'flow'];
 
 // The exact script from PLAN.md section 12, check 3.
 const THREAD_VS_TEXT = `(() => {
@@ -1131,6 +1132,48 @@ for (const [w, h] of run('final') ? [[1440, 900], [375, 812]] : []) {
   await ctx.close();
 }
 
+// v3 flow (PLAN-v3.md section 8.2): the five beads sit beside the five steps, at every width; on phones the station
+// lies inside the lane. A bead's centre is where the drawing puts it, (i + 0.5) / 5 down its slot, measured on the
+// drawn path: the point of the flow's path nearest that height, on the slot's centre line.
+for (const [w, h] of run('flow') ? SIZES : []) {
+  const ctx = await ctxFor(w, h);
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  await introDone(page);
+  await toDrawing(page, 'flow');
+  const r = (report.flow[`${w}x${h}`] = await page.evaluate(() => {
+    const t = window.__thread;
+    const segs = t.segments();
+    const i = segs.findIndex((x) => x.name === 'flow');
+    const seg = segs[i];
+    const path = document.querySelectorAll('#thread .lines path:not(.rider)')[i];
+    const L = path.getTotalLength();
+    const pts = [];
+    for (let s = 0; s <= L; s += 1) pts.push(path.getPointAtLength(s));
+    const rows = [...document.querySelectorAll('.flow li')].map((li) => {
+      const b = li.getBoundingClientRect();
+      return b.top + scrollY + b.height / 2;
+    });
+    const st = document.querySelector('.station--flow').getBoundingClientRect();
+    const beads = [0, 1, 2, 3, 4].map((k) => {
+      const want = seg.box.y + ((k + 0.5) / 5) * seg.box.h;
+      // the bead's own extent on the path: its points within a bead's height of the centre, and their middle
+      const near = pts.filter((p) => Math.abs(p.y - want) < Math.min(seg.box.h / 10, 30));
+      const ys = near.map((p) => p.y);
+      return ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : NaN;
+    });
+    const off = beads.map((b, k) => Math.round(Math.abs(b - rows[k]) * 10) / 10);
+    // the lane is the row's second column: its last --lane px
+    const row = document.querySelector('.flow-row').getBoundingClientRect();
+    const lw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lane'));
+    const lane = innerWidth < 640 ? { left: Math.round(st.left), right: Math.round(st.right), laneFrom: Math.round(row.right - lw), laneTo: Math.round(row.right) } : null;
+    return { rows: rows.length, off, slot: [Math.round(seg.box.w), Math.round(seg.box.h)], lane };
+  }));
+  r.ok = r.rows === 5 && r.off.every((o) => o <= 6) && (!r.lane || (r.lane.left >= r.lane.laneFrom && r.lane.right <= r.lane.laneTo));
+  log('flow', `${w}x${h}`, JSON.stringify(r));
+  await ctx.close();
+}
+
 // v3 media (PLAN-v3.md sections 7.2, 11, 14): every /v3/ file the page uses exists, matches media.json and its limit,
 // and has width, height and alt; nothing from /v3/ is fetched before the reader scrolls; the Countersign chip plays the
 // loop once and the still comes back. --ship (11.4): no placeholder among the slots the page shows, both rap videos
@@ -1178,7 +1221,7 @@ if (run('media')) {
       [...document.querySelectorAll('img[src*="/v3/"]')].map((i) => ({ src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), alt: !!i.getAttribute('alt')?.trim(), lazy: i.loading === 'lazy' })),
     );
     v.tagsOk = v.tags.length > 0 && v.tags.every((t) => t.w && t.h && t.alt && t.lazy);
-    v.shiftFrames = await page.evaluate(() => [...document.querySelectorAll('.media')].every((f) => Math.abs(f.getBoundingClientRect().width / f.getBoundingClientRect().height - (getComputedStyle(f).aspectRatio.split('/').map(Number).reduce((a, b) => a / b))) < 0.02));
+    v.shiftFrames = await page.evaluate(() => [...document.querySelectorAll('.media')].filter((f) => getComputedStyle(f).aspectRatio !== 'auto').every((f) => Math.abs(f.getBoundingClientRect().width / f.getBoundingClientRect().height - (getComputedStyle(f).aspectRatio.split('/').map(Number).reduce((a, b) => a / b))) < 0.02));
     // the chip: press it, play the loop (fast), and see the still come back
     const chip = page.locator('.media__play').first();
     if (await chip.count()) {

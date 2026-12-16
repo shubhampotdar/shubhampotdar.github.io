@@ -500,6 +500,28 @@ a {
   --wc: var(--wash-yellow);
 }
 
+/* v3: Bombay Decoded, a phone (orange), and the five beads of how a reel gets made: five flat discs down the slot,
+   one per bead, each 0.8 of it and a little out of register (one element: a hard-stopped gradient, repeated) */
+.station[data-draw='reel'] {
+  --wx: 0.28;
+  --wy: 0.1;
+  --ww: 0.44;
+  --wh: 0.8;
+  --wr: 14% 15% 14% 13% / 8% 8% 9% 8%;
+  --wc: var(--wash-orange);
+}
+
+.station[data-draw='flow'] {
+  --wx: 0.05;
+  --wy: 0.006;
+  --ww: 1;
+  --wh: 1;
+  --wr: 0;
+  /* each disc in a tile one bead wide (the bead is min(56px, slot width - 4px)) and a fifth of the slot tall */
+  --wc: radial-gradient(circle closest-side, var(--wash-orange) 0 80%, transparent calc(80% + 0.5px)) center top / min(56px, calc(100cqw - 4px)) 20% repeat-y;
+  container-type: inline-size;
+}
+
 .station[data-draw='plane'] {
   --wx: 0.77;
   --wy: 0.06;
@@ -882,6 +904,11 @@ a {
   .tile__cap {
     margin-top: 0;
   }
+
+  /* Bombay Decoded: a date among the figures, wider than a number */
+  .decoded__intro .tile {
+    grid-template-columns: 108px minmax(0, 1fr);
+  }
 }
 
 /* v3: a role's points, one idea per line, a small faint dot hanging in the margin */
@@ -1145,6 +1172,179 @@ a {
 
 .project .media {
   margin-top: 28px;
+}
+
+/* ---------------------------------------------------------------- v3: Bombay Decoded */
+.decoded__lead {
+  margin-top: 16px;
+  max-width: 34em;
+}
+
+.section--new > .sub {
+  margin-top: 72px;
+}
+
+/* how a reel gets made: five equal rows, and beside them a slot exactly as tall as the list, so each bead sits beside
+   its step */
+.flow-row {
+  margin-top: 28px;
+}
+
+.flow {
+  display: grid;
+  grid-auto-rows: 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hairline);
+}
+
+.flow li {
+  display: grid;
+  grid-template-columns: 24px 96px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 72px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.flow__n {
+  color: var(--ink-faint);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow__name {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.flow__line {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.row > .station--flow {
+  width: 72px;
+  aspect-ratio: auto;
+  align-self: stretch;
+  margin: 0;
+}
+
+/* Reel Studio: words on the left, one tall frame on the right */
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 40px;
+  align-items: start;
+}
+
+.studio__frame {
+  width: 200px;
+}
+
+/* top reels: the biggest first, two small ones stacked beside it */
+.reels {
+  display: grid;
+  padding: 0;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+  max-width: 480px;
+  margin-top: 24px;
+  list-style: none;
+}
+
+.reel-card--big {
+  grid-row: 1 / 3;
+}
+
+.reel-card__in {
+  display: block;
+  position: relative;
+  height: 100%;
+  margin: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.reel-card--big .reel__cover {
+  aspect-ratio: 9 / 16;
+}
+
+.reel-card--small .reel__cover {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+@media (hover: hover) {
+  a.reel-card__in {
+    transition: transform 0.16s ease;
+  }
+
+  a.reel-card__in:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* the badge: a white sticker on the cover, the loudest thing in the section */
+.badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 12px 6px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.badge b {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.badge__views {
+  font-weight: 500;
+}
+
+.reel-card--big .badge {
+  padding: 7px 16px 8px 13px;
+  font-size: 17px;
+}
+
+.reel-card--big .badge b {
+  font-size: 34px;
+}
+
+.badge__tri {
+  align-self: center;
+  width: 0;
+  height: 0;
+  border-top: 0.32em solid transparent;
+  border-bottom: 0.32em solid transparent;
+  border-left: 0.5em solid currentColor;
+}
+
+.reels__titles {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
 }
 
 /* ---------------------------------------------------------------- media: a picture in a frame that never shifts */
@@ -1506,6 +1706,82 @@ a {
 }
 
 /* phone: the tag sits above the organisation, so a long name keeps the card's full width */
+@media (max-width: 639px) {
+  .section--new > .sub {
+    margin-top: 56px;
+  }
+
+  .flow li {
+    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: 2px;
+  }
+
+  .flow__n {
+    grid-row: 1 / 3;
+    align-self: start;
+    padding-top: 2px;
+  }
+
+  .flow__line {
+    grid-column: 2;
+  }
+
+  /* the one station that lives in the lane, beside its list */
+  .row > .station--flow {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    width: 28px;
+    margin: 0;
+  }
+
+  .flow-row > .text {
+    grid-row: 1;
+  }
+
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .studio__frame {
+    width: 150px;
+  }
+
+  .badge {
+    left: 8px;
+    bottom: 8px;
+    padding: 4px 9px 5px 8px;
+    font-size: 8px;
+  }
+
+  .badge b {
+    font-size: 15px;
+  }
+
+  .reel-card--small .badge {
+    flex-wrap: wrap;
+    row-gap: 1px;
+  }
+
+  .reel-card--small .badge__views {
+    flex-basis: 100%;
+    padding-left: calc(0.5em + 5px);
+    font-size: 9px;
+  }
+
+  .reel-card--big .badge {
+    padding: 6px 12px 7px 10px;
+    font-size: 13px;
+  }
+
+  .reel-card--big .badge b {
+    font-size: 26px;
+  }
+}
+
 @media (max-width: 639px) {
   .project + .project {
     margin-top: 56px;

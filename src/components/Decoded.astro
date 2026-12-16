@@ -1,11 +1,102 @@
 ---
+// Bombay Decoded: the page, how a reel gets made (the steps as a list, and beside them the thread strings one bead per
+// step down the rail), Reel Studio, and the top reels as a mosaic that puts the biggest number first.
 import { site } from '../data/site';
+import Figures from './Figures.astro';
+import Media from './Media.astro';
+import Points from './Points.astro';
+import Station from './Station.astro';
+
+const d = site.decoded;
+const cover = (title: string | null, badge: string) =>
+  title ? `Cover of the Bombay Decoded reel “${title}”, ${badge} views.` : `Cover of a Bombay Decoded reel, ${badge} views.`;
 ---
 
 <section class="section section--new" id="decoded" aria-labelledby="decoded-title">
-  <div class="row section__head">
+  <div class="row decoded__intro">
     <div class="text">
-      <h2 class="statement" id="decoded-title">{site.decoded.title}</h2>
+      <h2 class="statement" id="decoded-title">{d.title}</h2>
+      <p class="project__line decoded__lead">{d.lead}</p>
+      <Figures figures={d.figures} tint={d.tint} />
+      <p class="project__links">
+        <a href={d.link.href} rel="noopener">
+          {d.link.label}<span class="arrow" aria-hidden="true">{' →'}</span>
+        </a>
+      </p>
+    </div>
+    <Station draw="reel" size="company" />
+  </div>
+
+  <div class="row sub">
+    <div class="text">
+      <h3 class="project__name" id="flow-title">{d.flow.title}</h3>
+      <p class="project__line">{d.flow.line}</p>
     </div>
   </div>
+  <div class="row flow-row">
+    <div class="text">
+      <ol class="flow" aria-labelledby="flow-title">
+        {
+          d.flow.steps.map((s, i) => (
+            <li>
+              <span class="flow__n" aria-hidden="true">
+                {i + 1}
+              </span>
+              <span class="flow__name">{s.name}</span>
+              <span class="flow__line">{s.line}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+    <Station draw="flow" size="flow" />
+  </div>
+
+  <div class="row sub">
+    <div class="text studio">
+      <div class="studio__text">
+        <h3 class="project__name">{d.studio.title}</h3>
+        <p class="project__line">{d.studio.line}</p>
+        <Points points={d.studio.points} />
+      </div>
+      <Media item={d.studio.media} class="studio__frame" />
+    </div>
+  </div>
+
+  {
+    d.reels.show && (
+      <div class="row sub">
+        <div class="text">
+          <h3 class="project__name" id="reels-title">{d.reels.title}</h3>
+          <ul class="reels" aria-labelledby="reels-title">
+            {d.reels.items.map((r, i) => {
+              const inner = (
+                <>
+                  <Media item={{ slot: r.slot, alt: cover(r.title, r.badge) }} class="reel__cover" />
+                  <span class="badge" aria-hidden="true">
+                    <span class="badge__tri" />
+                    <b>{r.badge}</b> <span class="badge__views">{d.reels.views}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li class:list={['reel-card', `reel-card--${i ? 'small' : 'big'}`]}>
+                  {r.href ? (
+                    <a href={r.href} target="_blank" rel="noopener" class="reel-card__in">
+                      {inner}
+                    </a>
+                  ) : (
+                    <figure class="reel-card__in">{inner}</figure>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {d.reels.items.some((r) => r.title) && (
+            <ol class="reels__titles">{d.reels.items.filter((r) => r.title).map((r) => <li>{r.title}</li>)}</ol>
+          )}
+        </div>
+      </div>
+    )
+  }
 </section>

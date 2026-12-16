@@ -590,6 +590,109 @@ function chart(t = 0): Pt[] {
   );
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// v3, Bombay Decoded: a phone held upright, a reel playing on it. In through the top edge, once round the phone, down
+// to the play triangle, round it, then the two caption bars, and out through the foot.
+function reel(t = 0): Pt[] {
+  const L = 0.31;
+  const R = 0.69;
+  const T = 0.1;
+  const B = 0.9;
+  // the reaction: the triangle swells once, and the captions step up a line and settle back
+  const sw = 1 + 0.32 * kick(t, 0.32);
+  const up = -0.055 * (live(t) ? ss(t / 0.25) * (1 - ss((t - 0.55) / 0.35)) : 0);
+  const tc: Pt = [0.55, 0.425]; // the triangle's centre
+  const tri = (p: Pt): Pt => [tc[0] + (p[0] - tc[0]) * sw, tc[1] + (p[1] - tc[1]) * sw];
+  const A = tri([cx, 0.35]);
+  const Bv = tri([cx, 0.5]);
+  const C = tri([0.635, 0.425]);
+  const b1 = 0.66 + up;
+  const b2 = 0.73 + up;
+  // the spine runs straight down the middle of the screen: the triangle and the two captions hang on it
+  const bar = (y: number, l: number, r: number) => path([[cx, y], [l, y], [r, y], [cx, y]], 0.004);
+  return join(
+    line([cx, 0], [cx, T]),
+    path([[cx, T], [R, T], [R, B], [L, B], [L, T], [cx, T]], 0.06),
+    line([cx, T], A),
+    path([A, C, Bv, A, Bv], 0.008),
+    line(Bv, [cx, b1]),
+    bar(b1, 0.38, 0.62),
+    line([cx, b1], [cx, b2]),
+    bar(b2, 0.42, 0.58),
+    line([cx, b2], [cx, 1]),
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// v3, how a reel gets made: five beads down the rail, one beside each step of the list (PLAN-v3.md section 8.2). The
+// slot is as tall as the list, so the drawing works in px of its slot: bead i is centred at (i + 0.5) / 5 of the
+// height and g px across. Each bead is a unit-box picture entered at its top centre and left at its bottom centre:
+// a magnifying glass, a page with two lines, a drop of paint, a clapperboard, a paper plane.
+const BEADS: (() => Pt[])[] = [
+  // research: a magnifying glass. Round the lens, back down its right side to the handle, out and back, on round to
+  // the foot of the lens, and down
+  () =>
+    join(
+      line([cx, 0], [cx, 0.08]),
+      arc(cx, 0.38, 0.3, 0.3, -90, 270, 1, 0),
+      arc(cx, 0.38, 0.3, 0.3, -90, 45, 1, 0),
+      path([[cx + 0.212, 0.592], [0.86, 0.86], [cx + 0.212, 0.592]], 0.01),
+      arc(cx, 0.38, 0.3, 0.3, 45, 90, 1, 0),
+      line([cx, 0.68], [cx, 1]),
+    ),
+  // script: a page with two lines, both drawn out from its left edge and back
+  () =>
+    path(
+      [[cx, 0], [cx, 0.06], [0.8, 0.06], [0.8, 0.94], [0.2, 0.94], [0.2, 0.06], [cx, 0.06], [0.2, 0.06], [0.2, 0.36], [0.64, 0.36], [0.2, 0.36], [0.2, 0.6], [0.56, 0.6], [0.2, 0.6], [0.2, 0.94], [cx, 0.94], [cx, 1]],
+      0.02,
+    ),
+  // style: a drop of paint. Down its right side from the point, round the foot and up the left to the point, then down
+  // the right side again and out of the foot
+  () => {
+    const right = cubic([cx, 0.04], [0.6, 0.2], [0.8, 0.38], [0.8, 0.62], 16);
+    const foot = arc(cx, 0.62, 0.3, 0.3, 0, 180, 1, 0);
+    const left = right.map(([x, y]) => [1 - x, y] as Pt).reverse();
+    return join(line([cx, 0], [cx, 0.04]), right, foot, left, right, arc(cx, 0.62, 0.3, 0.3, 0, 90, 1, 0), line([cx, 0.92], [cx, 1]));
+  },
+  // build: a clapperboard, its arm open
+  () => {
+    const H: Pt = [0.14, 0.44]; // the hinge
+    const H2: Pt = [0.12, 0.33];
+    const E1: Pt = [0.84, 0.08];
+    const E2: Pt = [0.87, 0.19];
+    const M: Pt = [cx, H2[1] + ((E1[1] - H2[1]) * (cx - H2[0])) / (E1[0] - H2[0])];
+    return path([[cx, 0], M, E1, E2, H, H2, M, H2, H, [0.86, 0.44], [0.86, 0.92], [0.14, 0.92], H, [0.14, 0.92], [cx, 0.92], [cx, 1]], 0.015);
+  },
+  // post: a paper plane, sent off
+  () => {
+    const N: Pt = [0.9, 0.1];
+    const Lw: Pt = [0.08, 0.46];
+    const F: Pt = [0.42, 0.58];
+    const Bt: Pt = [0.56, 0.9];
+    const M: Pt = [cx, Lw[1] + ((N[1] - Lw[1]) * (cx - Lw[0])) / (N[0] - Lw[0])];
+    return path([[cx, 0], M, N, Bt, F, Lw, M, Lw, F, N, Bt, [cx, 1]], 0.008);
+  },
+];
+
+function flow(t = 0, shape: Shape = { w: 72, h: 400 }): Pt[] {
+  const { w, h } = shape;
+  const x0 = w / 2;
+  const g = Math.min(56, w - 4);
+  const arrows = w >= 48;
+  const out: Pt[] = [[x0, 0]];
+  BEADS.forEach((bead, i) => {
+    // the reaction: the beads hop in turn, 1 to 5, like a signal passing down the line
+    const dy = live(t) ? -0.22 * g * hop((t - i * 0.13) / 0.36) : 0;
+    const cy = ((i + 0.5) / 5) * h + dy;
+    const top: Pt = [x0, cy - g / 2];
+    out.push(...line(out[out.length - 1], top, 3));
+    if (arrows) out.push(...rounded([top, [x0 - 6, top[1] - 6], top, [x0 + 6, top[1] - 6], top], 0.5, 1.5));
+    out.push(...bead().map(([u, v]) => [x0 + (u - 0.5) * g, cy + (v - 0.5) * g] as Pt));
+  });
+  out.push(...line(out[out.length - 1], [x0, h], 3));
+  return out.map(([x, y]) => [x / w, y / h] as Pt);
+}
+
 // Closer: the signature and the paper plane, in their own module (signature.ts).
 
 export const DRAWINGS: Record<string, Drawing> = {
@@ -604,6 +707,8 @@ export const DRAWINGS: Record<string, Drawing> = {
   cap: { pts: cap, ms: 850, enter: 'top' },
   doc: { pts: doc, ms: 700, enter: 'top' },
   chart: { pts: chart, ms: 800, enter: 'top' },
+  reel: { pts: reel, ms: 700, enter: 'top' },
+  flow: { pts: flow, ms: 900, enter: 'top' },
   // v3: no longer the end: the plane flies on from the middle of the page (engine.ts, fly)
   plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', wobble: 0.4, washFrom: 0.86 },
   end: { pts: end, ms: 700, enter: 'top', final: true },
