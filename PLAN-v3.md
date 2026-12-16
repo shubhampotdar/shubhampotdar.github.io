@@ -1,306 +1,435 @@
 # One thread, more of him: the v3 spec
 
-v2 is a thread that draws his career and signs his name at the end. v3 has the same thread on the same page, and the page now tells more of him. Experience comes first, shorter and clearly split into full-time jobs and internships. Then the thread signs his name **in the middle** of the page. The paper plane it folds into flies on, down into what he is building now, his Instagram page, and his music.
+v2 is a thread that draws his career and signs his name at the end. v3 keeps that thread and that page, and tells more of him. The career comes first, in half the words, with full-time jobs and internships clearly apart. The thread then signs his name **in the middle** of the page. The paper plane it folds into takes off and flies down into what he is building now, his Instagram page, and his music.
 
-Shubham’s own words are in `reference/v3-request.md`. That file is the brief; this one is the build spec. Read `PLAN.md` (v1) and `PLAN-v2.md` first. Where they disagree with this file, this file wins. Every word on the page is in `CONTENT-v3.md`.
+- The brief, in Shubham’s words: `reference/v3-request.md`. Section 1 below maps its twelve points to this spec.
+- Every word on the page: `CONTENT-v3.md`.
+- Read `PLAN.md` (v1) and `PLAN-v2.md` first. Where they disagree with this file, this file wins.
 
 ## 0. Ground rules
 
-- **v2 is live and frozen.** `main`, tag `v2.0`, `gh-pages`, and the built copies in `versions/` must not change. Work on branch `v3` (checked out), preview on http://localhost:4331 (`npm run build && npm run preview`), compare with v2 on http://localhost:4332 (launch config `site-v2`). Commit with `isogit commit . "message"`. Never push, publish, run `scripts/publish.mjs` or republish an artifact: shipping is Shubham’s word, and `CLAUDE.md` has the steps.
+- **v2 is live and frozen.** `main`, tag `v2.0`, `gh-pages` and the built copies in `versions/` must not change. Work on branch `v3` (checked out). Preview on http://localhost:4331 (`npm run build && npm run preview`). Compare with v2 on http://localhost:4332 (launch config `site-v2`). Commit with `isogit commit . "message"`. Never push, never run `scripts/publish.mjs`, never publish or republish an artifact. Shipping is Shubham’s word; `CLAUDE.md` has the steps.
 - **Decide, don’t ask.** List what you decided in each stage report.
-- **Cut rather than cheapen** (as in v2). Every new section has to feel as quiet and considered as the experience section does today. Each risky idea below names a plainer fallback. Use the fallback the moment the idea can’t be made flawless, and say so.
-- **Never invent a fact.** `[OWED: …]` items in `CONTENT-v3.md` stay as placeholders (or are left out, as that file says) until the real words arrive.
-- Environment as before: no `git` or `python3` (use `isogit`, `uv`), Node 22, real Chrome through the project’s Playwright, `sharp` is available (it comes with Astro), **there is no ffmpeg**: video arrives already encoded (section 7.3).
+- **Cut rather than cheapen.** Each risky idea below names a plainer fallback. Take the fallback as soon as the idea can’t be made flawless, and say so in the report.
+- **Never invent a fact.** `[OWED]` items in `CONTENT-v3.md` are left out of the page exactly as that file says, until the real thing arrives.
+- **The bar is a phone.** Every section has to feel right at 375 wide before it is done. Section 12 lists what phones deliberately do not get.
+- Environment: no `git`, no `python3` (use `isogit`, `uv`). Node 22. Real Chrome through the project’s Playwright. `sharp` is installed (it comes with Astro). There is no ffmpeg on the PATH, but one sits at `~/.claude/skills/reel-studio/node_modules/ffmpeg-static/ffmpeg` (6.0) and works.
 
-## 1. What stays
+## 1. The request, point by point
 
-The type, the Notion look, the tokens, night mode, the portrait with its draw-in and unravel, the rail on the right and the 44px phone lane, the washes, the sway and the thread’s play, the pinned company bar, the reactions, the footer’s measured length, the privacy rules, and the feeling that the page is quick and quiet. All of v2’s rules (`PLAN-v2.md` section 2) still hold:
+| # | He asked for | Where |
+| --- | --- | --- |
+| 1 | Less text in each experience: short, quick, crisp | 4.1; copy in `CONTENT-v3.md` §3. The `words` check holds it to 320 words (v2: 839) |
+| 2 | Internships clearly apart from real jobs | 4.2. The `split` check |
+| 3 | A section after experience for what he is building, with images or GIFs from the two sessions | 7. Assets in hand: 11.5 |
+| 4 | Bombay Decoded as an automated Claude channel, with a short flow diagram | 8.1, 8.2 |
+| 5 | Three top reels with the view counts highlighted (500K+, 100K, 99.1K), placeholders for now | 8.4 |
+| 6 | 8K+ followers within a month | 8.1 (a figure tile) |
+| 7 | Two rap videos in reel shape: engineer by day, rapper by night | 9.1 |
+| 8 | The signature and “Let’s talk” in the middle, with “Scroll more to see what I’m working on” | 5 |
+| 9 | The plane flies down into what he is building, nicely exaggerated | 6 (the flight), 7.1 (the big figures) |
+| 10 | MACD: his father made ₹3 lakh in a week with it | 7.1, the headline figure |
+| 11 | The Instagram page: started Nov 2026, 8K in a month, top reels, the Reel Studio kit, the flowchart | 8 |
+| 12 | Then the rapper section and its two videos | 9.1 |
 
-1. One thread.
-2. It slides along its own path.
-3. Scroll places it; time only adds short, decaying life.
-4. It never touches text. **v3 widens “text” to include media:** images, videos, the flow chips and the reel cards (section 6).
-5. Colour is flat, quiet and sits behind the line.
-6. Still at rest.
+Also asked: keep the current version untouched (section 0, and the `frozen` check).
 
-Put v2 (4332) and v3 (4331) side by side often. If v2 feels calmer at a point where v3 changed nothing, v3 has a regression there.
+## 2. What stays
 
-## 2. The page, top to bottom
+The type, the Notion look, the tokens, night mode, the portrait with its draw-in and unravel, the rail on the right and the 44px lane on phones, the washes, the sway and the thread’s play, the pinned company bar, the reactions, the measured length in the footer, the privacy rules, and the feeling that the page is quick and quiet. v2’s six rules (`PLAN-v2.md` section 2) all hold, with two notes:
 
-| # | Section | id | Thread drawing (wash) | What it is for |
-| --- | --- | --- | --- | --- |
-| 1 | Hero | `hero` | the portrait (yellow disc) | unchanged |
-| 2 | About | `about` | none | unchanged |
-| 3 | Experience, full-time | `experience` | coin (yellow), table (blue), laptop (purple), padlock (red), globe (green), trophy (orange) | shorter copy |
-| 4 | Internships and student roles | `early` | blocks (pink), cup (brown), cap (purple) | visibly a different kind of thing |
-| 5 | Let’s talk, mid-page | `contact` | the signature, then the paper plane (blue) | the pause: his name, a way to reach him, and “scroll more” |
-| 6 | Things I’m building right now | `building` | the plane’s flight, then a signed page (green) and a crossing chart (yellow) | show-off, big and short |
-| 7 | Bombay Decoded | `decoded` | a phone playing a reel (orange); on desktop the thread also draws the flow | proof he ships with Claude, and that it works (8K+ in a month) |
-| 8 | By night | `night` | a microphone (pink), whose cable ends in a knot | his creative side |
-| 9 | Footer | | | links and the thread’s length |
+- **Rule 4, the thread never touches text, now covers media.** Images, videos, reel cards and play buttons count as text.
+- **Rule 6, still at rest, covers media too.** Nothing on the page loops or autoplays. A video moves only because the reader pressed play.
 
-### The scroll story, in one paragraph
+Keep v2 (4332) and v3 (4331) side by side. Where v3 changed nothing, the two must feel the same.
 
-The portrait unwinds into his career as before, now half as many words per job. Below the full-time jobs, the page clearly shifts down a gear: smaller cards with grey tags, the internships. The thread then comes to the centre of the page and signs “Shubham” under “Let’s talk.”, which is v2’s ending, word for word. A quiet line says *Scroll more to see what I’m working on*. As the reader does, the paper plane lifts off the signature, loops once, and flies down the rail, trailing the thread behind it. Where it lands, the thread draws a signed page for Countersign and a chart whose two lines cross for the MACD report, then a phone playing a reel for Bombay Decoded. On desktop it also knits the five boxes of the reel pipeline. It ends on a microphone for the rap videos, the cable trailing off into a small knot, the same knot the thread started with under the portrait.
+## 3. The page, top to bottom
 
-## 3. Experience (sections 3 and 4)
+| # | Section | id | Thread drawing (wash) |
+| --- | --- | --- | --- |
+| 1 | Hero | `hero` | the portrait (yellow disc) |
+| 2 | About | `about` | none |
+| 3 | Experience, full-time | `experience` | coin (yellow), table (blue), laptop (purple), padlock (red), globe (green), trophy (orange) |
+| 4 | Internships and student roles | `early` | blocks (pink), cup (brown), cap (purple) |
+| 5 | Let’s talk | `contact` | the signature and the paper plane (blue) |
+| 6 | Things I’m building right now | `building` | the plane lands; `doc` (green), `chart` (yellow) |
+| 7 | Bombay Decoded | `decoded` | `reel` (orange); `flow`, five beads on the rail (orange) |
+| 8 | By night | `night` | `mic` (pink) |
+| 9 | Footer | | `end`: the loose end and its knot, beside the sentence that gives the thread’s length |
 
-### 3.1 Shorter
+**The scroll story.** The portrait unwinds into his career as it does today, in half the words. Under the three companies the page drops a gear: small grey cards, each tagged `Internship` or `Student role`. Then the page opens up. “Let’s talk.” stands alone on the screen, and the thread comes to the centre and signs *Shubham* under it, which is v2’s ending moved to the middle. A quiet line says *Scroll more to see what I’m working on*. The reader scrolls, and the plane lifts off the end of the signature, banks over the thread it came in on, loops once and dives down the rail, pulling the thread behind it. Where it lands, the thread draws a signed page for Countersign and a chart whose two lines cross for the MACD Monitor. Further down it draws a phone playing a reel, and then the reel pipeline itself: five small pictures strung down the rail like beads, one beside each step. It draws a microphone for the music. Its cable runs on down the page and ends in a small knot beside the footer’s last sentence: *Drawn with a single thread, 9.1 m long.*
 
-The copy is in `CONTENT-v3.md`. Structural changes:
+**Headings.** Career sections keep v2’s small muted labels (`Experience`, `Internships and student roles`). The three new sections open with a statement instead: an `h2` at `--fs-section` (new token, `clamp(30px, 3.4vw, 44px)`, weight 700, letter-spacing −0.02em). The page visibly changes voice, from what he has done to what he is doing.
 
-- A role no longer has an `items` grid of heading and paragraph. It has `points: string[]` (at most four), shown as a tight list: 17px body, line-height 1.5, 10px between points, a 4px ink-muted dot as the marker. This replaces `Items.astro` inside roles. Keep `Items.astro` only if something else still uses it; otherwise delete it.
-- Figures (the tinted tiles) stay; they are what a skimmer reads.
-- Footnotes are gone (the useful ones became points).
-- Rippling loses its intern phase (it moves to section 4) and keeps its three full-time phases, each with its drawing.
-- **Rows must stay at least as tall as their station.** Shorter text means a phase’s text can end before its drawing does. Give `.row` `min-height` equal to its station’s height plus the station’s margins, so drawings never crowd the next heading. Then check the stations at rest on the contact sheet and in the band checks (section 9).
+## 4. Experience
 
-Target: the experience section is at most **55%** of its v2 height at 1440 (v2: 4,567px) and at most **60%** at 375. Measure and report it.
+### 4.1 Shorter
 
-### 3.2 Full-time versus internships: the visual split
+- A role no longer has a grid of headings with paragraphs. It has `points: string[]`, three or four, shown as a plain list: 17px, line-height 26px, 8px between points, a 4px `--ink-faint` dot as the marker, hanging 16px. `Items.astro` goes; add `Points.astro`.
+- Figures (the tinted tiles) stay exactly as they are. They are what a skimmer reads.
+- Footnotes go.
+- Rippling keeps three phases (SWE 2, SWE Full Stack, SWE UI), each with its drawing. Its intern phase moves to 4.2, and its meta starts at `Jun 2020`.
+- **A row is never shorter than its drawing.** With less text, a phase’s text can end before its drawing does. Give each `.row` that holds a station `min-height: calc(var(--station-h) + 48px)` (set `--station-h` per station size), so a drawing never crowds the next heading.
+- About’s lead is shorter too (`CONTENT-v3.md` §2).
 
-Full-time jobs keep v2’s open layout: big company name (`--fs-company`), role, meta, line, figure tiles, points, and the pinned bar. Nothing boxes them in.
+Targets, enforced by the `words` check: `#experience` holds at most **320 words** (v2: 839), and is at most **60%** of its v2 height at each width. v2 heights, measured: 4,567px at 1440, 4,933 at 1024, 5,334 at 768, 7,700 at 375.
 
-Internships and student roles are visibly a different kind of thing:
+### 4.2 Full-time and internships look like different things
 
-- A section break first: the label row `Internships and student roles` with a hairline above it spanning the text column, and 96px of air above that (64px on phones).
-- Each entry is a **card**: `--paper-warm` fill, 12px radius, 20px/24px padding, no border, no shadow. Organisation at 20px/600, role at 15px, meta muted, then the one line. A small grey tag sits in the card’s top-right corner, in Notion’s default tag style: `--fill-strong` background, 12px/500, 2px 8px, radius 4px. It reads `Internship` or `Student role`.
-- Cards are stacked with 16px gaps, each one in a normal `.row` with its small station beside it (desktop) or above it in the lane (phone), as `EarlyRole` does now. The thread knits blocks, cup and cap beside the cards.
-- The SRM student roles: one quiet line under the cards, no card, no tag (copy in `CONTENT-v3.md`).
-- Section 3’s label gets the muted sub-label `Full-time` (desktop: on the same baseline, 16px to the right of `Experience`; phone: under it).
+Full-time jobs keep v2’s open layout: the company name at `--fs-company`, role, meta, one line, the tiles, the points, and the pinned bar. Nothing boxes them in. The `Experience` label gains a muted `Full-time` after it (same baseline, 12px to the right, 14px/500, `--ink-muted`).
 
-So a skimmer sees big open chapters, then a clear break, then small grey cards. Even without reading a word, they can tell full-time from internship.
+Internships and student roles:
 
-The pinned company bar stays for the three full-time companies only.
+- **A clear break.** 96px of air above the section (64px on phones), then a hairline across the text column, then the label `Internships and student roles`.
+- **Cards.** Each entry is a card in the text column: `--paper-warm` fill, 12px radius, padding 20px 24px (16px 18px on phones), no border, no shadow. Inside: the organisation at 20px/600, the role at 15px/500, the meta in `--ink-muted`, then the one line at 15px. In the card’s top-right corner, a tag in Notion’s grey tag style (`--fill-strong` fill, 12px/500, padding 2px 8px, radius 4px): `Internship` or `Student role`.
+- 16px between cards. Each card is a normal `.row` with its small station (`station--early`), so the thread still knits blocks, cup and cap beside them.
+- The SRM student roles: one quiet line under the cards, no card and no tag.
+- The pinned company bar serves the three full-time companies only.
 
-## 4. The middle: Let’s talk (CONTENT-v3 §5)
+A reader who reads nothing still sees it: three big open chapters, a break, then three small grey cards with tags.
 
-### 4.1 Layout
-
-- v2’s closer, moved to sit between `early` and `building`, with its words unchanged.
-- It becomes a pause in the scroll: `min-height: 92svh` (`92vh` fallback), content centred vertically, 120px of air above (`early` ends) and 40px below the hint.
-- Under the signature slot, 28px down: the hint `Scroll more to see what I’m working on`, at 15px in `--ink-muted`, centred, with a 10px down chevron drawn in CSS (two borders, rotated) 6px under it. The hint is plain text with no motion of its own; the plane is the motion. It is a real `<p>`, so the thread routes around it like any text.
-- The nav’s `Contact` and both `Get in touch` buttons still point here (`#contact` / mailto).
-
-### 4.2 The signature, written mid-page
-
-In v2 the signature is written over the last 300px of scroll, finished 24px before the page’s end (`SIGN_SCROLL`, `SIGN_DONE` and `maxLow` in `engine.ts` `build()`). In v3 it has to finish while the section is on screen:
-
-- Let `Y_done` be the scroll position at which the signature slot’s bottom edge sits at **64%** of the viewport height (`stableVh('lvh')`, as now). The signature is written over `S = min(300, …)` px of scroll ending at `Y_done`. Same easing, same `headAt` mapping, only the anchor changes from `maxLow` to `Y_done`.
-- Its wash still waits for the plane (`Drawing.washFrom`).
-- The reader should see the name written while “Let’s talk.” is centred on screen. Check it with a film strip at 1440 and 375 (`film.mjs … sign`).
-
-### 4.3 The plane flies
-
-This is the new centrepiece. Scroll drives it the whole way, so it reverses exactly.
-
-- **Parked.** Once written, the plane sits at the end of the signature exactly as in v2 and answers “Email me” with its dart, also as in v2.
-- **Take-off.** The next connector (signature → the first drawing in `building`) begins at the point where the plane starts in the signature drawing, which is the end of the loop. That is where the v2 dart already cuts the path (`Drawing.moves`, `signatureTail`, the cut `restD`). As the head line moves along this connector, the plane portion is drawn on its own path (class `rider`), **moved with one `transform` attribute** (`translate(x y) rotate(a)`) so that its nose sits on the connector’s current head point and points along the connector’s tangent. Smooth the tangent over ±12px of path to stop jitter in the loop. The thread behind it is the connector itself, drawn by the usual dash, so the plane trails the thread out of the signature.
-- **The route.** The connector leaves along the plane’s heading (up and to the right), makes **one loop-the-loop**, then joins the rail and runs down it to the first building drawing. Loop diameter: 64px on desktop, 28px in the phone lane. Use `route.ts`’s `loopPoints`, and pick the side and place with the same `clear()` test, so no loop or plane comes near text. On phones the take-off is short: the plane is already near the lane, and the loop happens in the lane below the signature, beside the hint.
-- **Landing.** Over the last 80px of the connector the plane scales from 1 to 0 about its nose, so it seems to dive into the first stroke of the Countersign drawing. Scrolling back reverses all of it: the plane rises, flies back up, loops and parks.
-- **The wash** behind the parked plane fades as the plane leaves (`k` falls to 0 over the connector’s first 60px).
-- **The rider’s size** is the plane’s size in the signature (`station--plane`). On phones it must also fit the lane: scale it to at most 28px across while on the rail.
-- **Reduced motion:** the plane stays parked and the connector is drawn complete, as everything is.
-- **No JavaScript:** no thread at all, as now.
-- Cost: one `setAttribute('transform', …)` per frame while the head is on this connector, and none at rest.
-
-**Fallback** if the rider can’t be made smooth at 4x CPU or can’t clear text at every width: the plane stays parked, and the connector leaves its nose in a single loop-the-loop. Report it.
-
-### 4.4 Finality moves
-
-v2 marks the plane as `final` (the thread ends there, `RAMP` pulls the head line to the bottom edge for it). In v3 the final drawing is the **microphone** (section 6.4). The ramp logic is unchanged and now works for the mic. Make sure the mic is complete at the page’s maximum scroll on a phone with the toolbar hidden, as v2 made sure of the plane.
-
-## 5. Things I’m building right now (CONTENT-v3 §6)
+## 5. The middle: Let’s talk
 
 ### 5.1 Layout
 
-Label row `Things I’m building right now`. Then two project blocks, each a `.row`:
+- v2’s closer, with its words unchanged, moved between `early` and `building`.
+- It is a title card. `min-height: 84svh` (`84vh` fallback), content centred, `margin-top: var(--gap-section)`, and at least 160px of clear space under the hint (120px on phones): the plane needs that room.
+- Under the signature slot, 28px down: the hint *Scroll more to see what I’m working on*, a real `<p>`, 15px, `--ink-muted`, centred. 8px under it, a 9px chevron pointing down, drawn with two CSS borders. Nothing here moves by itself; the plane is the motion.
+- The nav’s `Contact` and both `Get in touch` buttons still land here.
+- On phones the section keeps `padding-right: var(--lane)`, as now.
 
-- **Text column:** project name at `--fs-company` (the size of a company name, so the work reads as equal to a job). Under it, the one-liner at the lead size. Then the **headline** if there is one: a figure at display weight, 56px desktop / 44px phone, with its caption under it in 15px muted. That is the “nicely exaggerated” part. Then up to three points (the experience list style) and a quiet text link (`View on GitHub →` or `Open demo →`) if one exists.
-- **Media** under the text, full text-column width, in a frame: 12px radius, 1px `--hairline` border, `--paper-warm` behind it while it loads, `aspect-ratio: 16 / 10` reserved so nothing shifts. A screenshot (`<img>`) or a silent loop (`<video muted playsinline loop>`, section 7.3) with the screenshot as its poster.
-- **Station** beside the heading (desktop) / above it in the lane (phone), `station--company` size.
+### 5.2 The signature, written while it is on screen
 
-Order: Countersign, then the MACD crossover report. MACD’s headline is `₹3 lakh` with *My father made this in a single week using it.*, the line Shubham asked for. Its fine print (`Not investment advice…`) sits under its points at 12px, muted. Countersign’s headline slot is empty until the Countersign session gives an honest number; leave it out rather than invent one.
+In v2 the signature is tied to the end of the page (`SIGN_SCROLL`, `SIGN_DONE` and `maxLow` in `build()`). Mid-page it is tied to its own slot. With `box` the slot’s box in document pixels and `vh` the stable viewport height:
 
-### 5.2 The drawings
+```
+S        = min(300, 0.34 * vh)                 // px of scroll the writing takes
+drawEnd  = box.y + box.h + 0.08 * vh           // head-line position at which the name is finished
+bandEnd  = max(from[1] + 40, drawEnd - S)      // head-line position at which writing starts
+```
 
-Add these to `drawings.ts`, each one continuous line, `pts(t)` with t = 0 and t = 1 the rest pose, in the house manner (retraced edges, `kit.warp` wobble).
+The head line rides at 72% of the viewport, so the name is finished when the slot’s bottom edge is at 64% of the screen, with “Let’s talk.” in view above it, and the writing starts as the slot comes on screen. The signature’s tail band is `[bandEnd, drawEnd]`, as now. Delete `SIGN_DONE` and the `maxLow` branch.
 
-| Name | Drawing | Wash | Reaction (600–900ms, ends at rest) |
+Everything else about the signature is v2’s: the underline sweeping in from the right, the wash waiting for the plane, the dart when “Email me” is pressed (only while the plane is parked, 6.2).
+
+## 6. The flight
+
+The centrepiece of v3. Scroll drives all of it, so it reverses exactly. I sketched the route over the live v2 page at 1440 and 375 before writing this; the numbers below are the ones that looked right.
+
+### 6.1 What the reader sees
+
+The plane sits at the end of the signature. As the reader scrolls on, it leaves along the way it already points, up and to the right. It climbs over the thread that came down the rail, crossing it once, tips over the top, and dives. On tablets and desktops it loops once on the way down. Then it runs down the rail to the first drawing of `building` and shrinks into that drawing’s first stroke. All the way, the thread is paid out behind it, so the plane really is the thread’s moving end. Scroll back and it flies home.
+
+### 6.2 How it is built
+
+The plane is already separable. In `signature.ts` its strokes are `[fold, wing, nose, keel, fold, nose]`, and the thread reaches the plane at `fold`. The v2 dart already cuts the path and redraws its end on a second path (`Drawing.moves`, `stillOf`, `act.part` in `engine.ts`). The flight uses the same idea:
+
+- **A new segment, the flight connector,** follows the signature. It starts at `fold` (not at the nose), heading along the plane’s `HEADING` (−24°). Its head band is `[drawEnd, at[1]]`, where `at` is the entry of the next station (`doc`). Its tail band is `[fold.y, at[1]]`. It is drawn by the ordinary dash.
+- **The rider** is one extra `<path class="rider">` holding the plane’s six points in the plane’s own frame, with `fold` at the origin and the nose along +x. It is placed with one attribute per frame: `transform="translate(x y) rotate(a) scale(k)"`. `(x, y)` is the connector’s point at its head. `a` is the direction from the point 10px behind the head to the point 10px ahead of it, which keeps the angle smooth.
+- **Hand-over.** While the flight’s head is 0, the page is exactly v2: the whole signature path, plane included, and no rider. As soon as the head is above 0, the signature’s `d` becomes the name, the loop and the lead-in up to `fold` (cut at `fold`, cached once, like `restD`), and the rider appears. At head 0 the rider’s transform equals the parked plane’s pose, so nothing jumps. When the head returns to 0, `restD` goes back and the rider is hidden.
+- **Landing.** Over the last 80px of the connector, `k` falls from its flying value to 0 (smoothstep). The first point of `doc` is the connector’s last point.
+- **The wash** behind the parked plane fades out over the connector’s first 60px.
+- The dart (“Email me”, hover, tap) runs only while the flight’s head is 0.
+- `plane` is no longer `final` (9.2).
+
+### 6.3 The route
+
+A new function in `route.ts`, `flight(spec)`, returns the points and the free run’s `y0` and `y1`, like `connector()`. Inputs: `F` (the fold), `Rin` (the x of the rail the thread came down: the incoming connector’s `rail`), `slotBottom`, `to` (the next station’s entry), `lane`, `maxX`, `clear`.
+
+```
+off    = lane ? 14 : 56                     // the plane descends this far outside the incoming rail
+Rout   = Rin + off
+dx     = Rout - F.x
+T      = [Rout, F.y + (lane ? 20 : 10)]     // where the dive begins
+
+1. the arch   cubic(F,  F + 0.5*dx * (cos -24°, sin -24°),  [Rout, F.y - clamp(0.48*dx, 56, 150)],  T)
+2. the loop   wide screens only: d = min(84, maxX - Rout - 12). If d >= 60 and clear(its box):
+              loopPoints([Rout, T.y + 70], [0, 1], d/2, 0.2 * d/2, +1), on the side away from the page.
+              Otherwise no loop. Never in the lane.
+3. the dive   straight down Rout to yM = slotBottom + (lane ? 40 : 50)
+4. the merge  cubic([Rout, yM], [Rout, yM + m/2], [Rc, yM + m/2], [Rc, yM + m]),  m = lane ? 90 : 120,
+              Rc = the rail to the next station (laneX on phones, to.x otherwise)
+5. the run    railRun(Rc, yM + m, to.y - inRoom) with no small loops, then the usual turn into `to`
+```
+
+- The free run that may sway (`y0`, `y1`) is step 5 only. Steps 1 to 4 never move.
+- The arch crosses the incoming rail once, near its top, close to a right angle. Apart from that crossing, the flight stays at least 8px from every other part of the thread (the `flight` check).
+- Rider scale `k`: 1 on wide screens. In the lane it eases from 1 to 0.8 over the first 60px, so the plane fits the 44px lane.
+- Measured on v2, to sanity-check the build: at 1440 the fold is near x 839, `Rin` 1096, `Rout` 1152, and the flight is about 870px long before the rail run. At 1024, `Rin` 829. At 768, `Rin` 622, so the loop shrinks to 72px. At 375, `Rin` 333 and `Rout` 347.
+
+### 6.4 Fallbacks, in order
+
+1. No loop (keep the arch and the dive).
+2. No rider: the plane stays parked, and the thread leaves `fold`, arches over and goes down the rail by itself.
+
+Take a fallback if the plane ever stutters at 4x CPU, comes within 4px of text or media, or looks wrong when scrubbed slowly back and forth. Report which.
+
+### 6.5 Reduced motion and no JavaScript
+
+Reduced motion: everything is drawn, the plane is parked, the flight connector is complete, no rider. No JavaScript: no thread, as now.
+
+## 7. Things I’m building right now
+
+### 7.1 Layout
+
+The `h2`, then two project blocks. Each block is a `.row`: text and media in the text column, a station beside it (above it, on phones).
+
+In order, inside the text column:
+
+1. **Name**, an `h3` at `--fs-project` (new, `clamp(24px, 2.4vw, 32px)`, weight 700).
+2. **One-liner**, 18px, `--ink-body`.
+3. **The headline figure**, where the showing off happens: the figure at `clamp(44px, 5vw, 64px)`/700/−0.03em, with its caption under it at 15px `--ink-muted`. 28px of air above, 20px below. Countersign: `120 → 1`. MACD Monitor: `₹3 lakh`, *My father made this in a single week using it.*
+4. **Points**, in the experience list style.
+5. MACD Monitor only: the **fine print**, 12px, `--ink-muted`.
+6. **Links**, quiet text links with a → after each: 15px/500, underlined on hover.
+7. **Media** (7.2), 28px below.
+
+72px between the two blocks (56px on phones).
+
+### 7.2 Media
+
+One component, `Media.astro`, used here and in sections 8 and 9.
+
+- A frame: 12px radius, 1px `--hairline` border, `--ph` behind (new token: day `#efedea`, night `#262524`), and `aspect-ratio` from the file’s real size (read from `media.json`, 11.3), so nothing shifts.
+- Inside, an `<img loading="lazy" decoding="async">` with `width`, `height` and `alt`.
+- **If the slot has a loop** (Countersign does), a `Play` chip sits bottom-left, 12px in: a `--paper` pill with a small triangle and the word `Play`, 13px/600, on `--shadow`. Pressing it swaps in a `<video muted playsinline preload="none">`, plays the loop **once**, then puts the still back. Nothing loops and nothing autoplays (rule 6). With reduced motion the chip still works: pressing it is the reader’s choice.
+- **On phones a dashboard screenshot shrunk to the column is unreadable,** so there the frame is 4:3 and shows the image at 170% width, anchored by `focus` (per slot in `site.ts`; default `0% 0%`, the top-left). A playing video shows whole (`object-fit: contain`).
+
+### 7.3 Drawings
+
+`doc` beside Countersign and `chart` beside MACD Monitor, both `station--company`. See section 10.
+
+## 8. Bombay Decoded
+
+### 8.1 Intro
+
+A `.row`: the `h2`, the lead, three figure tiles (`Nov 2026`, `8K+`, `500K+`) tinted pale orange (`--tint-orange`, new: day `#fbecdd`, night `#2e241c`), and the link to the page. Station: `reel`, `station--company`.
+
+### 8.2 How a reel gets made: five beads on the rail
+
+The flow diagram is the thread itself. The steps are a real list in the text column, and beside each step the thread draws a small picture of it, strung down the rail in order. The rail already runs top to bottom, so it becomes the flow line. It works the same way at every width, phones included.
+
+- **Markup.** One row holds the `h3` and its line. The next, `.row.flow-row`, holds only `<ol class="flow">` in its text column, plus one station: `<div class="station station--flow" data-draw="flow">`.
+- **The list.** `display: grid; grid-auto-rows: 1fr`, so the five rows are equal. Each `li` is at least 72px tall with its content centred vertically: a muted numeral (13px/500, `--ink-faint`, 24px wide), the step name (17px/600), and its line (15px, `--ink-muted`). On wide screens the name sits in a 96px column with the line beside it; on phones the line sits under the name. A hairline between rows.
+- **The station** stretches to the list’s exact height (`align-self: stretch; aspect-ratio: auto; margin: 0`), so the five beads line up with the five rows. Width 72px, centred in the station column. On phones it sits **in the lane**: `grid-column: 2; grid-row: 1` (the same grid row as the list), width 28px, centred. It is the only station that lives in the lane.
+- **The drawing.** `flow` is the one drawing that needs the slot’s shape. `Drawing.pts(t, shape?)` gains an optional `shape: { w, h }` in px, passed in by `placeDrawing`. Bead `i` is centred at `v = (i + 0.5) / 5` and is `g = min(56, w - 4)` px across. Between beads the line runs straight down the middle. On wide screens only, a small arrowhead (a retraced V, 6px) points into each bead.
+- **The five beads,** each the simplest shape that reads at 24px: 1 a magnifying glass, 2 a page with two lines, 3 a drop of paint, 4 a clapperboard, 5 a tiny paper plane (sending it out, and an echo of the middle).
+- **Wash.** One element, five flat discs: a hard-stopped `radial-gradient` repeated five times down the slot (`background-size: 100% 20%`), pale orange, each disc 0.8 of its bead and a little out of register. It renders flat, so rule 5 holds.
+- **Reaction.** The beads hop in turn, 1 to 5, 900ms in all, like a signal passing down the line.
+- **Fallback:** if five pictures can’t be made to read on a phone, phones get five small rings in their place (same positions), and the pictures stay for wide screens.
+
+### 8.3 Reel Studio
+
+A `.row` with no station. In the text column: a two-column grid on wide screens, text on the left and one 9:16 frame on the right, 200px wide. On phones the frame sits under the text at 150px wide. The frame is `studio-frame`, in a `Media` frame.
+
+### 8.4 Top reels
+
+No scroller. A fixed mosaic that puts the biggest number first:
+
+- A grid in the text column, `max-width: 480px`, two columns in the ratio 2 : 1 with a 12px gap. `reel-1` fills the left column. `reel-2` and `reel-3` stack in the right column with a 12px gap. Give the cards their height from the grid (the right column is `grid-template-rows: 1fr 1fr` and as tall as `reel-1`, whose `aspect-ratio` is 9 / 16) and let the covers fill them with `object-fit: cover`.
+- **Card:** the cover, 12px radius, hairline border.
+- **Badge,** the loudest thing in the section: bottom-left of the card, 10px in. A white pill (`#fff` in both themes, like a sticker on a photo), ink `#000`, radius 999px. Inside: a small play triangle, the count in bold, and `views` after it at weight 500 and half the count’s size. Count size: `reel-1` 34px (26px on phones); `reel-2` and `reel-3` 20px (15px on phones, where `views` drops to a second line).
+- Under the mosaic: the three titles, one muted line each, when they exist.
+- A card with a link is an `<a target="_blank" rel="noopener">`; on devices that hover, it lifts 2px in 160ms. Without a link it is a `<figure>`.
+
+At 375 the mosaic is about 291px wide: `reel-1` 186×331, the small ones 93×160.
+
+## 9. By night, and the end of the thread
+
+### 9.1 By night
+
+- A `.row`: the `h2` (*Software engineer by day, rapper by night.*) and the line under it. Station: `mic`, `station--phase`.
+- Then two 9:16 slots side by side in the text column, 12px apart, each `min(300px, 50% - 6px)` wide. At 375 each is about 139×248.
+- **A slot** is a `Media` frame showing the poster, with a centred play button: 64px (48px on phones), `--solid` at 0.92 opacity, a white triangle.
+- **Play on wide screens:** the video loads (`preload="none"` until then) and plays inline with sound and native controls. The button hides.
+- **Play on phones (< 640px):** the video plays **full screen**, the way reels are watched: `requestFullscreen()` where it exists, else iOS’s `webkitEnterFullscreen()`, else inline. Leaving full screen pauses it and puts the poster back.
+- Starting one video pauses the other. A video scrolled fully out of view pauses. Nothing autoplays, ever: these have sound.
+- A slot whose MP4 hasn’t arrived shows its poster placeholder with the button disabled (`Video coming soon`).
+
+### 9.2 The end of the thread
+
+The microphone’s cable is the thread. It leaves the bottom of `mic`, runs down the rail (the lane, on phones) past the videos, and ends in the footer.
+
+- A last station, `<div class="station station--end" data-draw="end">`, sits in the footer beside its second line: in the station column on wide screens (44×64), at the lane’s position on phones (28×48, `position: absolute`; the footer text gets `padding-right: var(--lane)`).
+- The drawing `end`: in at the top, a short lazy curl, and the same small knot the loose end has under the portrait (`knotAt`, `KNOT`). No wash.
+- `end` is `final: true`. v2’s ramp (the head line sliding to the bottom edge over the last 0.6 viewport heights) now finishes `end` exactly as it finished the plane. The thread starts with a loose end and a knot under his portrait, and stops with one beside the sentence that says how long it is.
+
+### 9.3 Footer
+
+Line 1: `Email · LinkedIn · GitHub · Instagram`, quiet links (15px, `--ink-muted`, ink on hover). Line 2 is v2’s line. The contact block now lives mid-page, so the last thing on the page still offers a way to reach him.
+
+## 10. Drawings
+
+Six new ones in `drawings.ts`. House manner: one continuous line, edges retraced rather than crossed, `pts(0)` and `pts(1)` exactly the rest pose, in at the top centre and out at the bottom centre. Tune every one on the `/drawings` contact sheet at its three sizes, by day and by night.
+
+| Name | What it is | Wash (x, y, w, h, radius) | Reaction |
 | --- | --- | --- | --- |
-| `doc` | A sheet of paper with its top-right corner folded, three text lines, and at the bottom a small signature squiggle beside a tick. The thread signs again, smaller: a countersignature. | green, behind the sheet (0.22, 0.14, 0.62, 0.76, r 8%) | the tick draws again, a little bolder, as if stamped |
-| `chart` | Two axes, two wavy lines that cross once (MACD over signal), and a small up-arrow at the crossing | yellow, a disc behind the crossing (0.28, 0.18, 0.56, 0.56) | the crossing slides right and back, the lines swapping places once |
+| `doc` | A sheet with its top-right corner folded, three lines of text, and at the foot a small scribbled signature beside a tick. The thread signs a second time: a countersignature. | green: 0.22, 0.14, 0.60, 0.74, r 8% | 700ms. The tick is struck again, larger, and settles. |
+| `chart` | An L of two axes, and two wavy lines that cross once, with a small arrowhead pointing up at the crossing. | yellow disc: 0.30, 0.20, 0.52, 0.52 | 800ms. The crossing slides right and back. |
+| `reel` | An upright phone (a 9:16 rounded rectangle), a play triangle in its middle, two short caption bars near the bottom. | orange: 0.28, 0.10, 0.44, 0.80, r 14% | 700ms. The triangle swells once and the caption bars step up a line. |
+| `flow` | Five beads down a line (8.2). | orange: five discs | 900ms. The beads hop in turn. |
+| `mic` | A handheld microphone, tilted: a round head with two grille lines, a tapering handle, and the cable leaving its base and curving to the bottom centre. | pink disc: 0.26, 0.06, 0.48, 0.48 | 800ms. Two short sound arcs open beside the head and close. |
+| `end` | A short curl and a knot (9.2). | none | 700ms. It swings once, like the loose end at the top. |
 
-Entry: from the top centre like the others, except `doc`, which is entered where the plane lands. Put the plane’s landing point at the doc’s first point.
+`REACTIONS` grows from ten to sixteen. The plane’s wash and dart are unchanged.
 
-## 6. Bombay Decoded (CONTENT-v3 §7)
+## 11. Assets
 
-### 6.1 Layout, top to bottom
+### 11.1 One folder, fixed names
 
-1. **Intro row** (text + `reel` station): label `Bombay Decoded`, the lead line, three figure tiles (`Nov 2026 started`, `8K+ followers in the first month`, `500K+ views on the top reel`) tinted pale orange (`--tint-orange`, new token: day `#fbecdd`, night `#2e241c`), and the link `@bombaydecoded_ on Instagram →`.
-2. **How a reel gets made**: sub-heading (20px/600), the line under it, then the flow (6.2).
-3. **Reel Studio**: sub-heading, line, two points. Beside them on desktop (below on phones): one 9:16 frame from a finished reel in the media frame style, 220px wide on desktop and 160px on phones. This is `public/v3/decoded/studio-frame.webp`, the “Bombay went dry.” hook, which is already in the repository (section 7).
-4. **Top reels**: sub-heading, then three cards in a row (6.3).
+Everything the new sections show is in **`public/v3/`**, served from `/v3/…`. To replace anything, run `node scripts/media.mjs <file> <slot>`. No code changes.
 
-### 6.2 The flow
-
-The five steps are an ordered list (`<ol class="flow">`), so screen readers and no-JS readers get the real thing. Each step is a chip: the step name at 15px/600, its line at 14px muted, padding 12px 16px, radius 10px.
-
-- **Desktop (≥ 1024px), the thread draws it.** The list sits in the station column, chips stacked vertically, with 28px gaps and a chip width of the column minus 24px. It is also a station (`data-draw="flow"`). The engine builds its drawing from the chips’ boxes, not from a unit box: the line enters at the top, draws each chip’s rounded outline 8px outside its text box, and runs down to the next chip with a small arrowhead into it (a short retraced V). That is one continuous line through all five boxes, and it leaves from the bottom of the last one. This needs one new hook: a drawing may be `fromBoxes(boxes: Box[], slot: Box): Pt[]`, and `placeDrawing` calls it with the `li` boxes when the slot carries `data-draw="flow"`. The chip outlines have no CSS border when the thread draws them (`.js .flow li { border-color: transparent }` at ≥ 1024px). The wash is a pale orange rounded rectangle behind the whole stack, fading in as in v2. Reaction (hover): a short bead of ink, a 12px dash, travels down the line once, from step 1 to step 5, in 900ms.
-- **Tablet and phone (< 1024px):** the list sits in the text column as a vertical stack of chips with 1px `--hairline` borders, joined by short CSS connectors (a 1px, 16px vertical line between chips). It is not a station there: the engine skips stations without an `offsetParent`, so hide the `data-draw` wrapper (`display: contents` or a separate element) and only the `reel` drawing sits in the lane.
-- **Fallback** if the drawn flow can’t pass thread-versus-text at 1440 and 1024, or reads as busy: the desktop shows the CSS chip stack too, and the thread draws only `reel`. Report it.
-
-### 6.3 Top reels
-
-- Three cards in a row on desktop and tablet (gap 16px). On phones, a horizontal scroll-snap row inside the text column: each card 62% of the column wide, so the second card peeks. `scroll-snap-type: x mandatory`, no scrollbar, `overscroll-behavior-x: contain`. It stays inside the text column, clear of the lane.
-- Each card: the 9:16 cover image (`object-fit: cover`, 12px radius, 1px hairline border). The **views badge** sits at the bottom-left, 12px in: a white pill (`--paper` by day, `#fff` by night too, ink `#000`), with a small play triangle and then the count at **28px/700** (22px on phones) with `views` at 13px/500 after it. The badge is the loudest thing in the section; nothing else there may be that bold.
-- Under the card: the reel’s title at 14px if known, else nothing.
-- A card with a URL is a link (`target="_blank" rel="noopener"`), with hover lift `translateY(-2px)` on desktop only, 160ms. Without a URL it is a plain `<figure>`.
-- Order: 500K+, 100K, 99.1K.
-
-### 6.4 The drawings
-
-| Name | Drawing | Wash | Reaction |
-| --- | --- | --- | --- |
-| `reel` | An upright phone (rounded rect, 9:16), a play triangle in the middle, two short caption bars near the bottom | orange, behind the screen (0.26, 0.12, 0.48, 0.80, r 14%) | the play triangle pulses once and the caption bars slide up one line, like a feed |
-| `flow` | built from the chips (6.2), desktop only | orange, the whole stack | the ink bead (6.2) |
-| `mic` | A handheld microphone (ball head with a grille cross-hatch, a handle), its cable curving down and away, ending in the small knot from the top of the page (`knotAt`, `KNOT`) | pink, a disc behind the head (0.30, 0.06, 0.46, 0.46) | two small sound arcs open beside the head and fade, then rest |
-
-The mic is in section 8, but it is listed here because it is final (4.4). The cable is the thread’s end: after the knot there is nothing.
-
-## 7. By night (CONTENT-v3 §8)
-
-- Label `By night`, then the line *Software engineer by day, rapper by night.* at `--fs-display` scaled to 0.7 (it is a section headline, not the page title), then *Two of my tracks. Sound on.* at 17px muted.
-- Two 9:16 video slots side by side, 16px apart, each `min(300px, 48% of the text column)` wide on desktop and tablet. On phones they use the same scroll-snap row as the reels (each 72% of the column wide).
-- Each slot: `<video playsinline preload="none" poster="…">` in the media frame (12px radius, hairline), with `aspect-ratio: 9 / 16` reserved. Over it sits a centred 64px play button (a `--solid` circle with a white triangle, the v2 primary button’s colours, 0.92 opacity), whose name comes from `CONTENT-v3.md`.
-- Tap or click: the video loads, plays **with sound**, and gains native `controls`, and the overlay hides. Only one video plays at a time: starting one pauses the other. A video that scrolls fully out of view pauses. Nothing autoplays, ever (these have sound).
-- `mic` station beside the label (desktop) / in the lane (phone).
-- Under each video: the track title at 14px if known.
-
-## 8. Footer
-
-Line 1: `Email · LinkedIn · GitHub · Instagram` as quiet links (15px, `--ink-muted`, ink on hover). Line 2 is v2’s footer line. The contact block is now mid-page, so the end of the page still offers a way to reach him.
-
-## 9. Assets
-
-### 9.1 One folder, fixed names
-
-Everything the v3 sections show lives in **`public/v3/`** and is served from `/v3/…`. To replace a placeholder, drop a file with **the same name** into the same place (or run `node scripts/media.mjs <source-file> <slot>`, 9.3). No code changes.
-
-| Slot | Path | Format and size | Max bytes | Status |
+| Slot | File in `public/v3/` | Size and format | Limit | Now |
 | --- | --- | --- | --- | --- |
-| `countersign` | `public/v3/building/countersign.webp` | WebP, 1600×1000, q 80 | 180 KB | owed by the Countersign session |
-| `countersign-loop` (optional) | `public/v3/building/countersign.mp4` | H.264 MP4, ≤ 1280 wide, 16:10, 4–8 s, no audio track, `+faststart` | 2.5 MB | optional |
-| `macd` | `public/v3/building/macd.webp` | WebP, 1600×1000, q 80 | 180 KB | **committed** (86 KB, the NSE bullish-signals view) |
-| `macd-loop` (optional) | `public/v3/building/macd.mp4` | as above | 2.5 MB | optional |
-| `studio-frame` | `public/v3/decoded/studio-frame.webp` | WebP, 540×960, q 70 | 80 KB | **committed** (66 KB, from the posted “Bombay went dry.” reel’s hook frame) |
-| `reel-1` | `public/v3/decoded/reel-1.webp` | WebP, 540×960, q 70–78 (lower q until it fits) | 80 KB | **owed by Shubham** (500K+ reel cover) |
-| `reel-2` | `public/v3/decoded/reel-2.webp` | as above | 80 KB | **owed by Shubham** (100K reel cover) |
-| `reel-3` | `public/v3/decoded/reel-3.webp` | as above | 80 KB | **owed by Shubham** (99.1K reel cover) |
-| `rap-1` | `public/v3/night/rap-1.mp4` | H.264 High, AAC 128k, 720×1280, ≤ 60 s, `+faststart` | 12 MB | **owed by Shubham** |
-| `rap-1-poster` | `public/v3/night/rap-1.webp` | WebP, 540×960, q 70–78 (lower q until it fits) | 80 KB | made from his video or sent by him |
-| `rap-2` | `public/v3/night/rap-2.mp4` | as `rap-1` | 12 MB | **owed by Shubham** |
-| `rap-2-poster` | `public/v3/night/rap-2.webp` | as `rap-1-poster` | 80 KB | as above |
+| `countersign` | `building/countersign.webp` | 1200×720 WebP | 150 KB | **real** (90 KB) |
+| `countersign` loop | `building/countersign.mp4` | 1200×720 H.264, 12 s, silent | 1 MB | **real** (300 KB) |
+| `macd` | `building/macd.webp` | 1600×1000 WebP | 180 KB | **real** (86 KB) |
+| `studio-frame` | `decoded/studio-frame.webp` | 540×960 WebP | 80 KB | **real** (66 KB) |
+| `reel-1` | `decoded/reel-1.webp` | 720×1280 WebP | 140 KB | placeholder: owed by Shubham |
+| `reel-2` | `decoded/reel-2.webp` | 540×960 WebP | 80 KB | placeholder: owed by Shubham |
+| `reel-3` | `decoded/reel-3.webp` | 540×960 WebP | 80 KB | placeholder: owed by Shubham |
+| `rap-1` | `night/rap-1.mp4` | 720×1280 H.264 + AAC, `+faststart` | 25 MB | absent: owed by Shubham |
+| `rap-1` poster | `night/rap-1.webp` | 540×960 WebP | 80 KB | placeholder |
+| `rap-2` | `night/rap-2.mp4` | as `rap-1` | 25 MB | absent: owed by Shubham |
+| `rap-2` poster | `night/rap-2.webp` | as above | 80 KB | placeholder |
 
-A loop file, if present, is used. If absent, the screenshot shows alone. The page checks for each optional file at build time (`fs.existsSync` in the component’s frontmatter), so a missing optional file never becomes a broken `<video>`.
+The words that go with each file (alt text, titles, links, `focus`) are in `src/data/site.ts` under `building`, `decoded` and `night`, keyed by slot name.
 
-The words that go with each file (titles, URLs, alt text) live in `src/data/site.ts`, under `building`, `decoded` and `night`, with the slot name beside each. Raw files as received (screenshots, Shubham’s originals) go in `reference/v3-assets/<section>/`. **`reference/` is git-ignored as a whole** (it is the private folder, and the résumé lives there), so raw files stay on this machine. Only the processed files in `public/v3/` are committed and shipped. That is also why `media.mjs` strips metadata.
+**Raw files stay private.** `reference/` is git-ignored as a whole (the résumé lives there). Raw files as received go in `reference/v3-assets/<section>/` on this machine. Only the processed files in `public/v3/` are committed.
 
-### 9.2 Placeholders
+### 11.2 `scripts/media.mjs`
 
-`node scripts/placeholders.mjs` writes every **missing** slot above with `sharp`, never overwriting a real file. Each placeholder is a flat `#e9e6e2` panel at the slot’s exact size and aspect, with a 1px `#d5d1cc` inset outline and the slot name centred in 28px Inter-ish system sans at `#8f8a84` (for example, `reel-1 · 540×960`). Mid-tone, so it sits acceptably by day and by night. For the rap slots, it writes only the poster placeholders. With no MP4, a slot shows the poster and the play button, which is disabled with the title `Video coming soon`.
+`node scripts/media.mjs <source> <slot> [--focus=top|center]`
 
-It also writes **`public/v3/placeholders.json`**, the list of slots that are still placeholders. `media.mjs` removes a slot from the list when a real file goes in. The list is how nothing fake ships (9.4).
+- **Image:** cover-crop to the slot’s aspect, resize to its size, and encode WebP: start at quality 80 and step down by 4 until the file is under the limit; fail below 60. `sharp` drops metadata by default. Keep it that way: phone screenshots can carry a location.
+- **Video:** with the ffmpeg at `process.env.FFMPEG` or the path in section 0, transcode with `-vf scale=720:-2 -c:v libx264 -profile:v high -pix_fmt yuv420p -crf 26 -preset slow -c:a aac -b:a 128k -movflags +faststart -map_metadata -1`. If the result is over the limit, retry at CRF 28, then 30, then fail and print the numbers. Without ffmpeg: load the file in Playwright’s Chrome, read `videoWidth`, `videoHeight` and `duration`, and copy it only if it already fits.
+- **Poster:** for `rap-N`, take the frame at 1.0 s and write the poster slot, unless a real poster is already there.
+- Always finishes by rewriting `public/v3/media.json`.
 
-### 9.3 `scripts/media.mjs`
+### 11.3 `media.json` and placeholders
 
-`node scripts/media.mjs <source> <slot>`:
+`public/v3/media.json` is the one record of what is real:
 
-- Images (PNG, JPG, WebP, HEIC if `sharp` reads it): cover-crop to the slot’s aspect (centre, or `--top` to keep the top), resize to the slot’s size, encode WebP at the slot’s quality, and fail loudly if the result is over the slot’s byte limit. Strip all metadata (EXIF can carry location).
-- Video: no ffmpeg here, so it **only validates**: the container is MP4, the size is within the limit, and (by loading it in Playwright’s Chrome and reading `videoWidth`, `videoHeight` and `duration`) the dimensions and length are within spec. Then it copies the file. If a video fails, print the exact spec it missed. The Bombay Decoded session’s Reel Studio can re-encode (its ffmpeg comes from npm), so the message suggests that.
-- For `rap-N`: if no poster exists, grab the frame at 1 s in Playwright (draw the video to a canvas) and write `rap-N.webp`.
-- Updates `placeholders.json`.
+```json
+{ "countersign": { "file": "building/countersign.webp", "w": 1200, "h": 720, "loop": "building/countersign.mp4", "loopSeconds": 12, "placeholder": false },
+  "reel-1":      { "file": "decoded/reel-1.webp", "w": 720, "h": 1280, "placeholder": true },
+  "rap-1":       { "poster": "night/rap-1.webp", "w": 540, "h": 960, "video": null, "placeholder": true } }
+```
 
-### 9.4 Nothing fake ships
+`Media.astro` reads it at build time, for sizes and for whether a loop or a video exists, so a missing file can never become a broken tag.
 
-- `scripts/check.mjs` gains a `media` section (section 10). With `--ship` it **fails** if `placeholders.json` is non-empty, if any `[OWED` marker remains in `site.ts`’s rendered output, or if any `/v3/` file is missing or over its limit.
-- `scripts/publish.mjs` runs `check.mjs --only=media --ship` first and refuses to publish on failure. That is a small edit to `publish.mjs`, which stays the only way to publish.
-- Until then, the preview shows placeholders, which is what Shubham reviews.
+`node scripts/placeholders.mjs` writes every missing image slot with `sharp`, never overwrites a file, and then writes `media.json`. A placeholder is a flat `#e9e6e2` panel at the slot’s exact size, with a 1px `#d5d1cc` inset line and the slot name in the middle (`reel-1`), 28px, `#8f8a84`.
 
-### 9.5 Already received
+A slot is a placeholder if and only if `media.json` says so. `placeholders.mjs` sets `placeholder: true` only for files it wrote itself. A file that already exists when it first runs is real: that covers the four committed with this plan. `media.mjs <file> <slot>` sets the flag to false.
 
-Fill this in as assets arrive (raw into `reference/v3-assets/`, processed into `public/v3/`). State at the time of writing:
+### 11.4 Nothing fake ships
 
-- `reference/v3-assets/decoded/aunty-1.jpg`: the hook frame of the “Bombay went dry. Aunty didn’t.” reel, from the `decoded-house-style` skill’s reference frames (a real, posted Bombay Decoded reel). Processed into `public/v3/decoded/studio-frame.webp` (540×960, q 70, 66 KB) and committed with this plan. `placeholders.mjs` must treat it as real.
-- `reference/v3-assets/building/macd-monitor-*.png` (three 1600×1000 PNGs from the MACD session, made from the live dashboard at the 16 Dec close, with no personal details). `macd-monitor-nse-bull-pct5.png` (NSE tab, three bullish cards; the session’s pick) is processed into `public/v3/building/macd.webp` (86 KB) and committed. The other two (`-sectors`, `-bull-pct5` on the F&O tab with a “weak setup” warning) stay raw, as alternatives. There is no loop: the market was closed and there is no ffmpeg there. The session notes that the monitor records no trades or profits, so nothing confirms or contradicts the ₹3 lakh line (it is Shubham’s own), that the first version dates from 11 Nov 2026, and it too suggested the not-investment-advice line.
-- Everything else: see section 13 (owed).
+- `node scripts/check.mjs --only=media --ship` fails if any slot in `media.json` is a placeholder, if a `rap-N` video is absent, or if the built page contains `OWED`.
+- `scripts/publish.mjs` runs that first and refuses to publish on failure. It stays the only way to publish.
+- If Shubham decides to ship before everything has arrived, the honest route is to hide what is missing, not to ship a grey box. `site.ts` has one switch per optional block (`decoded.reels.show`, `night.show`), and the `--ship` check skips the slots of a hidden block.
 
-## 10. Budgets and acceptance checks
+### 11.5 In hand (2026-12-16)
 
-### 10.1 Budgets
+- **Countersign,** from its own public README. `docs/media/diff-tour.gif` (a 12 s tour of a change request on a 12-sheet financial model; demo data only) became `countersign.mp4`, and its first frame became `countersign.webp`. Raw copies of that GIF, of `trace-output.gif` and of three README screenshots are in `reference/v3-assets/building/`. The repository is public, and there is a live demo at countersign-poc.vercel.app. The Countersign session has been told it has nothing to do.
+- **MACD Monitor,** from its session: three 1600×1000 screenshots of the live dashboard at the 16 Dec close, with nothing personal in them. Its pick (the NSE tab, three bullish cards) is `macd.webp`; the other two are in `reference/v3-assets/building/`. No loop exists. The repository is public. That session notes that the monitor records no trades, so nothing confirms or contradicts the ₹3 lakh line (it is Shubham’s own). It suggested the fine print too.
+- **Bombay Decoded.** `studio-frame.webp` is the opening frame of the posted reel “Bombay went dry. Aunty didn’t.”, from the `decoded-house-style` skill’s reference frames. The pipeline steps and the Reel Studio line come from the page’s master prompt and the `reel-studio` skill.
 
-- JavaScript: at most **19 KB gzipped** (v2 shipped at 14.7 KB). The rider, the flow drawing, five new drawings and the video and reel-row script have about 4 KB between them.
-- HTML: at most 60 KB gzipped (the shorter experience copy should pay for the new sections).
-- **The first view fetches no v3 media.** Every `/v3/` image is `loading="lazy" decoding="async"` with `width` and `height`. Every video is `preload="none"`, and a loop’s `src` is only set by an IntersectionObserver within 600px of view. Check it: after load and 2 s at the top of the page, no request to `/v3/` has been made.
-- Loops: they play only while at least 20% visible, pause otherwise, and never play with reduced motion (the poster shows instead). Rap videos never autoplay.
-- At 4x CPU: under 4ms of script per frame during the plane’s flight and every new reaction. Scrolling stays at 60fps.
-- At rest: no frames requested, no DOM writes, layout shift 0. A playing video is the reader’s own doing and is exempt, but it must not keep the thread’s clock awake.
+## 12. Phones: what they do not get
 
-### 10.2 Acceptance checks
+Cut on purpose, so the page stays light under a thumb:
 
-Everything in `PLAN.md` section 12 and `PLAN-v2.md` section 8 still holds against http://localhost:4331, adjusted where v3 moved things. Extend `scripts/check.mjs`. Keep each new check in its own `--only` key.
+- No loop-the-loop in the flight. The plane banks and dives (6.3).
+- No arrowheads between the flow beads (8.2).
+- No horizontal scrollers anywhere. The reels are a mosaic and the videos sit side by side.
+- No inline video with sound. A tap plays full screen (9.1).
+- No hover lifts.
+- Dashboard screenshots are shown zoomed and cropped, not shrunk (7.2).
 
-1. **`content`: words match.** Every string in `CONTENT-v3.md` that is not `[OWED` appears on the page. No phone number anywhere in `dist/` or `public/` (the v2 regex, extended to the new folders). Nothing from `reference/resume/` is referenced.
-2. **`viewports`: thread versus text and media**, at 1440×900, 1024×768, 768×1024 and 375×812, day and night. This is the PLAN.md script with the selector widened to `h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag,img,video,.flow li,.reel-card,.media` (on desktop, `.flow li` is a chip the thread outlines: its rect is the text inside, `.flow li > *`, not the `li`). Returns 0, scrolled through in 40px steps, as now.
-3. **`rider`: the plane clears text.** Scrub from the signature to the first building drawing in 20px steps. At each step take the rider’s `getBoundingClientRect()` (it carries a transform, so `getPointAtLength` misses it) and require 0 overlaps with the widened set, with a 4px margin, at all four sizes. Also: the rider’s transform at the parked end equals identity, and scrolling back to the closer leaves the signature’s `d` byte-identical to its first render.
-4. **`sign`: written on screen.** At the scroll position where the signature finishes, the closer’s `h2` is fully inside the viewport, and the hint is visible.
-5. **`final`: the mic finishes.** At max scroll at 375×812 with `lvh`, the mic drawing is complete (head = 1) and its knot is drawn.
-6. **`split`: full-time versus internship.** Every `.role` (full-time) has no card background. Every `.early-card` has `--paper-warm` background and exactly one `.tag` reading `Internship` or `Student role`. The Rippling intern card exists, and Rippling’s full-time meta starts at `Jun 2020`.
-7. **`length`: experience got shorter.** The `#experience` height is at most 55% of v2’s at 1440 and 60% at 375 (v2 values hard-coded from 4332: 4,567px at 1440. Measure 375 on 4332 once and write it in).
-8. **`rows`: drawings have room.** For every station, its row’s box contains the station’s box plus margins, so no station overlaps the next row’s text.
-9. **`media`:** every `/v3/` path the page references exists and is within its byte and size limits. Images carry `width`, `height` and `alt`. There is no request to `/v3/` before scroll (10.1). Reel cards with a URL are links, and those without are not. Clicking video 1 then video 2 leaves exactly one playing. Nothing plays after load without a click. With `--ship`, the 9.4 rules apply.
-10. **`washes`, `stress`, `rest`, `reactions`, `valve`, `theme`, `play`:** as v2, extended to the new drawings (`doc`, `chart`, `reel`, `flow`, `mic`). `REACTIONS` in `check.mjs` grows to fifteen. `rest` also observes the rider path.
-11. **`v2`: v2 untouched.** Replace the `v1` section’s guard with both: tags `v1.0` and `v2.0` resolve to their commits, `versions/v1/site/index.html` and `versions/v2/site/index.html` hash to their recorded values (record v2’s hash in Stage A), `refs/heads/main` has not moved, and nothing was pushed.
-12. **`perf`:** budgets from 10.1.
+## 13. Accessibility, motion, fallbacks
 
-By eye, which no script covers, with images in `checks/v3/`: a contact sheet of the five new drawings and their washes at three sizes (`/drawings` dev page). Film strips of the signature, the plane’s flight (`film.mjs … flight`) and each new reaction, at 1440 and 375. Full-page slices of v2 and v3 side by side at 1440 and 375 (`slices.mjs`). The middle section on its own at 1440, 768 and 375, by day and by night.
+- **Reduced motion:** every drawing is complete, the plane is parked, there is no rider and no reactions (as v2). Play buttons still work.
+- **No JavaScript:** content, portrait, tiles and all media stills are there. The flow is a plain numbered list. Each video is a `<video controls preload="none" poster>` inside a `<noscript>`. No thread, no washes, no length in the footer.
+- Stations, washes and the rider are `aria-hidden`. The only new focus stops are real controls: links, the Countersign `Play` chip, the two video buttons, and reel cards that are links.
+- The mosaic is a `<ul>`. Each badge is read as part of its card’s name (“…, 500K+ views”).
+- **Night mode:** every new colour is a `light-dark()` token. The badge stays white in both themes. The screenshots are light-mode images; by night their hairline border and the night `--ph` keep them from glaring.
 
-## 11. Night mode
+## 14. Budgets
 
-Every new colour is a token in `tokens.css` as `light-dark(day, night)`: `--tint-orange`, the wash colours reused, the placeholder panel (`--ph`, day `#e9e6e2`, night `#2a2826`, for the frame behind loading media). The views badge stays white with black ink in both themes, like a sticker on a photo. Media frames keep their hairline border by night. Screenshots of every new section run in both themes (the `viewports` check already does).
+- JavaScript at most **19 KB** gzipped (v2 shipped 14.7). HTML at most 60 KB gzipped.
+- **Nothing from `/v3/` is fetched until the reader nears it.** Images are `loading="lazy"`. Videos have `preload="none"` and no `src` until play is pressed. The check: after load and 2 s at the top, zero requests to `/v3/`.
+- At 4x CPU: under 4ms of script in any frame of the flight or of a new reaction. Beyond the usual dash, the flight costs one `setAttribute` per frame.
+- At rest: no frames requested, no DOM writes, layout shift 0. A video the reader started is exempt, and must not keep the thread’s clock awake.
+- `public/v3/` without the rap videos: under 1 MB in all.
 
-## 12. Build stages
+## 15. Acceptance checks
 
-Commit on `v3` after each stage and end the turn with a short report: what changed, check results, the images listed, decisions made. Keep each stage to what is listed. Run `node scripts/artifact.mjs` after each stage so the local artifact copy is fresh. Publishing it is not yours to do.
+Everything in `PLAN.md` section 12 and `PLAN-v2.md` section 8 still holds against http://localhost:4331, at 1440×900, 1024×768, 768×1024 and 375×812, by day and by night. Extend `scripts/check.mjs`. Each row below is an `--only` key. v2’s keys keep their names and grow to cover the new drawings.
 
-1. **Stage A: data, copy, split.** `site.ts` for every v3 string (with `OWED` comments). Points replace items. Rippling’s intern moves. The internship cards and tags, and the `Full-time` sub-label. New section order with empty shells for `building`, `decoded` and `night`. Nav and footer updated. Row min-heights. Checks: `content`, `split`, `length`, `rows`, `viewports`, `v2`. Record v2’s `index.html` hash.
-2. **Stage B: the middle.** The closer moves and gets its layout and the hint. The signature anchors to `Y_done`. Finality passes to a temporary last station until the mic exists (keep the plane final until Stage E if that is simpler, but the thread must still end cleanly). Checks: `sign`, `viewports`. Film: `sign` at 1440 and 375.
-3. **Stage C: the flight.** The rider plane, its loop and landing (4.3), with the fallback if needed. Checks: `rider`, `rest`, `stress`, `perf`. Film: `flight` at 1440 and 375.
-4. **Stage D: building now.** Assets pipeline first (`placeholders.mjs`, `media.mjs`, `public/v3/`, `placeholders.json`), then the section, the `doc` and `chart` drawings, washes and reactions, and the lazy media. Copy in whatever the sessions have sent by then (section 13). Checks: `media`, `viewports`, `washes`, `reactions`.
-5. **Stage E: Bombay Decoded.** Intro and tiles, the flow (drawn on desktop, with the fallback ready), Reel Studio, top-reel cards and badges, the `reel` and `flow` drawings. Checks: `viewports` (flow chips), `media`, `reactions`, `perf`.
-6. **Stage F: by night, and the end.** Video slots and their script, the `mic` drawing as final with its knot, the footer links. Checks: `final`, `media` (one plays at a time, nothing autoplays), all of `rest`.
-7. **Stage G: whole-page pass.** The full `node scripts/check.mjs` at all sizes and both themes. v2 and v3 side by side. Scroll the whole page at 1440 and 375 in the browser pane by hand and fix anything that feels slower, busier or louder than v2. Update `README.md`, `CLAUDE.md`’s v3 notes and the memory note. Report what is still a placeholder.
+| Key | Passes when |
+| --- | --- |
+| `content` | Every string in `CONTENT-v3.md` that is not `[OWED]` is on the page. The built HTML contains no `OWED`, `CONFIRM` or `TODO`. No phone number in `dist/` or `public/` (v2’s pattern). Nothing under `reference/` is referenced. |
+| `words` | `#experience` has at most 320 words (not counting the pinned bar, which repeats names), and no `li` on the page’s new or rewritten lists has more than 12. `#experience` is at most 60% of its v2 height at each width (4,567 / 4,933 / 5,334 / 7,700). |
+| `split` | No full-time `.role` has a card background. Every card in `#early` has the `--paper-warm` fill and exactly one tag reading `Internship` or `Student role`. A Rippling card is among them. Rippling’s full-time meta contains `Jun 2020`. |
+| `rows` | No station’s box overlaps the text of the next row, at every width. |
+| `viewports` | v2’s thread-versus-text scan returns 0 with the selector widened by `img, video, .media, .reel-card, .badge, button`. Screenshots of every section at rest, in both themes, go to `checks/accept/`. |
+| `sign` | At the scroll position where the signature’s head reaches 1, the closer’s `h2` and the hint are both fully inside the viewport, at every size. |
+| `flight` | Scrub from the parked plane to `doc` in 16px steps. The rider’s `getBoundingClientRect()` never comes within 4px of the widened text set. The flight path keeps 8px from every other thread path, except at one crossing. The rider’s angle changes by less than 25° between steps. At head 0 the signature’s `d` is byte-identical to its first render and the rider is hidden; after a scrub down and back, the same. |
+| `final` | At maximum scroll, at 375×812 and at 1440×900, `end` is fully drawn (head 1) and nothing follows it. The footer’s length sentence shows a number. |
+| `flow` | The five beads’ centres are within 6px, vertically, of the five list rows’ centres, at every width. On phones the flow station lies inside the lane. |
+| `media` | Every `/v3/` file the page uses exists, matches `media.json` and its limit, and has `width`, `height` and `alt`. No request to `/v3/` before scrolling. The Countersign chip plays the loop once and the still returns. With `--ship`: 11.4. |
+| `video` | Nothing plays after load. Pressing video 1 and then video 2 leaves exactly one playing. A playing video pauses when scrolled out of view. `__thread.active()` is false 2.5 s after a video starts. If the real videos haven’t arrived, run with a stand-in: a 2 s silent 720×1280 clip made with ffmpeg in a temp folder and served by the check, never written to `public/`. |
+| `washes`, `stress`, `rest`, `reactions`, `valve`, `theme`, `play`, `reduced`, `nojs` | As v2, over sixteen drawings. `rest` also watches the rider. |
+| `perf` | Section 14. |
+| `frozen` | Replaces v2’s `v1` key. Tags `v1.0` and `v2.0` resolve. `versions/v1/site/index.html` hashes to `ce670537ea5f5bfc…` and `versions/v2/site/index.html` to `fb2de70bd7d17236…` (sha256). `refs/heads/main` has not moved. Nothing was pushed. |
 
-## 13. Still owed (update this section as things arrive)
+By eye, with images in `checks/v3/`, because no script can judge it:
 
-| What | From | Where it goes |
+- The `/drawings` contact sheet: six new drawings with washes, three sizes, both themes.
+- Film strips at 1440 and 375 (`scripts/film.mjs`): `sign`, `flight` (new: twelve frames from parked to landed) and each new reaction.
+- Full-page slices of v2 and v3 side by side at 1440 and 375 (`scripts/slices.mjs`).
+- The middle alone at 1440, 768 and 375, both themes.
+- By hand, in the browser pane: scroll the whole page slowly and fast, at 1440 and at 375. Scrub the flight back and forth ten times.
+
+## 16. Stages
+
+One stage per turn. Commit on `v3` after each, and end the turn with a short report: what changed, the check results as numbers, the images to look at, the decisions made. After each stage run `node scripts/artifact.mjs` so the local artifact copy is fresh (in Stage D, teach it to inline `/v3/` images and to show videos as posters). Publishing it is not yours to do.
+
+| Stage | Build | Done when |
 | --- | --- | --- |
-| 3 top-reel cover images (500K+, 100K, 99.1K), their titles and URLs | Shubham | `reel-1..3`, `site.ts` `decoded.reels` |
-| 2 rap videos (Instagram 9:16), their titles, optional artist name | Shubham | `rap-1`, `rap-2`, `site.ts` `night` |
-| Countersign screenshot (and optional loop), one-liner, honest headline number, link | Countersign session (`local_bc9e1d2f…`), asked 2026-12-16; it was waiting on Shubham | `countersign`, `site.ts` `building` |
-| Real pipeline steps, what the Reel Studio kit is, a frame or clip, numbers | Bombay Decoded master session (`local_4a18d553…`), asked 2026-12-16 | `site.ts` `decoded`, `studio-frame` |
+| **A. Words and the split** | `site.ts` holds every v3 string, with `CONFIRM` and `OWED` comments. `Points.astro` replaces `Items.astro`. Rippling’s intern moves to `early`. The internship cards and tags, the `Full-time` sub-label, the row min-heights. The shorter About. The nav gains `Building`. The footer gains its links. Rename the check key `v1` to `frozen`. | `content`, `words`, `split`, `rows`, `viewports`, `frozen` pass. The page still ends with the closer, as v2 does. |
+| **B. The middle** | Move the closer between `early` and three empty shells (`building`, `decoded`, `night`, each with its `h2`). Its title-card layout and the hint. The signature’s new bands (5.2). The plane is still `final`: for this one stage the thread stops mid-page. | `sign`, `viewports`, `rest` pass. Film `sign` at 1440 and 375. |
+| **C. The flight** | The `end` station and drawing in the footer, now the `final` one. `flight()` in `route.ts`, the rider, the hand-over and the landing (section 6). Until `doc` exists, the plane lands on `end`. `film.mjs` gains `flight`. | `flight`, `final`, `stress`, `rest`, `perf` pass. Film `flight` at 1440 and 375. Any fallback taken is reported. |
+| **D. Building now** | `media.mjs`, `placeholders.mjs`, `media.json`. `Media.astro` with the play-once chip and the phone crop. The section, the headline figures, `doc` and `chart` with washes and reactions. | `media`, `viewports`, `washes`, `reactions`, `rows`, `flight` pass. Contact sheet for `doc` and `chart`. |
+| **E. Bombay Decoded** | The intro and tiles, and `reel`. The flow list and the `flow` drawing with `shape`, in the lane on phones. Reel Studio. The mosaic and badges, on placeholders. | `flow`, `viewports`, `media`, `reactions`, `perf` pass. Contact sheet for `reel` and `flow`. The section at 1440 and 375, both themes. |
+| **F. By night** | The two slots and their script (inline on wide screens, full screen on phones). `mic`. The cable’s run to `end`. | `video`, `final`, `media`, `rest` pass. |
+| **G. The whole page** | The full `node scripts/check.mjs`. v2 and v3 side by side. Hand-scroll at 1440 and 375, and fix whatever feels slower, busier or louder than v2. Update `README.md`, `CLAUDE.md`’s v3 notes and the `Portfolio versions` memory note. | Every check passes. The report lists each placeholder and each `[CONFIRM]` still open. |
 
-The build session: before Stage D, read the shared notes folder for this group of sessions and `reference/v3-assets/` for anything that arrived after this plan was written. If a session has replied with file paths, copy them into `reference/v3-assets/<section>/` and run `media.mjs`. If one hasn’t, build with placeholders. Do not message those sessions to redirect their work.
+Before Stage D, look in `reference/v3-assets/` and in the shared notes folder for anything that arrived after this plan (section 17). Do not message the other sessions to redirect their work.
 
-## 14. Decided, and why
+## 17. Still owed
 
-- **The plane rides the thread** (4.3) rather than a second plane appearing. One thread is rule 1, and the plane being the thread’s own end, pulled out of the signature, keeps it.
-- **Countersign’s drawing is a second signature.** The thread signs his name, then countersigns. That is the product’s name made visible, and it echoes the middle.
-- **The flow is drawn by the thread on desktop only.** The phone lane is 44px, too narrow for labelled boxes. Off desktop, the chips are plain CSS, and the lane gets the `reel` drawing like any other chapter.
-- **Internships became cards, not a second big chapter.** The difference has to show before a word is read. Size and a grey fill do that more quietly than colour.
-- **FusionEra moved in with the internships**, tagged `Student role`. It was a part-time role while at university, alongside the other student roles, and calling it full-time would be wrong.
-- **Step 5 of the pipeline says “I review it and post it”.** The page’s own rules (the `bombay-decoded-growth` skill) say Claude never posts to Instagram, and the honest version also reads better: a human in the loop.
-- **MACD gets a fine-print line.** A public page claiming ₹3 lakh in a week, with no caveat, reads like a pitch. One muted line keeps it a story.
-- **Rap videos never autoplay.** They need sound to make sense, and sound must come from a tap.
-- **Placeholders can’t ship.** `placeholders.json` plus the `--ship` gate in `publish.mjs`, because the placeholder look is fine for review and wrong in public.
-- **Copy budget:** about 12 words a point, at most four points a job. Shubham’s first complaint was “too much text”, so when in doubt, cut.
+| What | From | Goes to |
+| --- | --- | --- |
+| Three reel covers (the 500K+, 100K and 99.1K reels), with their titles and links | Shubham | `reel-1..3`; `site.ts` `decoded.reels` |
+| Two rap videos (9:16), their titles, and his artist name if he wants it shown | Shubham | `rap-1`, `rap-2`; `site.ts` `night` |
+| A glance at the `[CONFIRM]` lines: the MACD Monitor name, `120 → 1`, “started Nov 2026” | Shubham | `site.ts` |
+| Corrections to the five pipeline steps and the Reel Studio line, if any, and the top three reels by title | The Bombay Decoded master session (`local_4a18d553…`), asked twice on 2026-12-16 with no reply. The page ships the current wording if none comes. | `site.ts` `decoded` |
+
+Nothing is owed by the Countersign or MACD sessions.
+
+## 18. Decided, and why
+
+- **The plane is the thread’s moving end,** not a second plane. One thread is rule 1. The rider is the same six points the signature already draws, handed from one path to another without a jump.
+- **The plane crosses its own trail once.** The signature’s underline boxes the plane in from the right and from below, so one crossing can’t be avoided. It is made on purpose, high and square, where it reads as flying over the thread.
+- **The flow diagram is the rail.** A drawn box-and-arrow chart needs width a phone doesn’t have. Five beads on the thread need none, read as a flow at every width, and suit a page made of one thread.
+- **Countersign’s drawing is a second signature.** The thread signs his name, then countersigns a page: the product’s name, drawn.
+- **The thread ends at the footer, not at the microphone.** Its loose end hangs beside the sentence that measures it, and mirrors the loose end under the portrait.
+- **New sections open with statements, career sections with labels.** The change of voice marks the change of subject.
+- **Internships became small grey cards.** Size and fill say “a different kind of thing” before a word is read, and more quietly than colour would.
+- **FusionEra is with the internships,** tagged `Student role`: it was a part-time role during university.
+- **Step 5 of the pipeline says “I”.** Claude never posts to Instagram (the page’s own rule), and a person at the end is the stronger story anyway.
+- **MACD Monitor carries one line of fine print.** ₹3 lakh in a week, on a public page, reads as a pitch without it. With it, it is a story about his father.
+- **Nothing loops, nothing autoplays.** The Countersign tour plays once when asked. The rap videos need sound, and sound must come from a tap.
+- **No scrollers on phones.** The reels became a mosaic that shows all three numbers at once, and the videos play full screen.
+- **Placeholders can’t ship,** and a block with missing media can be hidden with one switch.
+- **About got shorter too.** He asked for less text in the experiences, and the lead above them had the same problem.

@@ -1,27 +1,40 @@
 # Site copy, v3
 
-Every word on the v3 page. Where this file is silent, `CONTENT.md` (v2) still holds: meta, nav brand, hero, about, footer length sentence, link preview. Where they disagree, this file wins.
+Every word on the v3 page. Where this file is silent, `CONTENT.md` (v2) still holds: page title, nav brand, hero, link preview, favicon. Where they disagree, this file wins.
 
-Rules (unchanged from v2): no phone number, anywhere; date ranges use an en dash with spaces; no em dashes in body copy; all copy lives in `src/data/site.ts`. New for v3: **one idea per line, about 12 words at most per bullet, no headings-with-paragraphs inside a role.** Facts about jobs still come only from `CONTENT.md`; v3 shortens them and adds nothing. Facts about the new sections come from Shubham's request (`reference/v3-request.md`) and the sessions that built those projects (marked below).
+**Rules.** No phone number, anywhere. Date ranges use an en dash with spaces. No em dashes in body copy. All copy lives in `src/data/site.ts`. New in v3: one idea per line, twelve words at most per point, three or four points per job, and no paragraph anywhere in a role.
 
-`[OWED: …]` marks a word Shubham or another session still has to supply. The build uses the placeholder shown, and `site.ts` keeps the same `OWED` marker in a comment, so a search finds every one.
+**Where the facts come from.** Jobs: `CONTENT.md` only; v3 shortens and adds nothing. Countersign: its public README (github.com/shubhampotdar/countersign). MACD Monitor: its session's reply and its public repository. Bombay Decoded: Shubham's request, plus the page's own skill files for the pipeline. The rap section: Shubham's request.
+
+**`[CONFIRM]`** marks a line that is true as far as the sources go but that Shubham should glance at. It ships as written unless he changes it. **`[OWED]`** marks something only he can supply; the page leaves it out until it arrives (each entry says how). `site.ts` repeats both markers in comments, so a search finds every one.
 
 ---
+
+## Meta
+
+- **Description:** Senior full-stack engineer. Six-plus years at Rippling, Firstwork and Toku. Building with Claude, running Bombay Decoded, rapping by night.
+- Page title and link preview: unchanged from v2.
 
 ## Nav
 
 `Shubham Potdar` (left) · `Experience` (#experience) · `Building` (#building) · `Contact` (#contact) · pill `Get in touch` (mailto) · `Dark mode` toggle.
 
-On phones the text links are hidden, as in v2.
+On phones the three text links are hidden, as in v2.
 
-## 1. Hero and 2. About
+## 1. Hero
 
 Unchanged from v2.
 
-## 3. Experience: full-time
+## 2. About
+
+- **Lead:** I work AI-native. I direct coding agents through large, well-gated changes, and I build the tooling my team ships with.
+
+(v2’s lead ran to 38 words; this is 22, and says the same thing.)
+
+## 3. Experience (full-time)
 
 - **Section label:** `Experience`
-- **Sub-label** (muted, beside the label on desktop, under it on phones): `Full-time`
+- **Sub-label** (muted, after the label): `Full-time`
 
 ### Toku
 
@@ -37,17 +50,17 @@ Unchanged from v2.
 | 250 ms | documents page, down from 20 s |
 
 - **Points:**
-  - Ship through coding agents (Claude Code, Codex), behind parity gates and AI review.
+  - I ship through coding agents, behind parity gates and AI review.
   - Built the team’s agent tooling: review, fixer and nightly agents.
-  - Put Claude into the product: a payroll-file extractor and an SQL chat for ops.
-  - Led the Tax Engine migration, seven phases, one client org at a time.
+  - Put Claude in the product: a payroll-file reader and an SQL chat.
+  - Led the Tax Engine migration: seven phases, one client at a time.
 
 ### Firstwork
 
 - **Tag:** YC 24
 - **Role:** Founding Engineer (Frontend)
 - **Meta:** Oct 2024 – Mar 2025 · Bengaluru
-- **Line:** Built the web app from the ground up.
+- **Line:** Built the web app from zero.
 - **Figures:**
 
 | Figure | Caption |
@@ -57,13 +70,13 @@ Unchanged from v2.
 
 - **Points:**
   - Core architecture and shared components, from day one.
-  - A client-side grid table, smooth past a million rows.
+  - Column grouping and aggregation, all in the browser.
   - Hiring-stages and email-template frameworks.
 
 ### Rippling
 
 - **Meta:** Device Management · Bengaluru · Jun 2020 – Oct 2024
-- **Line:** First frontend engineer on Device Management, then full stack.
+- **Line:** Joined as an intern. Became the first frontend engineer on Device Management, then went full stack.
 - **Figures:**
 
 | Figure | Caption |
@@ -72,15 +85,15 @@ Unchanged from v2.
 | 5,000+ | Macs kept from being bricked |
 | 2× | Hackweek winner |
 
-(The internship moves to section 4. Rippling’s meta now starts at Jun 2020, its first full-time month.)
+(The internship itself is in section 4. The meta here starts at Jun 2020, his first full-time month.)
 
 #### Software Engineer 2 (Full Stack, Frontend)
 
 - **Meta:** Apr 2023 – Oct 2024
 - **Points:**
-  - Led projects across React, Django and a Rust and Python device agent.
-  - Activation Lock syncing kept 5,000+ Macs from being bricked.
-  - Mentored engineers and interns; ran coding interviews.
+  - Led projects across React, Django and the Rust and Python device agent.
+  - Built Activation Lock syncing and Device Onboarding V2.
+  - Metrics that caught large incidents before they happened.
 
 #### Software Engineer (Full Stack)
 
@@ -88,6 +101,7 @@ Unchanged from v2.
 - **Points:**
   - Incident Commander for critical incidents.
   - Led globalization: 4,000+ strings, zero downtime.
+  - Shipped iOS support and OS update policies.
 
 #### Software Engineer (UI, Frontend)
 
@@ -95,73 +109,77 @@ Unchanged from v2.
 - **Points:**
   - Sole frontend DRI: every frontend PR went through me.
   - Cut page loads by about 90%.
-  - Won company-wide Hackweek two years running.
+  - Won company-wide Hackweek, two years running.
 
 ## 4. Internships and student roles
 
 - **Section label:** `Internships and student roles`
-- Each card carries a small grey tag in the top-right corner: `Internship` or `Student role`.
+- Each card has a small grey tag in its top-right corner: `Internship` or `Student role`.
 
 | Organisation | Role | Meta | Line | Tag |
 | --- | --- | --- | --- | --- |
-| Rippling | Front End Engineering Intern | Dec 2019 – May 2020 · Bengaluru | One of the first two interns in Bengaluru. Cut each new admin action from 400 lines to 15. | Internship |
-| NEC Technologies India | Intern | May 2018 – Jun 2018 · Noida | Built a Java/J2EE feedback app; fixed bugs in internal IT tools. | Internship |
+| Rippling | Front End Engineering Intern | Dec 2019 – May 2020 · Bengaluru | One of the first two interns in Bengaluru. Cut a new admin action from 400 lines to 15. | Internship |
+| NEC Technologies India | Intern | May 2018 – Jun 2018 · Noida | Built a Java feedback app and fixed bugs in internal IT tools. | Internship |
 | FusionEra Edutech | Lead Web Development Executive | Aug 2017 – Sep 2018 · Chennai | Led student web projects and ran frontend bootcamps. | Student role |
 
-Then one quiet row, no tag, no card:
+Then one quiet row with no card and no tag:
 
 - **Heading:** SRM Institute of Science and Technology · 2016 – 2020
-- **Line:** Tech Team Head, Software Engineering Association · Webmaster, IEEE SRM · Co-Founder, Extreme Digital Networks · Camber Racing
+- **Line:** Tech Team Head, Software Engineering Association · Webmaster, IEEE SRM · Co-Founder, Extreme Digital Networks · Web Development Associate, Camber Racing
 
-## 5. The middle: Let’s talk
+## 5. Let’s talk (mid-page)
 
-Same words as v2’s closer, plus one line under the signature.
+v2’s closer, word for word, plus one line.
 
 - **H2:** Let’s talk.
 - **Sub:** Email is the quickest way to reach me.
 - **Primary button:** Email me (mailto)
-- **Secondary:** LinkedIn · GitHub
-- **Address line:** potdarsm14@gmail.com (click copies; shows `Copied`)
-- **Thread drawing:** the thread signs `Shubham`, loops, and folds into the paper plane (as v2)
-- **Under it, muted, 15px, with a small down arrow drawn in CSS:** Scroll more to see what I’m working on
+- **Secondary buttons:** LinkedIn · GitHub
+- **Address line:** potdarsm14@gmail.com (a click copies it and shows `Copied`)
+- **Thread drawing:** the thread underlines, signs `Shubham`, loops and folds into the paper plane (as v2)
+- **Hint, under the signature:** Scroll more to see what I’m working on
 
 ## 6. Things I’m building right now
 
-- **Section label:** `Things I’m building right now`
+- **H2:** Things I’m building right now
 
 ### Countersign
 
 - **Name:** Countersign
-- **One-liner:** Pull requests for documents. Propose a change, review it, countersign it. `[OWED: Countersign session may correct this line]`
-- **Headline** (the big number slot): `[OWED: one honest number from the Countersign session]`. Until it arrives the slot shows no number and the one-liner sits in its place. Do not invent one.
+- **One-liner:** Pull requests for spreadsheets and documents.
+- **Headline figure:** `120 → 1`
+- **Headline caption:** A formula rewritten across 120 columns shows up as one change.
 - **Points:**
-  - Every edit is a proposal with a diff, like code review.
-  - Reviewers comment line by line, then countersign.
-  - A full history of who changed what, and who approved it.
-  `[OWED: Countersign session to confirm or correct all three]`
-- **Link:** `[OWED: repo or demo link, or none]`. No link renders when this is empty.
-- **Media alt:** Countersign showing a proposed edit to a document, with a reviewer’s comments beside it. `[adjust to match the real screenshot]`
+  - Reads Excel and Word like a reviewer: inputs, formulas, moved rows.
+  - Shows what a change does to the numbers that matter.
+  - Ties every approval to the exact file that was approved.
+- **Links:** `Live demo` → https://countersign-poc.vercel.app · `GitHub` → https://github.com/shubhampotdar/countersign
+- **Media alt:** A Countersign change request on a 12-sheet financial model: the list of changes, the sheet, and a formula before and after.
+- **Play chip on the media:** `Play` (accessible name: Play the Countersign tour, 12 seconds)
 
-### MACD crossover report
+`[CONFIRM]` the headline figure. It is from the README (“120 formulas … one entry in the list, not 120”).
 
-- **Name:** MACD crossover report
-- **One-liner:** Scans every NSE stock for MACD crossovers every few minutes, and alerts me. (from the MACD session, 2026-12-16)
-- **Headline:** `₹3 lakh`
+### MACD Monitor
+
+- **Name:** MACD Monitor
+- **One-liner:** Scans every NSE stock for MACD crossovers, every few minutes.
+- **Headline figure:** `₹3 lakh`
 - **Headline caption:** My father made this in a single week using it.
 - **Points:**
-  - Checks four timeframes (1H, 4H, 2D, weekly) before it calls a signal.
-  - Covers 2,400+ NSE stocks, with sector strength beside each signal.
-  - Desktop alerts, so nobody stares at charts all day.
-  (from the repository description and the dashboard screenshot, 2026-12-16)
-- **Fine print** (12px, muted, under the points): Not investment advice. Past results don’t promise future ones.
-- **Link:** `View on GitHub →` → https://github.com/shubhampotdar/fno-macd-monitor (public, checked 2026-12-16)
-- **Media alt:** The MACD Monitor dashboard: sector strength, then cards for stocks with a fresh bullish crossover.
+  - Checks four timeframes before it calls a signal.
+  - Covers 2,400+ stocks, with sector strength beside each one.
+  - Sends a desktop alert the moment a crossover lands.
+- **Fine print** (12px, muted): Not investment advice. One good week isn’t a promise.
+- **Link:** `GitHub` → https://github.com/shubhampotdar/fno-macd-monitor
+- **Media alt:** The MACD Monitor dashboard: sector strength on top, then cards for three stocks with a fresh bullish crossover.
+
+`[CONFIRM]` the name. Shubham calls it “the MACD crossover report”; the app and its repository call it MACD Monitor, and the screenshot under the heading says so too.
 
 ## 7. Bombay Decoded
 
-- **Section label:** `Bombay Decoded`
-- **Lead:** I also run an Instagram page that explains Mumbai’s stories, one short reel at a time.
-- **Stats** (figure tiles, the v2 style):
+- **H2:** Bombay Decoded
+- **Lead:** I also run an Instagram page about Mumbai’s hidden stories. Claude agents research, write and build every reel.
+- **Figures** (tiles):
 
 | Figure | Caption |
 | --- | --- |
@@ -171,64 +189,58 @@ Same words as v2’s closer, plus one line under the signature.
 
 - **Link:** `@bombaydecoded_ on Instagram` → https://www.instagram.com/bombaydecoded_/
 
+`[CONFIRM]` “started Nov 2026” and “8K+ in the first month”. They are Shubham’s words. The page’s own notes show about 6.3K followers on 11 Nov 2026, so the first reels may be a little older than November.
+
 ### How a reel gets made
 
-- **Sub-heading:** How a reel gets made
-- **Line under it:** Claude agents do the work. I pick the story and press post.
-- **The flow** (an ordered list; one short name and one short line each):
+- **H3:** How a reel gets made
+- **Line:** Five steps. Claude runs four. I press post.
+- **Steps** (an ordered list):
 
 | # | Step | Line |
 | --- | --- | --- |
-| 1 | Research | An agent digs up a Mumbai story and checks every fact. |
-| 2 | Script | A 60-second script with a hook in the first second. |
-| 3 | Style | Picks the look: torn paper, stamps, evidence cards. |
-| 4 | Build | Reel Studio animates and renders it, frame by frame. |
-| 5 | Post | I review it and post it to Instagram. |
+| 1 | Research | An agent finds a Mumbai story and sources every claim. |
+| 2 | Script | Sixty seconds, with the hook in the first one. |
+| 3 | Style | Picks the look: paper sets, stamps, evidence cards. |
+| 4 | Build | Reel Studio narrates, animates and renders it. |
+| 5 | Post | I watch it once, then post it to Instagram. |
 
-`[OWED: the Bombay Decoded session may correct or add steps; keep five if at all possible]`
+(These are the page’s real steps, shortened from its master prompt: pitch and research, script and beat table, style pick, build and check, render and hand over. Claude never posts to Instagram; that is the page’s own rule, so step 5 says “I”.)
 
-(Claude never posts to Instagram itself: that is the page’s own rule, so step 5 says “I”.)
+### Reel Studio
 
-### The Reel Studio kit
-
-- **Sub-heading:** Reel Studio
-- **Line:** My kit for making reels with code. A reel is a web page; it renders frame by frame to MP4. `[OWED: Bombay Decoded session to confirm]`
+- **H3:** Reel Studio
+- **Line:** The kit behind every reel. A reel is a web page, rendered frame by frame into video.
 - **Points:**
-  - Paper-cut sets, stamps, captions and 3D blocks, ready to mix.
-  - Same look every time, so the page reads as one show.
-- **Media alt:** A frame from a Bombay Decoded reel: “Bombay went dry.” on a red banner over a 1940s living room.
+  - Paper sets, stamps, captions, narration and 3D, ready to mix.
+  - One look throughout, so every reel feels like the same show.
+- **Frame alt:** A frame from a Bombay Decoded reel: “Bombay went dry.” on a red banner over a 1940s living room.
 
 ### Top reels
 
-- **Sub-heading:** Top reels
-- **Cards** (each a 9:16 cover image with a big view count on it):
+- **H3:** Top reels
+- **Cards:**
 
-| Slot | Views badge | Title (under the card, 14px) | Link |
+| Slot | Badge | Title under the card | Link |
 | --- | --- | --- | --- |
-| 1 | 500K+ views | `[OWED: reel 1 title]` | `[OWED: reel 1 URL]` |
-| 2 | 100K views | `[OWED: reel 2 title]` | `[OWED: reel 2 URL]` |
-| 3 | 99.1K views | `[OWED: reel 3 title]` | `[OWED: reel 3 URL]` |
+| `reel-1` (large) | `500K+` `views` | `[OWED]` | `[OWED]` |
+| `reel-2` | `100K` `views` | `[OWED]` | `[OWED]` |
+| `reel-3` | `99.1K` `views` | `[OWED]` | `[OWED]` |
 
-Until a title arrives, the title line is left out (not “Reel 1”). Until a URL arrives, the card is not a link.
-
-- **Card alt:** Cover of the Bombay Decoded reel “{title}”, {views} views. Before the title arrives: Cover of a Bombay Decoded reel, {views} views.
+- Until a title arrives, no title line shows (never “Reel 1”). Until a link arrives, the card is not a link.
+- **Card alt:** Cover of the Bombay Decoded reel “{title}”, {badge} views. Without a title: Cover of a Bombay Decoded reel, {badge} views.
+- A guess to save Shubham time, not to ship: the page’s notes put *Why is it called Churchgate?* at 448K and *Bombay went dry: Aunty’s bars* at 90K in mid-November, so those are probably `reel-1` and one of the other two.
 
 ## 8. By night
 
-- **Section label:** `By night`
-- **H2 (display size):** Software engineer by day, rapper by night.
-- **Line:** Two of my tracks. Sound on. `[OWED: Shubham may want his artist name here]`
-- **Video titles** (under each, 14px): `[OWED: track 1 title]`, `[OWED: track 2 title]`. Left out until they arrive.
-- **Play button label** (accessible name): Play {title}, or Play track 1 / Play track 2 until titles arrive.
+- **H2:** Software engineer by day, rapper by night.
+- **Line:** Two of my tracks. Sound on.
+- **Titles under each video:** `[OWED]` track 1, `[OWED]` track 2. No title line until they arrive.
+- **Play button name:** Play {title}. Without a title: Play track 1, Play track 2.
+- **Before a video file arrives**, its slot’s button is disabled and named: Video coming soon.
+- `[OWED]` optional: his artist name, for the line (“Two of my tracks as {name}. Sound on.”).
 
 ## Footer
 
-The contact block has moved up the page, so the footer carries the links.
-
-- **Line 1:** `Email` (mailto) · `LinkedIn` · `GitHub` · `Instagram`
-- **Line 2:** `© 2026 Shubham Potdar` · `Drawn with a single thread, 9.1 m long.` (the number is measured, as in v2)
-
-## Meta (v3 changes only)
-
-- **Description:** Senior full-stack engineer. Six-plus years building product and platform systems at Rippling, Firstwork and Toku. Also building with Claude, and rapping by night.
-- Page title and link preview: unchanged from v2.
+- **Line 1** (quiet links): `Email` (mailto) · `LinkedIn` · `GitHub` · `Instagram`
+- **Line 2:** `© 2026 Shubham Potdar` · `Drawn with a single thread, 9.1 m long.` (the length is measured on the reader’s screen, as in v2; without JavaScript the sentence ends at “thread.”)
