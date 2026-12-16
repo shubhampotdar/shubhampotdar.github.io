@@ -44,6 +44,9 @@
   --tint-yellow: light-dark(#fbf3db, #2c271d);
   --tint-purple: light-dark(#f4f0f9, #27232e);
   --tint-blue: light-dark(#e9f3fb, #1e272f);
+  --tint-orange: light-dark(#fbecdd, #2e241c);
+  /* v3: behind a picture while it loads (and the frame of a placeholder) */
+  --ph: light-dark(#efedea, #262524);
   --tag-orange: light-dark(#fadec9, #5c3b23);
   --shadow: 0 0.175px 1.041px rgba(0, 0, 0, 0.01), 0 0.8px 2.925px rgba(0, 0, 0, 0.02),
     0 2.025px 7.847px rgba(0, 0, 0, 0.027), 0 4px 18px rgba(0, 0, 0, 0.04);
@@ -54,6 +57,9 @@
   --fs-display: clamp(44px, 6.4vw, 80px);
   --fs-company: clamp(38px, 4.2vw, 54px);
   --fs-lead: clamp(20px, 2.2vw, 28px);
+  /* v3: the new sections open with a statement, and each project has a name */
+  --fs-section: clamp(30px, 3.4vw, 44px);
+  --fs-project: clamp(24px, 2.4vw, 32px);
 
   /* layout */
   --max: 1200px;

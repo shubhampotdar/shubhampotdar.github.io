@@ -294,6 +294,14 @@ a {
   font-weight: 500;
 }
 
+/* v3: "Experience  Full-time": a muted sub-label on the same baseline */
+.label__sub {
+  margin-left: 8px;
+  color: var(--ink-muted);
+  font-weight: 500;
+  opacity: 0.75;
+}
+
 .nw {
   white-space: nowrap;
 }
@@ -342,6 +350,23 @@ a {
   grid-row: 1;
   justify-self: center;
   align-self: start;
+}
+
+/* v3: a row is never shorter than its drawing, so a drawing never crowds the next heading */
+.row:has(> .station--company) {
+  --station-h: min(var(--slot-company), 30svh);
+}
+
+.row:has(> .station--phase) {
+  --station-h: min(var(--slot-phase), 30svh);
+}
+
+.row:has(> .station--early) {
+  --station-h: min(var(--slot-early), 30svh);
+}
+
+.row:has(> .station) {
+  min-height: calc(var(--station-h, 0px) + 48px);
 }
 
 .station {
@@ -641,10 +666,6 @@ a {
   margin-top: var(--gap-company);
 }
 
-.role {
-  min-height: calc(var(--s-company, 280px) + 48px);
-}
-
 .role__head {
   display: grid;
   gap: 4px;
@@ -701,6 +722,10 @@ a {
 
 .tile--purple {
   background: var(--tint-purple);
+}
+
+.tile--orange {
+  background: var(--tint-orange);
 }
 
 .tile__fig {
@@ -840,48 +865,38 @@ a {
   }
 }
 
-.items {
+/* v3: a role's points, one idea per line, a small faint dot hanging in the margin */
+.points {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 28px 32px;
-  margin-top: 40px;
-}
-
-.items--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.item dt {
-  color: var(--ink-body);
-  font-weight: 500;
-}
-
-.item dd {
-  margin-top: 4px;
-  color: var(--ink-muted);
-}
-
-.role .footnote,
-.phase .footnote {
+  gap: 8px;
   margin-top: 32px;
-  padding-top: 16px;
-  border-top: 1px solid var(--hairline-soft);
+  max-width: 36em;
 }
 
-@media (max-width: 1023px) {
-  .items--two {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.points li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--ink-body);
+  font-size: 17px;
+  line-height: 26px;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+
+.points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink-faint);
 }
 
 /* Rippling: the company header, then three phases */
-.role--parent > .row:first-child {
-  min-height: calc(min(var(--slot-company), 30svh) + 24px);
-}
-
 .phase {
   margin-top: var(--gap-phase);
-  min-height: calc(min(var(--slot-phase), 30svh) + 40px);
 }
 
 .phase > .text {
@@ -899,102 +914,89 @@ a {
   margin-top: 4px;
 }
 
-.phase .items {
-  margin-top: 28px;
+.phase .points {
+  margin-top: 20px;
 }
 
-/* ---------------------------------------------------------------- early experience */
-.early-role {
-  min-height: calc(min(var(--slot-early), 30svh) + 48px);
+/* ---------------------------------------------------------------- internships and student roles (v3)
+   A different kind of thing, said by size and fill before a word is read: a clear break, then small warm-grey cards,
+   each tagged in its corner. */
+.section--early {
+  margin-top: 96px;
 }
 
 .early-role + .early-role {
   margin-top: 16px;
 }
 
-.early-role > .text {
-  display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-  column-gap: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--hairline-soft);
+.card {
+  position: relative;
+  padding: 20px 24px;
+  border-radius: 12px;
+  background: var(--paper-warm);
 }
 
-.early-role__org {
-  font-size: 24px;
-  line-height: 32px;
-  letter-spacing: -0.02em;
+.card__tag {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--fill-strong);
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
 }
 
-.early-role__role {
-  margin-top: 4px;
+.card__org {
+  padding-right: 96px;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.card__role {
+  margin-top: 2px;
   color: var(--ink-body);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
 }
 
-.early-role .meta {
+.card .meta {
   margin-top: 2px;
 }
 
-.early-role__body {
-  color: var(--ink-muted);
+.card__body {
+  margin-top: 10px;
+  color: var(--ink-body);
+  font-size: 15px;
+  line-height: 22px;
 }
 
-@media (max-width: 1023px) {
-  .early-role > .text {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .early-role__body {
-    margin-top: 12px;
-  }
-}
-
-/* the student roles at university: one row, the university on the left, the roles in a list */
+/* the student roles at university: one quiet line under the cards, no card and no tag */
 .campus {
-  margin-top: 16px;
+  margin-top: 28px;
 }
 
 .campus > .text {
-  display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-  column-gap: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--hairline-soft);
+  padding-inline: 24px;
 }
 
-.campus__org {
-  font-size: 24px;
-  line-height: 32px;
-  letter-spacing: -0.02em;
-}
-
-.campus .meta {
-  margin-top: 2px;
-}
-
-.campus__roles {
-  display: grid;
-  gap: 10px;
-}
-
-.campus__role {
-  display: block;
+.campus__head {
   color: var(--ink-body);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
-.campus__of {
-  display: block;
+.campus__line {
+  margin-top: 4px;
   color: var(--ink-muted);
-}
-
-@media (max-width: 1023px) {
-  .campus > .text {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .campus__roles {
-    margin-top: 16px;
-  }
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* ---------------------------------------------------------------- closer */
@@ -1114,6 +1116,26 @@ a {
   color: var(--ink-faint);
 }
 
+/* v3: the contact block now lives mid-page, so the last thing on the page still offers a way to reach him */
+.footer__in {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.footer__links {
+  font-size: 15px;
+}
+
+.footer__links a {
+  color: var(--ink-muted);
+  font-size: 15px;
+  transition: color 0.15s ease;
+}
+
+.footer__links a:hover {
+  color: var(--ink);
+}
+
 /* ---------------------------------------------------------------- the thread overlay */
 #thread {
   position: absolute;
@@ -1174,10 +1196,25 @@ a {
     margin-top: calc(var(--gap-company) - 40px);
   }
 
-  .role--parent > .row:first-child,
-  .phase,
-  .early-role {
+  .row:has(> .station) {
     min-height: 0;
+  }
+
+  .section--early {
+    margin-top: 64px;
+  }
+
+  .card {
+    padding: 16px 18px;
+  }
+
+  .card__tag {
+    top: 14px;
+    right: 14px;
+  }
+
+  .campus > .text {
+    padding-inline: 18px;
   }
 
   .phase {
@@ -1188,8 +1225,7 @@ a {
     margin-top: 0;
   }
 
-  .phase::before,
-  .early-role::before {
+  .phase::before {
     content: '';
     grid-column: 1;
     grid-row: 1;
@@ -1197,8 +1233,7 @@ a {
     border-top: 1px solid var(--hairline-soft);
   }
 
-  .phase > .text,
-  .early-role > .text {
+  .phase > .text {
     padding-top: 0;
     border-top: 0;
   }
@@ -1207,5 +1242,27 @@ a {
   .closer {
     padding-right: var(--lane);
     padding-bottom: 96px;
+  }
+}
+
+/* v3: the cards are taller than their drawings already; only keep a drawing from touching the next card */
+.row.early-role:has(> .station) {
+  min-height: calc(var(--station-h) + 8px);
+}
+
+/* phone: the tag sits above the organisation, so a long name keeps the card's full width */
+@media (max-width: 639px) {
+  .row.early-role:has(> .station) {
+    min-height: 0;
+  }
+
+  .card__tag {
+    position: static;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+
+  .card__org {
+    padding-right: 0;
   }
 }

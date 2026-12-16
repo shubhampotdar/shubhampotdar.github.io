@@ -1,4 +1,5 @@
 ---
+// An internship or student role: a small warm-grey card with its kind tagged in the corner, the drawing beside it.
 import type { EarlyRole } from '../data/site';
 import Station from './Station.astro';
 import Meta from './Meta.astro';
@@ -12,12 +13,13 @@ const { role: r } = Astro.props;
 
 <article class="early-role row">
   <div class="text">
-    <div>
-      <h3 class="early-role__org">{r.org}</h3>
-      <p class="early-role__role">{r.role}</p>
+    <div class="card">
+      <span class="card__tag">{r.tag}</span>
+      <h3 class="card__org">{r.org}</h3>
+      <p class="card__role">{r.role}</p>
       <Meta text={r.meta} />
+      <p class="card__body">{r.body}</p>
     </div>
-    <p class="early-role__body">{r.body}</p>
   </div>
   <Station draw={r.drawing} size="early" />
 </article>

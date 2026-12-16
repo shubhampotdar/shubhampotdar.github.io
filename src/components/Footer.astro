@@ -4,7 +4,17 @@ import { site } from '../data/site';
 
 <footer class="footer wrap">
   <div class="footer__in">
-    <p>
+    <p class="footer__links">
+      {
+        site.footer.links.map((l, i) => (
+          <>
+            {i > 0 && <span class="dot" aria-hidden="true">·</span>}
+            <a href={l.href} rel={l.href.startsWith('http') ? 'me noopener' : undefined}>{l.label}</a>
+          </>
+        ))
+      }
+    </p>
+    <p class="footer__note">
       <span class="nw">{site.footer.copyright}</span>
       <span class="dot" aria-hidden="true">·</span>
       <span class="nw">{site.footer.note}<span class="thread-len"></span>.</span>

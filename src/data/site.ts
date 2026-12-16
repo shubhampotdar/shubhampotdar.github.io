@@ -1,6 +1,9 @@
 // Every word on the page lives here. Edit this file to change the copy; the markup reads from it.
-// Source of truth for facts: CONTENT.md (which was written from the résumé). Add nothing that is not there.
+// Source of truth: CONTENT-v3.md (where it is silent, CONTENT.md). Add nothing that is not there.
 // Date ranges use an en dash with spaces. No phone number, ever.
+// Markers, repeated from CONTENT-v3.md so a search finds every one:
+//   CONFIRM: true as far as the sources go, ships as written, Shubham should glance at it.
+//   OWED:    only Shubham can supply it; the page leaves it out until it arrives (the value here is null).
 
 export type DrawingName =
   | 'coin'
@@ -12,24 +15,24 @@ export type DrawingName =
   | 'blocks'
   | 'cup'
   | 'cap'
-  | 'plane';
-
-export interface Item {
-  heading: string;
-  body: string;
-}
+  | 'plane'
+  | 'doc'
+  | 'chart'
+  | 'reel'
+  | 'flow'
+  | 'mic'
+  | 'end';
 
 export interface Phase {
   id: string;
   title: string;
   meta: string;
   drawing: DrawingName;
-  items: Item[];
-  footnote?: string;
+  points: string[];
 }
 
 /** A colour from the drawings' palette: a company's figures and its pinned mark take the colour of its drawing's wash. */
-export type Tint = 'yellow' | 'blue' | 'purple';
+export type Tint = 'yellow' | 'blue' | 'purple' | 'orange';
 
 export interface Figure {
   figure: string;
@@ -46,8 +49,7 @@ export interface Company {
   drawing: DrawingName;
   tint: Tint;
   figures: Figure[];
-  items?: Item[];
-  footnote?: string;
+  points?: string[];
   phases?: Phase[];
 }
 
@@ -56,12 +58,46 @@ export interface EarlyRole {
   role: string;
   meta: string;
   body: string;
+  tag: 'Internship' | 'Student role';
   drawing: DrawingName;
 }
 
-export interface CampusRole {
-  role: string;
-  org: string;
+/** A picture (or loop, or video) slot in public/v3/; its file, size and whether it is real are in public/v3/media.json. */
+export interface Slot {
+  slot: string;
+  alt: string;
+  /** phones: which part of a wide screenshot the 4:3 crop keeps (object-position), default '0% 0%' */
+  focus?: string;
+  /** a slot with a loop: the chip's word and its accessible name */
+  play?: { label: string; name: string };
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  oneLiner: string;
+  figure: string;
+  caption: string;
+  points: string[];
+  finePrint?: string;
+  links: { label: string; href: string }[];
+  media: Slot;
+  drawing: DrawingName;
+}
+
+export interface Reel {
+  slot: string;
+  badge: string;
+  /** OWED: the reel's title, null until Shubham sends it (no title line shows) */
+  title: string | null;
+  /** OWED: the reel's link, null until Shubham sends it (the card is not a link) */
+  href: string | null;
+}
+
+export interface Track {
+  slot: string;
+  /** OWED: the track's title, null until Shubham sends it */
+  title: string | null;
 }
 
 const email = 'potdarsm14@gmail.com';
@@ -70,7 +106,7 @@ export const site = {
   meta: {
     title: 'Shubham Potdar · Senior Software Engineer',
     description:
-      'Senior full-stack engineer. Six-plus years building product and platform systems, from device management at Rippling to payroll, tax and stablecoin infrastructure at Toku.',
+      'Senior full-stack engineer. Six-plus years at Rippling, Firstwork and Toku. Building with Claude, running Bombay Decoded, rapping by night.',
   },
   name: 'Shubham Potdar',
   // the link preview (public/og.png, drawn from src/pages/og.astro by scripts/og.mjs)
@@ -85,10 +121,12 @@ export const site = {
   mailto: `mailto:${email}`,
   linkedin: 'https://www.linkedin.com/in/shubhampotdar',
   github: 'https://github.com/shubhampotdar',
+  instagram: 'https://www.instagram.com/bombaydecoded_/',
 
   nav: {
     links: [
       { label: 'Experience', href: '#experience' },
+      { label: 'Building', href: '#building' },
       { label: 'Contact', href: '#contact' },
     ],
     cta: 'Get in touch',
@@ -106,60 +144,32 @@ export const site = {
   },
 
   about: {
-    lead: 'I work AI-native. I direct coding agents through large, well-gated changes, build the agent tooling my team ships with, and put LLM features into products, with parity gates, audit logs and revertible tooling so speed never costs correctness.',
+    lead: 'I work AI-native. I direct coding agents through large, well-gated changes, and I build the tooling my team ships with.',
   },
 
   experience: {
     label: 'Experience',
+    sub: 'Full-time',
     companies: [
       {
         id: 'toku',
         name: 'Toku',
         role: 'Senior Software Engineer (Full Stack)',
         meta: 'Apr 2025 – Present · Remote',
-        line: 'Global payroll, HRIS, token compensation and stablecoin payroll.',
+        line: 'Global payroll, HRIS and stablecoin payroll.',
         drawing: 'coin',
         tint: 'yellow',
         figures: [
           { figure: '~1,100', caption: 'PRs shipped in 19 months' },
           { figure: '150+', caption: 'teammate PRs reviewed' },
-          { figure: '250 ms', caption: 'global documents page load, down from 20 s' },
+          { figure: '250 ms', caption: 'documents page, down from 20 s' },
         ],
-        items: [
-          {
-            heading: 'About 1,100 PRs in 19 months',
-            body: 'Shipped in a TypeScript, React, Prisma and PostgreSQL monorepo by directing coding agents (Claude Code, Codex) with AI review. Large programmes went out as ordered PR series with parity gates, runbooks and handoff docs.',
-          },
-          {
-            heading: 'The team’s AI engineering tooling',
-            body: 'Claude Code in the devcontainer, pipeline agents and skills, automated review and fixer agents, a nightly review agent, dead-code detection, and a /linear command that turns PR comments into tickets.',
-          },
-          {
-            heading: 'LLM features in the product',
-            body: 'Smart Payroll Extractor turns arbitrary payroll files into structured payroll runs with Claude tool use. Admin SQL Chat answers internal ops questions in SQL, with a second LLM reviewing every query before it runs.',
-          },
-          {
-            heading: 'Led the Tax Engine migration',
-            body: 'Moved payroll-tax calculation into the core platform in seven phases, behind native-vs-legacy parity gates and a per-org flag. Promoted live client orgs one at a time; fail-loud checks caught a silent 0% tax bug.',
-          },
-          {
-            heading: 'Architecting the unified Toku product',
-            body: 'A seat-based rights model with an eight-layer row fence on seat-owned data, per-operation module gates enforced by codemods and CI ratchets, and org merge tooling with snapshot, dry-run, apply and revert.',
-          },
-          {
-            heading: 'Correctness and security by construction',
-            body: 'Single guarded writers with audit logs for compensation, employment and identity fields. Account merging, mandatory MFA, no credential secrets in API responses, payout configs isolated across orgs.',
-          },
-          {
-            heading: 'Contractor stablecoin payroll, end to end',
-            body: 'Wallets, settlements over Mesh, Anchorage, Ripple, Safe and Fireblocks, multi-currency invoicing and an FX framework.',
-          },
-          {
-            heading: 'HRIS integrations and speed',
-            body: 'Workday, UKG and ADP sync with integration-health monitoring, DocuSign and Google Docs generation, contractor auto-invoicing. Cut the global documents page load from 20 s to about 250 ms.',
-          },
+        points: [
+          'I ship through coding agents, behind parity gates and AI review.',
+          'Built the team’s agent tooling: review, fixer and nightly agents.',
+          'Put Claude in the product: a payroll-file reader and an SQL chat.',
+          'Led the Tax Engine migration: seven phases, one client at a time.',
         ],
-        footnote: 'Made an owner of the company GitHub organization within eight months. Reviewer on 150+ teammate PRs.',
       },
       {
         id: 'firstwork',
@@ -167,39 +177,30 @@ export const site = {
         tag: 'YC 24',
         role: 'Founding Engineer (Frontend)',
         meta: 'Oct 2024 – Mar 2025 · Bengaluru',
-        line: 'Built the web app from the ground up as its founding frontend engineer.',
+        line: 'Built the web app from zero.',
         drawing: 'table',
         tint: 'blue',
         figures: [
           { figure: '8th', caption: 'engineer, CTO included' },
-          { figure: '1M+', caption: 'rows in a client-side grid table that stays smooth' },
+          { figure: '1M+', caption: 'rows in a grid that stays smooth' },
         ],
-        items: [
-          {
-            heading: 'The web app’s foundations',
-            body: 'Built the core infrastructure, shared components and foundational architecture from the ground up.',
-          },
-          {
-            heading: 'A grid table smooth past 1 million rows',
-            body: 'Client-side, with column grouping and aggregation. Also built the hiring-stages and email-templates frameworks.',
-          },
-          {
-            heading: 'Frontend practices for the early team',
-            body: 'Code quality, scalability and fast iteration.',
-          },
+        points: [
+          'Core architecture and shared components, from day one.',
+          'Column grouping and aggregation, all in the browser.',
+          'Hiring-stages and email-template frameworks.',
         ],
       },
       {
         id: 'rippling',
         name: 'Rippling',
-        meta: 'Device Management · Bengaluru · Dec 2019 – Oct 2024',
-        line: 'One of the first two interns on the Bengaluru team, then the first frontend engineer on Device Management, then full stack across web, backend and the on-device agent.',
+        meta: 'Device Management · Bengaluru · Jun 2020 – Oct 2024',
+        line: 'Joined as an intern. Became the first frontend engineer on Device Management, then went full stack.',
         drawing: 'laptop',
         tint: 'purple',
         figures: [
-          { figure: '100K+', caption: 'macOS and Windows devices running the agent I worked on' },
-          { figure: '5,000+', caption: 'Macs kept from being bricked by Activation Lock syncing' },
-          { figure: '2×', caption: 'company-wide Hackweek winner' },
+          { figure: '100K+', caption: 'devices running the agent I worked on' },
+          { figure: '5,000+', caption: 'Macs kept from being bricked' },
+          { figure: '2×', caption: 'Hackweek winner' },
         ],
         phases: [
           {
@@ -207,90 +208,32 @@ export const site = {
             title: 'Software Engineer 2 (Full Stack, Frontend)',
             meta: 'Apr 2023 – Oct 2024',
             drawing: 'padlock',
-            items: [
-              {
-                heading: 'Led projects across the whole stack',
-                body: 'Frontend (TypeScript, React), backend (Django, MongoDB) and client side: a Rust and Python agent on Windows and macOS devices, and an Electron desktop app with tray notifications. Owned planning, technical design, scoping and execution.',
-              },
-              {
-                heading: 'Kept 5,000+ Macs from being bricked',
-                body: 'Activation Lock syncing for enrolled macOS devices.',
-              },
-              {
-                heading: 'Caught large incidents early',
-                body: 'High-availability critical metrics for MDM connectivity and profile installation caught several large incidents before they happened.',
-              },
-              {
-                heading: 'Device Onboarding V2',
-                body: 'Faster self-serve onboarding. Also led the Least Default Privilege migration and cross-team work on device role super groups and multi-tier billing.',
-              },
+            points: [
+              'Led projects across React, Django and the Rust and Python device agent.',
+              'Built Activation Lock syncing and Device Onboarding V2.',
+              'Metrics that caught large incidents before they happened.',
             ],
-            footnote: 'Ran backend coding and algorithms interviews. Mentored new engineers and interns and led onboarding.',
           },
           {
             id: 'rippling-swe',
             title: 'Software Engineer (Full Stack)',
             meta: 'Oct 2022 – Apr 2023',
             drawing: 'globe',
-            items: [
-              {
-                heading: 'Moved to full stack',
-                body: 'Frontend, backend and the device agent on 100K+ macOS and Windows devices, while staying the team’s frontend DRI.',
-              },
-              {
-                heading: 'Incident Commander',
-                body: 'For multiple critical incidents. Ran high-volume on-call and worked with trial customers to drive revenue.',
-              },
-              {
-                heading: 'Globalization with zero downtime',
-                body: 'Led language globalization: 4,000+ strings externalized.',
-              },
-              {
-                heading: 'Wider platform reach',
-                body: 'iOS support, global payroll integration, OS update policies and password policy groups.',
-              },
+            points: [
+              'Incident Commander for critical incidents.',
+              'Led globalization: 4,000+ strings, zero downtime.',
+              'Shipped iOS support and OS update policies.',
             ],
-            footnote: 'Mentored the winning intern Hackweek team.',
           },
           {
             id: 'rippling-ui',
             title: 'Software Engineer (UI, Frontend)',
             meta: 'Jun 2020 – Oct 2022',
             drawing: 'trophy',
-            items: [
-              {
-                heading: 'First frontend engineer on Device Management',
-                body: 'Sole DRI for the web app: every frontend PR went through me. Built reusable modular components and led refactors that paid down technical debt.',
-              },
-              {
-                heading: 'Page loads cut by about 90%',
-                body: 'Across the web app.',
-              },
-              {
-                heading: 'Frontend lead across the product',
-                body: 'Inventory management and device ordering, device admin metrics and bulk actions, device and mobile billing, the Apple-integrated device store, and Apple Business Manager integration.',
-              },
-              {
-                heading: 'Hackweek winner, two years running',
-                body: 'Won the company-wide Hackweek two years in a row.',
-              },
-            ],
-            footnote: 'Ran frontend fundamentals and problem-solving interviews.',
-          },
-          {
-            id: 'rippling-intern',
-            title: 'Front End Engineering Intern',
-            meta: 'Dec 2019 – May 2020',
-            drawing: 'blocks',
-            items: [
-              {
-                heading: 'One of the first two interns in Bengaluru',
-                body: 'Built core components for Rippling’s component library, and the new App Shop UI.',
-              },
-              {
-                heading: 'A new admin action in 15 lines, not 400',
-                body: 'An admin-actions framework that cut the code for each new action from about 400 lines to 15.',
-              },
+            points: [
+              'Sole frontend DRI: every frontend PR went through me.',
+              'Cut page loads by about 90%.',
+              'Won company-wide Hackweek, two years running.',
             ],
           },
         ],
@@ -299,33 +242,37 @@ export const site = {
   },
 
   early: {
-    label: 'Other experience',
+    label: 'Internships and student roles',
     roles: [
+      {
+        org: 'Rippling',
+        role: 'Front End Engineering Intern',
+        meta: 'Dec 2019 – May 2020 · Bengaluru',
+        body: 'One of the first two interns in Bengaluru. Cut a new admin action from 400 lines to 15.',
+        tag: 'Internship',
+        drawing: 'blocks',
+      },
       {
         org: 'NEC Technologies India',
         role: 'Intern',
         meta: 'May 2018 – Jun 2018 · Noida',
-        body: 'Built the Java/J2EE feedback application and fixed critical bugs in internal IT tools.',
+        body: 'Built a Java feedback app and fixed bugs in internal IT tools.',
+        tag: 'Internship',
         drawing: 'cup',
       },
       {
         org: 'FusionEra Edutech',
         role: 'Lead Web Development Executive',
         meta: 'Aug 2017 – Sep 2018 · Chennai',
-        body: 'Led web projects, managed a team of student developers and ran frontend bootcamps.',
+        body: 'Led student web projects and ran frontend bootcamps.',
+        tag: 'Student role',
         drawing: 'cap',
       },
     ] satisfies EarlyRole[],
-    // student roles, from the résumé's education section (the degree itself stays off the page)
+    // the student roles at university: one quiet row, no card and no tag (the degree itself stays off the page)
     campus: {
-      org: 'SRM Institute of Science and Technology',
-      meta: 'Student roles · Chennai · 2016 – 2020',
-      roles: [
-        { role: 'Tech Team Head', org: 'Software Engineering Association' },
-        { role: 'Webmaster', org: 'IEEE SRM Student Branch' },
-        { role: 'Co-Founder', org: 'Extreme Digital Networks' },
-        { role: 'Web Development Associate', org: 'Camber Racing' },
-      ] satisfies CampusRole[],
+      heading: 'SRM Institute of Science and Technology · 2016 – 2020',
+      line: 'Tech Team Head, Software Engineering Association · Webmaster, IEEE SRM · Co-Founder, Extreme Digital Networks · Web Development Associate, Camber Racing',
     },
   },
 
@@ -337,9 +284,129 @@ export const site = {
     tertiary: 'GitHub',
     // the address as text under the buttons: mailto: does nothing for many people (no mail app, or inside a viewer)
     copied: 'Copied',
+    // under the signature, mid-page
+    hint: 'Scroll more to see what I’m working on',
+  },
+
+  building: {
+    title: 'Things I’m building right now',
+    projects: [
+      {
+        id: 'countersign',
+        name: 'Countersign',
+        oneLiner: 'Pull requests for spreadsheets and documents.',
+        // CONFIRM: the headline figure, from the README ("120 formulas … one entry in the list, not 120")
+        figure: '120 → 1',
+        caption: 'A formula rewritten across 120 columns shows up as one change.',
+        points: [
+          'Reads Excel and Word like a reviewer: inputs, formulas, moved rows.',
+          'Shows what a change does to the numbers that matter.',
+          'Ties every approval to the exact file that was approved.',
+        ],
+        links: [
+          { label: 'Live demo', href: 'https://countersign-poc.vercel.app' },
+          { label: 'GitHub', href: 'https://github.com/shubhampotdar/countersign' },
+        ],
+        media: {
+          slot: 'countersign',
+          alt: 'A Countersign change request on a 12-sheet financial model: the list of changes, the sheet, and a formula before and after.',
+          focus: '0% 0%',
+          play: { label: 'Play', name: 'Play the Countersign tour, 12 seconds' },
+        },
+        drawing: 'doc',
+      },
+      {
+        id: 'macd',
+        // CONFIRM: the name. Shubham calls it "the MACD crossover report"; the app and its repository say MACD Monitor
+        name: 'MACD Monitor',
+        oneLiner: 'Scans every NSE stock for MACD crossovers, every few minutes.',
+        figure: '₹3 lakh',
+        caption: 'My father made this in a single week using it.',
+        points: [
+          'Checks four timeframes before it calls a signal.',
+          'Covers 2,400+ stocks, with sector strength beside each one.',
+          'Sends a desktop alert the moment a crossover lands.',
+        ],
+        finePrint: 'Not investment advice. One good week isn’t a promise.',
+        links: [{ label: 'GitHub', href: 'https://github.com/shubhampotdar/fno-macd-monitor' }],
+        media: {
+          slot: 'macd',
+          alt: 'The MACD Monitor dashboard: sector strength on top, then cards for three stocks with a fresh bullish crossover.',
+          focus: '0% 0%',
+        },
+        drawing: 'chart',
+      },
+    ] satisfies Project[],
+  },
+
+  decoded: {
+    title: 'Bombay Decoded',
+    lead: 'I also run an Instagram page about Mumbai’s hidden stories. Claude agents research, write and build every reel.',
+    tint: 'orange' as Tint,
+    // CONFIRM: "started Nov 2026" and "8K+ in the first month" (Shubham's words; the page's notes show ~6.3K on 11 Nov 2026)
+    figures: [
+      { figure: 'Nov 2026', caption: 'started' },
+      { figure: '8K+', caption: 'followers in the first month' },
+      { figure: '500K+', caption: 'views on the top reel' },
+    ] satisfies Figure[],
+    link: { label: '@bombaydecoded_ on Instagram', href: 'https://www.instagram.com/bombaydecoded_/' },
+    flow: {
+      title: 'How a reel gets made',
+      line: 'Five steps. Claude runs four. I press post.',
+      steps: [
+        { name: 'Research', line: 'An agent finds a Mumbai story and sources every claim.' },
+        { name: 'Script', line: 'Sixty seconds, with the hook in the first one.' },
+        { name: 'Style', line: 'Picks the look: paper sets, stamps, evidence cards.' },
+        { name: 'Build', line: 'Reel Studio narrates, animates and renders it.' },
+        { name: 'Post', line: 'I watch it once, then post it to Instagram.' },
+      ],
+    },
+    studio: {
+      title: 'Reel Studio',
+      line: 'The kit behind every reel. A reel is a web page, rendered frame by frame into video.',
+      points: [
+        'Paper sets, stamps, captions, narration and 3D, ready to mix.',
+        'One look throughout, so every reel feels like the same show.',
+      ],
+      media: {
+        slot: 'studio-frame',
+        alt: 'A frame from a Bombay Decoded reel: “Bombay went dry.” on a red banner over a 1940s living room.',
+      } satisfies Slot,
+    },
+    reels: {
+      // switch the whole block off to ship before the covers arrive (scripts/check.mjs --ship skips a hidden block)
+      show: true,
+      title: 'Top reels',
+      views: 'views',
+      items: [
+        { slot: 'reel-1', badge: '500K+', title: null, href: null }, // OWED: title and link
+        { slot: 'reel-2', badge: '100K', title: null, href: null }, // OWED: title and link
+        { slot: 'reel-3', badge: '99.1K', title: null, href: null }, // OWED: title and link
+      ] as Reel[],
+    },
+  },
+
+  night: {
+    // switch the whole block off to ship before the videos arrive
+    show: true,
+    title: 'Software engineer by day, rapper by night.',
+    // OWED (optional): his artist name, for "Two of my tracks as {name}. Sound on."
+    line: 'Two of my tracks. Sound on.',
+    tracks: [
+      { slot: 'rap-1', title: null }, // OWED: video and title
+      { slot: 'rap-2', title: null }, // OWED: video and title
+    ] as Track[],
+    play: 'Play',
+    soon: 'Video coming soon',
   },
 
   footer: {
+    links: [
+      { label: 'Email', href: `mailto:${email}` },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/shubhampotdar' },
+      { label: 'GitHub', href: 'https://github.com/shubhampotdar' },
+      { label: 'Instagram', href: 'https://www.instagram.com/bombaydecoded_/' },
+    ],
     copyright: '© 2026 Shubham Potdar',
     // the engine appends ", 7.4 m long" (the thread's real length on this screen); without JavaScript it ends here
     note: 'Drawn with a single thread',

@@ -1,0 +1,9 @@
+---
+// A role's points: one idea per line, a plain list with a small faint dot hanging in the margin.
+interface Props {
+  points: readonly string[];
+}
+const { points } = Astro.props;
+---
+
+<ul class="points">{points.map((p) => <li>{p}</li>)}</ul>

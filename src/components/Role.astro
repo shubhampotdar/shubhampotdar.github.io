@@ -1,7 +1,7 @@
 ---
 import type { Company } from '../data/site';
 import Figures from './Figures.astro';
-import Items from './Items.astro';
+import Points from './Points.astro';
 import Phase from './Phase.astro';
 import Station from './Station.astro';
 import Meta from './Meta.astro';
@@ -34,8 +34,7 @@ const headId = `${c.id}-title`;
       </header>
       <p class="role__line">{c.line}</p>
       <Figures figures={c.figures} tint={c.tint} />
-      {c.items && <Items items={c.items} />}
-      {c.footnote && <p class="footnote">{c.footnote}</p>}
+      {c.points && <Points points={c.points} />}
     </div>
     <Station draw={c.drawing} size="company" />
   </div>

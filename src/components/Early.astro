@@ -1,34 +1,21 @@
 ---
 import { site } from '../data/site';
 import EarlyRole from './EarlyRole.astro';
-import Meta from './Meta.astro';
 
 const campus = site.early.campus;
 ---
 
-<section class="section" id="early" aria-labelledby="early-label">
+<section class="section section--early" id="early" aria-labelledby="early-label">
   <div class="row section__label-row">
     <div class="text">
       <h2 class="label" id="early-label">{site.early.label}</h2>
     </div>
   </div>
   {site.early.roles.map((r) => <EarlyRole role={r} />)}
-  <section class="campus row" aria-labelledby="campus-title">
+  <div class="campus row">
     <div class="text">
-      <div>
-        <h3 class="campus__org" id="campus-title">{campus.org}</h3>
-        <Meta text={campus.meta} />
-      </div>
-      <ul class="campus__roles">
-        {
-          campus.roles.map((r) => (
-            <li>
-              <span class="campus__role">{r.role}</span>
-              <span class="campus__of">{r.org}</span>
-            </li>
-          ))
-        }
-      </ul>
+      <h3 class="campus__head">{campus.heading}</h3>
+      <p class="campus__line">{campus.line}</p>
     </div>
-  </section>
+  </div>
 </section>

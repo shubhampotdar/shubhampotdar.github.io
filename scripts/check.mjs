@@ -1,6 +1,7 @@
-// Acceptance checks (PLAN.md section 12, plus PLAN-v2.md section 8), run against a served build in headless Chrome.
-//   npm run build && npm run preview   (v2's preview, http://localhost:4331/)
-//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,perf,washes,stress,rest,reactions,valve,theme,play,v1]
+// Acceptance checks (PLAN.md section 12, PLAN-v2.md section 8, PLAN-v3.md section 15), run against a served build in
+// headless Chrome.
+//   npm run build && npm run preview   (v3's preview, http://localhost:4331/)
+//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,words,split,rows,sign,flight,final,flow,media,video,perf,washes,stress,rest,reactions,valve,theme,play,frozen] [--ship]
 // Writes screenshots to checks/accept/ and a JSON report to checks/report.json. Needs Google Chrome installed.
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -27,7 +28,9 @@ const out = 'checks/accept';
 const THEMES = ['light', 'dark'];
 const sfx = (theme) => (theme === 'dark' ? '-dark' : '');
 mkdirSync(out, { recursive: true });
-const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, play: {}, v1: {} };
+const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, words: {}, split: {}, rows: {}, sign: {}, flight: {}, final: {}, flow: {}, media: {}, video: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, play: {}, frozen: {} };
+// v3: media, images and buttons count as text: the thread never touches them either (PLAN-v3.md section 2, rule 4)
+const TEXT_SEL = 'h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag,img,video,.media,.reel-card,.badge,button';
 const log = (...a) => console.log(...a);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -58,7 +61,7 @@ const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blo
 
 // The exact script from PLAN.md section 12, check 3.
 const THREAD_VS_TEXT = `(() => {
-  const rects = [...document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+  const rects = [...document.querySelectorAll('${TEXT_SEL}')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
   let hits = 0;
   for (const p of document.querySelectorAll('#thread .lines path')) {
     for (let d = 0, L = p.getTotalLength(); d <= L; d += 6) {
@@ -72,8 +75,8 @@ const THREAD_VS_TEXT = `(() => {
 // Same test, but every text element except the sticky nav (which the thread passes underneath by design), measured at
 // the current scroll position.
 const THREAD_VS_TEXT_NO_NAV = THREAD_VS_TEXT.replace(
-  "document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')]",
-  "document.querySelectorAll('h1,h2,h3,h4,p,li,dt,dd,a,.tile,.tag')].filter(e => !e.closest('#nav'))",
+  `document.querySelectorAll('${TEXT_SEL}')]`,
+  `document.querySelectorAll('${TEXT_SEL}')].filter(e => !e.closest('#nav'))`,
 );
 
 for (const [theme, [w, h]] of run('viewports') ? THEMES.flatMap((t) => SIZES.map((s) => [t, s])) : []) {
@@ -226,7 +229,7 @@ for (const [theme, [w, h]] of !run('nojs') ? [] : THEMES.flatMap((t) => [[t, [14
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
   n.h1 = await page.textContent('h1');
-  n.items = await page.$$eval('dt', (e) => e.length);
+  n.points = await page.$$eval('.points li', (e) => e.length);
   n.companies = await page.$$eval('h2.company', (e) => e.map((x) => x.textContent.trim()));
   n.portraitVisible = await page.evaluate(() => {
     const svg = document.querySelector('.portrait svg');
@@ -245,32 +248,62 @@ for (const [theme, [w, h]] of !run('nojs') ? [] : THEMES.flatMap((t) => [[t, [14
   await ctx.close();
 }
 
-// check 7: every word on the page is in CONTENT.md; no phone number anywhere in the output
+// check 7 (v3): every word on the page is in CONTENT-v3.md (or, where it is silent, CONTENT.md), and every string in
+// CONTENT-v3.md that is not owed is on the page; no OWED, CONFIRM or TODO in the built page; no phone number anywhere
 if (run('content')) {
   const c = report.content;
   // the footer's thread length is measured on the reader's screen, so compare it as a number of metres, not a value
   const len = (s) => s.replace(/\d+(\.\d+)? m long/g, 'N m long');
   const norm = (s) => len(s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim());
-  const content = norm(readFileSync('CONTENT.md', 'utf8'));
+  const v3md = readFileSync('CONTENT-v3.md', 'utf8');
+  const content = norm(v3md + '\n' + readFileSync('CONTENT.md', 'utf8'));
   const ctx = await ctxFor(1440, 900);
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
-  const blocks = await page.$$eval('h1,h2,h3,p,dt,dd,.tile__fig,.tile__cap,.tag,.nav a,.btn,.early-role__role,.campus__role,.campus__of,.pin__name,.pin__role', (els) =>
-    els.map((e) => {
+  const blocks = await page.$$eval('h1,h2,h3,p:not(.footer__links),li:not(.tile),dt,dd,figcaption,.tile__fig,.tile__cap,.tag,.card__tag,.label__sub,.nav a,.footer a,.btn,.pin__name,.pin__role,.badge,button', (els) =>
+    els.filter((e) => !e.closest('.pin') || e.matches('.pin__name,.pin__role')).map((e) => {
       const clone = e.cloneNode(true);
-      clone.querySelectorAll('.tag').forEach((t) => t.remove());
+      clone.querySelectorAll('.tag,.label__sub,.card__tag,.vh').forEach((t) => t.remove());
       return clone.textContent.replace(/\s+/g, ' ').trim();
     }),
   );
   // and the name the icon button carries (aria-label, tooltip)
   blocks.push(...(await page.$$eval('.nav__theme', (els) => els.flatMap((e) => [e.getAttribute('aria-label'), e.getAttribute('title')]).filter(Boolean))));
+  // names that only exist as attributes: alt text, accessible names
+  blocks.push(...(await page.$$eval('main img[alt], main [aria-label]', (els) => els.map((e) => e.getAttribute('alt') ?? e.getAttribute('aria-label')).filter(Boolean))));
   c.blocksChecked = blocks.length;
-  c.notInContent = blocks.filter((b) => b && !content.includes(len(b)));
+  // generated names, built from CONTENT-v3's patterns ("Cover of a Bombay Decoded reel, {badge} views", "Play track 1")
+  const generated = (b) => /^Cover of (a|the) Bombay Decoded reel/.test(b) || /^Play track \d$/.test(b) || /^\d+$/.test(b);
+  c.notInContent = [...new Set(blocks.filter((b) => b && !generated(b) && !content.includes(len(b))))];
+  // the other way: strings CONTENT-v3.md gives for the page (bold-labelled values, list points, table cells), on the page
+  const pageText = norm(await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[alt],[aria-label],[title],[data-copied]')].flatMap((e) => [e.getAttribute('alt'), e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('data-copied')])].filter(Boolean).join('\n')));
+  const flat = pageText.replace(/\s+/g, ' ');
+  const wanted = [];
+  let section = '';
+  for (const raw of v3md.split('\n')) {
+    if (raw.startsWith('## ')) section = raw.slice(3).trim();
+    if (!section || section === 'Meta' || section.startsWith('1. Hero')) continue;
+    let m;
+    if ((m = raw.match(/^\s*- \*\*([^*]+):\*\*\s*(.+)$/))) {
+      const label = m[1];
+      if (/alt|Media|Card|Titles|Play button|Before|Thread drawing|Links?$|Line 1|Line 2|Badge|Cards|Steps|Figures|Points|Heading|Sub-label|Section label/.test(label) && !/^(Heading|Section label|Sub-label|Line 2)$/.test(label)) continue;
+      let v = m[2].replace(/\s+\(.*\)\s*$/, '');
+      if (label === 'Line 2') { wanted.push('© 2026 Shubham Potdar'); continue; }
+      wanted.push(v);
+    } else if ((m = raw.match(/^\s{2,}- (.+)$/))) wanted.push(m[1]);
+    else if (/^\| /.test(raw) && !/^\| ?-/.test(raw) && !/^\| (Figure|Organisation|#|Slot) \|/.test(raw)) {
+      for (const cell of raw.split('|').slice(1, -1).map((x) => x.trim())) if (cell && !/^`?(reel|rap)-\d/.test(cell) && !/^\d$/.test(cell)) wanted.push(cell);
+    }
+  }
+  c.wanted = wanted.length;
+  c.notOnPage = [...new Set(wanted.map((w) => norm(w)).filter((w) => w && !/OWED|CONFIRM|\{|https?:/.test(w) && !flat.includes(w)))];
   c.footer = blocks.find((b) => b.includes('single thread'));
   c.portraitAlt = await page.getAttribute('#portrait', 'aria-label');
   c.altInContent = content.includes(c.portraitAlt);
   const html = await page.content();
   await ctx.close();
+  const built = existsSync('dist/index.html') ? readFileSync('dist/index.html', 'utf8') : html;
+  c.markersInPage = ['OWED', 'CONFIRM', 'TODO'].filter((m) => built.includes(m));
   const files = [];
   const walk = (d) => readdirSync(d).forEach((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : files.push(join(d, f))));
   if (existsSync('dist')) walk('dist');
@@ -288,7 +321,96 @@ if (run('content')) {
   c.phoneLikeStrings = phoneHits;
   c.pdfInDist = files.filter((f) => /\.pdf$/i.test(f) || /reference\//.test(f));
   c.referencesToReferenceDir = files.filter((f) => /\.(html|js)$/.test(f) && readFileSync(f, 'utf8').includes('reference/'));
-  log('content', JSON.stringify({ checked: c.blocksChecked, notInContent: c.notInContent, alt: c.altInContent, phone: c.phoneLikeStrings, pdf: c.pdfInDist }));
+  c.ok = !c.notInContent.length && !c.notOnPage.length && !c.markersInPage.length && !c.phoneLikeStrings.length && !c.pdfInDist.length && !c.referencesToReferenceDir.length && c.altInContent;
+  log('content', JSON.stringify({ ok: c.ok, checked: c.blocksChecked, wanted: c.wanted, notInContent: c.notInContent, notOnPage: c.notOnPage, markers: c.markersInPage, alt: c.altInContent, phone: c.phoneLikeStrings, pdf: c.pdfInDist }));
+}
+
+// v3 words: the experience is short. At most 320 words in #experience (not counting the pinned bar, which repeats names),
+// no point longer than twelve words, and at most 60% of v2's height at each width.
+const V2_EXPERIENCE_H = { 1440: 4567, 1024: 4933, 768: 5334, 375: 7700 };
+if (run('words')) {
+  const r = report.words;
+  for (const [w, h] of SIZES) {
+    const ctx = await ctxFor(w, h);
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    const m = await page.evaluate(() => {
+      const ex = document.querySelector('#experience');
+      const clone = ex.cloneNode(true);
+      clone.querySelectorAll('.pin').forEach((p) => p.remove());
+      const words = clone.textContent.trim().split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
+      const long = [...document.querySelectorAll('.points li, .flow li')].map((li) => li.textContent.trim()).filter((t) => t.split(/\s+/).length > 12);
+      return { words, long, height: Math.round(ex.getBoundingClientRect().height) };
+    });
+    m.ratio = +(m.height / V2_EXPERIENCE_H[w]).toFixed(3);
+    m.ok = m.words <= 320 && !m.long.length && m.ratio <= 0.6;
+    r[`${w}x${h}`] = m;
+    log('words', `${w}x${h}`, JSON.stringify(m));
+    await ctx.close();
+  }
+  r.ok = SIZES.every(([w, h]) => r[`${w}x${h}`].ok);
+}
+
+// v3 split: full-time jobs are open chapters, internships are small grey cards with one tag each
+if (run('split')) {
+  const ctx = await ctxFor(1440, 900);
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  const r = (report.split = await page.evaluate(() => {
+    const clear = (e) => { const c = getComputedStyle(e).backgroundColor; return c === 'rgba(0, 0, 0, 0)' || c === 'transparent'; };
+    const warm = getComputedStyle(document.body).getPropertyValue('--paper-warm');
+    const probe = document.createElement('div');
+    probe.style.background = 'var(--paper-warm)';
+    document.body.appendChild(probe);
+    const warmRgb = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const roles = [...document.querySelectorAll('#experience .role')];
+    const roleCards = roles.filter((r) => !clear(r) || [...r.querySelectorAll('.row, .text')].some((e) => !clear(e))).length;
+    const cards = [...document.querySelectorAll('#early .card')].map((c) => ({
+      org: c.querySelector('.card__org')?.textContent.trim(),
+      fill: getComputedStyle(c).backgroundColor === warmRgb,
+      tags: [...c.querySelectorAll('.card__tag')].map((t) => t.textContent.trim()),
+    }));
+    const rippling = [...document.querySelectorAll('#experience .role')].find((r) => r.querySelector('.company')?.textContent.trim() === 'Rippling');
+    return {
+      roles: roles.length,
+      roleCards,
+      cards,
+      warm: warm.trim(),
+      ripplingCard: cards.some((c) => c.org === 'Rippling'),
+      ripplingMeta: rippling?.querySelector('.role__head .meta')?.textContent.replace(/\s+/g, ' ').trim(),
+    };
+  }));
+  r.ok = r.roles === 3 && r.roleCards === 0 && r.cards.length === 3 && r.cards.every((c) => c.fill && c.tags.length === 1 && ['Internship', 'Student role'].includes(c.tags[0])) && r.ripplingCard && /Jun 2020/.test(r.ripplingMeta ?? '');
+  log('split', JSON.stringify(r));
+  await ctx.close();
+}
+
+// v3 rows: a row is never shorter than its drawing. No station's box overlaps any text (or media) outside its own row.
+if (run('rows')) {
+  for (const [w, h] of SIZES) {
+    const ctx = await ctxFor(w, h, { reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    await page.waitForTimeout(300);
+    const r = (report.rows[`${w}x${h}`] = await page.evaluate((SEL) => {
+      const box = (e) => e.getBoundingClientRect();
+      const text = [...document.querySelectorAll(SEL)].filter((e) => !e.closest('#nav, .pin')).map((e) => [e, box(e)]).filter(([, b]) => b.width && b.height);
+      const hits = [];
+      for (const st of document.querySelectorAll('.row > .station')) {
+        const sb = box(st);
+        const row = st.parentElement;
+        for (const [t, tb] of text) {
+          if (row.contains(t)) continue;
+          if (sb.left < tb.right && sb.right > tb.left && sb.top < tb.bottom && sb.bottom > tb.top) hits.push(`${st.dataset.draw} x ${t.tagName.toLowerCase()} "${t.textContent.trim().slice(0, 30)}"`);
+        }
+      }
+      return { stations: document.querySelectorAll('.row > .station').length, hits };
+    }, TEXT_SEL));
+    r.ok = !r.hits.length;
+    log('rows', `${w}x${h}`, JSON.stringify(r));
+    await ctx.close();
+  }
 }
 
 // check 8: performance budgets
@@ -812,18 +934,24 @@ if (run('play')) {
   await ctx.close();
 }
 
-// v2 check 7: v1 kept. Since v2 shipped (2026-12-09) main is v2; v1 lives on as the tag v1.0 (its tag object, which
-// points at commit 939417d) and the frozen copy, which must stay byte-for-byte the same.
-if (run('v1')) {
-  const v = report.v1;
+// v3 frozen (replaces v2's v1 key): v1 and v2 are kept. Both tags resolve, both frozen copies are byte-for-byte what
+// they were, main has not moved (it is v2, the live site), and nothing of v3 was pushed.
+if (run('frozen')) {
+  const v = report.frozen;
   const ref = (p) => (existsSync(`.git/${p}`) ? readFileSync(`.git/${p}`, 'utf8').trim() : (readFileSync('.git/packed-refs', 'utf8').match(new RegExp(`^([0-9a-f]{40}) ${p}$`, 'm')) ?? [])[1]);
-  v.main = ref('refs/heads/main');
+  const hash = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
   v.v1Tag = ref('refs/tags/v1.0');
-  v.v1TagOk = v.v1Tag?.startsWith('4f6cd62') ?? false;
-  v.frozenHash = createHash('sha256').update(readFileSync('versions/v1/site/index.html')).digest('hex');
-  v.frozenOk = v.frozenHash.startsWith('ce670537ea5f5bfc');
-  v.ok = v.v1TagOk && v.frozenOk;
-  log('v1', JSON.stringify(v));
+  v.v2Tag = ref('refs/tags/v2.0');
+  v.main = ref('refs/heads/main');
+  v.originMain = ref('refs/remotes/origin/main');
+  v.pushedV3 = existsSync('.git/refs/remotes/origin/v3');
+  v.v1Hash = hash('versions/v1/site/index.html');
+  v.v2Hash = hash('versions/v2/site/index.html');
+  v.ok =
+    !!v.v1Tag?.startsWith('4f6cd62') && !!v.v2Tag?.startsWith('2666ac5') &&
+    v.v1Hash.startsWith('ce670537ea5f5bfc') && v.v2Hash.startsWith('fb2de70bd7d17236') &&
+    !!v.main?.startsWith('70344e7') && v.originMain === v.main && !v.pushedV3;
+  log('frozen', JSON.stringify(v));
 }
 
 await browser.close();
