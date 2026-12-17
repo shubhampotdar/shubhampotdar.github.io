@@ -214,28 +214,11 @@ export function flight(c: FlightSpec): { pts: Pt[]; y0: number; y1: number; loop
   const rise = Math.min(150, Math.max(56, 0.48 * dx));
   const arch = cubic(F, [F[0] + reach * Math.cos(c.heading), F[1] + reach * Math.sin(c.heading)], [Rout, F[1] - rise], T, steps(F, T) + 24);
   const parts: Pt[][] = [arch];
-  let yM = c.slotBottom + (lane ? 40 : 50);
-  let y = T[1];
-  let looped = false;
-  if (!lane) {
-    const d = Math.min(84, c.maxX - Rout - 12);
-    if (d >= 60) {
-      const b = d / 2;
-      const a = 0.2 * b;
-      const h = a * Math.PI;
-      const yc = Math.max(T[1] + 70, T[1] + h + 8);
-      // on the side away from the page (to the right)
-      const pts = loopPoints([Rout, yc], [0, 1], b, a, -1);
-      const xs = pts.map((p) => p[0]);
-      // (the dive runs on past the loop if it needs the room: it is well clear of the page out there)
-      if (c.clear({ x0: Math.min(...xs), x1: Math.max(...xs), y0: yc - h - b, y1: yc + h + b })) {
-        parts.push(line2(T, [Rout, yc - h]), pts);
-        y = yc + h;
-        yM = Math.max(yM, y + 24);
-        looped = true;
-      }
-    }
-  }
+  const yM = c.slotBottom + (lane ? 40 : 50);
+  const y = T[1];
+  // v3.1: no loop. The middle is tight now (the section follows the hint closely), and a loop in that little scroll
+  // turns the plane faster than it can be followed; it arches off the signature and dives down the rail instead.
+  const looped = false;
   parts.push(line2([Rout, y], [Rout, yM]));
   const m = lane ? 90 : 120;
   const Rc = lane ? c.laneX : c.to[0];

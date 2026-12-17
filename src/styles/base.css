@@ -1069,10 +1069,10 @@ html:not(.scripted) .nav__theme {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 84vh;
-  min-height: 84svh;
+  min-height: 60vh;
+  min-height: 60svh;
   margin-top: var(--gap-section);
-  padding-bottom: 160px;
+  padding-bottom: 24px;
   text-align: center;
 }
 
@@ -1107,10 +1107,14 @@ html:not(.scripted) .nav__theme {
 }
 
 /* ---------------------------------------------------------------- v3: things he is building now */
-/* the plane needs room to fly in: on wide screens, where it loops, the section comes a little later */
-@media (min-width: 640px) {
+/* v3.1: the section follows the hint closely; the plane flies down the rail beside its heading */
+#building {
+  margin-top: 112px;
+}
+
+@media (max-width: 639px) {
   #building {
-    margin-top: calc(var(--gap-section) + 96px);
+    margin-top: 150px;
   }
 }
 
@@ -1817,7 +1821,7 @@ html:not(.scripted) .nav__theme {
   /* the thread comes down the lane past the closer to sign under it: no text enters the lane */
   .closer {
     padding-right: var(--lane);
-    padding-bottom: 120px;
+    padding-bottom: 24px;
   }
 
   .section--new .section__head {
@@ -1967,3 +1971,29 @@ html:not(.scripted) .nav__theme {
     padding-right: 0;
   }
 }
+
+/* v3.1: the one line in a role that should stop a reader, a little larger, with its middle marked like a highlighter */
+.standout {
+  margin: 14px 0 0;
+  max-width: 560px;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 27px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.standout__mark {
+  padding: 1px 3px;
+  margin: 0 -1px;
+  border-radius: 4px;
+  color: inherit;
+  font-weight: 650;
+  background: var(--wash-yellow);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.standout__mark--blue { background: var(--wash-blue); }
+.standout__mark--purple { background: var(--wash-purple); }
+.standout__mark--orange { background: var(--wash-orange); }

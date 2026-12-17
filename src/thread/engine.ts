@@ -127,7 +127,7 @@ interface Flight {
 const FLY_LAND = 80; // px: over the connector's last stretch the plane shrinks into the next drawing's first stroke
 const FLY_WASH = 60; // px: the parked plane's wash fades out over the flight's first stretch
 const FLY_LOOK = 10; // px: the plane points along the line from this far behind it to this far ahead
-const FLY_PARK = 0.06; // vh of scroll the finished signature rests, plane parked, before it takes off
+const FLY_PARK = 0.02; // vh of scroll the finished signature rests, plane parked, before it takes off
 const FLY_TURN = 10; // px of scroll-cost per degree of turn (see Flight.cw)
 let fl: Flight | null = null;
 

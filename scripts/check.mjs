@@ -348,7 +348,7 @@ if (run('content')) {
   log('content', JSON.stringify({ ok: c.ok, checked: c.blocksChecked, wanted: c.wanted, notInContent: c.notInContent, notOnPage: c.notOnPage, markers: c.markersInPage, alt: c.altInContent, phone: c.phoneLikeStrings, pdf: c.pdfInDist }));
 }
 
-// v3 words: the experience is short. At most 320 words in #experience (not counting the pinned bar, which repeats names),
+// v3 words: the experience is short. At most 340 words (320 until v3.1 added the standout line) in #experience (not counting the pinned bar, which repeats names),
 // no point longer than twelve words, and at most 60% of v2's height at each width.
 const V2_EXPERIENCE_H = { 1440: 4567, 1024: 4933, 768: 5334, 375: 7700 };
 if (run('words')) {
@@ -366,7 +366,7 @@ if (run('words')) {
       return { words, long, height: Math.round(ex.getBoundingClientRect().height) };
     });
     m.ratio = +(m.height / V2_EXPERIENCE_H[w]).toFixed(3);
-    m.ok = m.words <= 320 && !m.long.length && m.ratio <= 0.6;
+    m.ok = m.words <= 340 && !m.long.length && m.ratio <= 0.6;
     r[`${w}x${h}`] = m;
     log('words', `${w}x${h}`, JSON.stringify(m));
     await ctx.close();

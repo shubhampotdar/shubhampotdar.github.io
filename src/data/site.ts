@@ -49,6 +49,8 @@ export interface Company {
   drawing: DrawingName;
   tint: Tint;
   figures: Figure[];
+  /** one line that stands out, set larger, with its middle part marked: [before, marked, after] */
+  standout?: [string, string, string];
   points?: string[];
   phases?: Phase[];
 }
@@ -164,11 +166,13 @@ export const site = {
           { figure: '150+', caption: 'teammate PRs reviewed' },
           { figure: '250 ms', caption: 'documents page, down from 20 s' },
         ],
+        standout: ["I led the product unification and ","finished it in one month",", after senior engineers with about twice my experience had tried and couldn’t."],
         points: [
-          'I ship through coding agents, behind parity gates and AI review.',
+          'Led the live Tax Engine migration; caught a silent 0% tax bug.',
+          'Shipped Claude into the product: a payroll-file extractor and SQL chat.',
           'Built the team’s agent tooling: review, fixer and nightly agents.',
-          'Put Claude in the product: a payroll-file reader and an SQL chat.',
-          'Led the Tax Engine migration: seven phases, one client at a time.',
+          'Built stablecoin payroll end to end, over Fireblocks, Anchorage and Ripple.',
+          'Made an owner of the company GitHub org within eight months.',
         ],
       },
       {
@@ -185,9 +189,9 @@ export const site = {
           { figure: '1M+', caption: 'rows in a grid that stays smooth' },
         ],
         points: [
-          'Core architecture and shared components, from day one.',
-          'Column grouping and aggregation, all in the browser.',
-          'Hiring-stages and email-template frameworks.',
+          'A grid that stays smooth past a million rows, in the browser.',
+          'Core architecture and shared components the whole app runs on.',
+          'Set the frontend engineering practices for the early team.',
         ],
       },
       {
@@ -209,9 +213,9 @@ export const site = {
             meta: 'Apr 2023 – Oct 2024',
             drawing: 'padlock',
             points: [
-              'Led projects across React, Django and the Rust and Python device agent.',
-              'Built Activation Lock syncing and Device Onboarding V2.',
-              'Metrics that caught large incidents before they happened.',
+              'Led projects across React, Django and a Rust and Python device agent.',
+              'Led Device Onboarding V2 and the Least Default Privilege migration.',
+              'Built metrics that caught large incidents before they happened.',
             ],
           },
           {
@@ -220,9 +224,9 @@ export const site = {
             meta: 'Oct 2022 – Apr 2023',
             drawing: 'globe',
             points: [
-              'Incident Commander for critical incidents.',
-              'Led globalization: 4,000+ strings, zero downtime.',
-              'Shipped iOS support and OS update policies.',
+              'Incident Commander for critical incidents; ran high-volume on-call.',
+              'Led globalization: 4,000+ strings externalized, zero downtime.',
+              'Shipped iOS support, global payroll integration and OS update policies.',
             ],
           },
           {
@@ -232,7 +236,8 @@ export const site = {
             drawing: 'trophy',
             points: [
               'Sole frontend DRI: every frontend PR went through me.',
-              'Cut page loads by about 90%.',
+              'Cut web app page loads by about 90%.',
+              'Frontend lead for the Apple-integrated device store and inventory.',
               'Won company-wide Hackweek, two years running.',
             ],
           },
@@ -289,7 +294,7 @@ export const site = {
   },
 
   building: {
-    title: 'Things I’m building right now',
+    title: 'What I’m working on right now',
     projects: [
       {
         id: 'countersign',

@@ -33,6 +33,11 @@ const headId = `${c.id}-title`;
         <Meta text={c.meta} />
       </header>
       <p class="role__line">{c.line}</p>
+      {c.standout && (
+        <p class="standout">
+          {c.standout[0]}<mark class={`standout__mark standout__mark--${c.tint}`}>{c.standout[1]}</mark>{c.standout[2]}
+        </p>
+      )}
       <Figures figures={c.figures} tint={c.tint} />
       {c.points && <Points points={c.points} />}
     </div>
