@@ -1,7 +1,7 @@
 // Acceptance checks (PLAN.md section 12, PLAN-v2.md section 8, PLAN-v3.md section 15), run against a served build in
 // headless Chrome.
 //   npm run build && npm run preview   (v3's preview, http://localhost:4331/)
-//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,words,split,rows,sign,flight,final,flow,media,video,perf,washes,stress,rest,reactions,valve,theme,play,frozen] [--ship]
+//   node scripts/check.mjs [url=http://localhost:4331/] [--only=viewports,reduced,nojs,content,words,split,rows,sign,flight,final,pipeline,media,video,perf,washes,stress,rest,reactions,valve,theme,play,frozen] [--ship]
 // Writes screenshots to checks/accept/ and a JSON report to checks/report.json. Needs Google Chrome installed.
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -28,7 +28,7 @@ const out = 'checks/accept';
 const THEMES = ['light', 'dark'];
 const sfx = (theme) => (theme === 'dark' ? '-dark' : '');
 mkdirSync(out, { recursive: true });
-const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, words: {}, split: {}, rows: {}, sign: {}, flight: {}, final: {}, flow: {}, media: {}, video: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, play: {}, frozen: {} };
+const report = { url, viewports: {}, reduced: {}, noJs: {}, content: {}, words: {}, split: {}, rows: {}, sign: {}, flight: {}, final: {}, pipeline: {}, media: {}, video: {}, perf: {}, washes: {}, stress: {}, rest: {}, reactions: {}, valve: {}, theme: {}, play: {}, frozen: {} };
 // v3: media, images and buttons count as text: the thread never touches them either (PLAN-v3.md section 2, rule 4)
 // (a picture inside a .media frame counts as its frame: a zoomed phone crop overflows the frame, clipped, and only the
 // frame is seen)
@@ -54,7 +54,7 @@ const still = (page) =>
 const toDrawing = async (page, name) => {
   await page.evaluate((n) => {
     const s = window.__thread.segments().find((x) => x.name === n);
-    // (a slot taller than 0.4 of the screen, the flow beads on a phone, is centred between the tail and head lines)
+    // (a slot taller than 0.4 of the screen is centred between the tail and head lines)
     scrollTo(0, s.box.y + s.box.h / 2 - innerHeight * (s.box.h > 0.4 * innerHeight ? 0.41 : 0.45));
   }, name);
   await page.waitForTimeout(120);
@@ -78,7 +78,7 @@ const toParked = async (page) => {
   await page.waitForTimeout(150);
   await still(page);
 };
-const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart', 'reel', 'flow', 'mic'];
+const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart', 'reel', 'mic'];
 
 // The exact script from PLAN.md section 12, check 3.
 const THREAD_VS_TEXT = `(() => {
@@ -282,8 +282,8 @@ if (run('content')) {
   const ctx = await ctxFor(1440, 900);
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
-    // (v3: a row of links is read link by link, without its arrows; a step of the flow, by its name and its line)
-  const blocks = await page.$$eval('h1,h2,h3,p:not(.footer__links,.project__links),li:not(.tile,.flow li),dt,dd,figcaption,.tile__fig,.tile__cap,.tag,.card__tag,.label__sub,.nav a,.footer a,.project__links a,.flow__name,.flow__line,.btn,.pin__name,.pin__role,.badge,button', (els) =>
+    // (v3: a row of links is read link by link, without its arrows; a step of the pipeline, by its name and its line)
+  const blocks = await page.$$eval('h1,h2,h3,p:not(.footer__links,.project__links),li:not(.tile,.pipe li),dt,dd,figcaption,.tile__fig,.tile__cap,.tag,.card__tag,.label__sub,.nav a,.footer a,.project__links a,.pipe__name,.pipe__line,.btn,.pin__name,.pin__role,.badge,button', (els) =>
     els.filter((e) => !e.closest('.pin') || e.matches('.pin__name,.pin__role')).map((e) => {
       const clone = e.cloneNode(true);
       clone.querySelectorAll('.tag,.label__sub,.card__tag,.vh,.arrow').forEach((t) => t.remove());
@@ -362,7 +362,7 @@ if (run('words')) {
       const clone = ex.cloneNode(true);
       clone.querySelectorAll('.pin').forEach((p) => p.remove());
       const words = clone.textContent.trim().split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
-      const long = [...document.querySelectorAll('.points li, .flow li')].map((li) => li.textContent.trim()).filter((t) => t.split(/\s+/).length > 12);
+      const long = [...document.querySelectorAll('.points li')].map((li) => li.textContent.trim()).filter((t) => t.split(/\s+/).length > 12);
       return { words, long, height: Math.round(ex.getBoundingClientRect().height) };
     });
     m.ratio = +(m.height / V2_EXPERIENCE_H[w]).toFixed(3);
@@ -1133,45 +1133,54 @@ for (const [w, h] of run('final') ? [[1440, 900], [375, 812]] : []) {
   await ctx.close();
 }
 
-// v3 flow (PLAN-v3.md section 8.2): the five beads sit beside the five steps, at every width; on phones the station
-// lies inside the lane. A bead's centre is where the drawing puts it, (i + 0.5) / 5 down its slot, measured on the
-// drawn path: the point of the flow's path nearest that height, on the slot's centre line.
-for (const [w, h] of run('flow') ? SIZES : []) {
+// v3.1 pipeline: the content pipeline is compact. How a reel gets made is five cards in one line on wide screens (one
+// row, none clipped) and a sideways scroller on phones that holds them all; the fan has three linked cards, the biggest
+// in the middle and in front of both others, the other two leaning out (rotated), every cover loaded once in view,
+// nothing wider than the screen; and the whole section is at most 1,200px tall on wide screens (1,500 on phones).
+for (const [w, h] of run('pipeline') ? SIZES : []) {
   const ctx = await ctxFor(w, h);
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await introDone(page);
-  await toDrawing(page, 'flow');
-  const r = (report.flow[`${w}x${h}`] = await page.evaluate(() => {
-    const t = window.__thread;
-    const segs = t.segments();
-    const i = segs.findIndex((x) => x.name === 'flow');
-    const seg = segs[i];
-    const path = document.querySelectorAll('#thread .lines path:not(.rider)')[i];
-    const L = path.getTotalLength();
-    const pts = [];
-    for (let s = 0; s <= L; s += 1) pts.push(path.getPointAtLength(s));
-    const rows = [...document.querySelectorAll('.flow li')].map((li) => {
-      const b = li.getBoundingClientRect();
-      return b.top + scrollY + b.height / 2;
+  await page.evaluate(() => document.querySelector('.fan').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('.fan img')].map((i) => i.decode().catch(() => {}))));
+  const r = (report.pipeline[`${w}x${h}`] = await page.evaluate(() => {
+    const steps = [...document.querySelectorAll('.pipe__step')].map((s) => s.getBoundingClientRect());
+    const pipe = document.querySelector('.pipe');
+    const pr = pipe.getBoundingClientRect();
+    const oneLine = new Set(steps.map((s) => Math.round(s.top))).size === 1;
+    const inside = steps.every((s) => s.left >= pr.left - 0.5 && s.right <= pr.right + 0.5);
+    const scrolls = pipe.scrollWidth > pipe.clientWidth + 1;
+    const cards = [...document.querySelectorAll('.fan__card')];
+    const box = (e) => e.getBoundingClientRect();
+    const center = cards.find((c) => c.classList.contains('fan__card--center'));
+    const sides = cards.filter((c) => c !== center);
+    const cb = box(center);
+    // in front: where the middle card overlaps a side card, the middle card is what is on top
+    const front = sides.every((s) => {
+      const sb = box(s);
+      const x = s.classList.contains('fan__card--left') ? (cb.left + Math.min(sb.right, cb.right)) / 2 : (Math.max(sb.left, cb.left) + cb.right) / 2;
+      const y = cb.top + cb.height * 0.6;
+      return center.contains(document.elementFromPoint(x, y));
     });
-    const st = document.querySelector('.station--flow').getBoundingClientRect();
-    const beads = [0, 1, 2, 3, 4].map((k) => {
-      const want = seg.box.y + ((k + 0.5) / 5) * seg.box.h;
-      // the bead's own extent on the path: its points within a bead's height of the centre, and their middle
-      const near = pts.filter((p) => Math.abs(p.y - want) < Math.min(seg.box.h / 10, 30));
-      const ys = near.map((p) => p.y);
-      return ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : NaN;
+    const leaning = sides.map((s) => new DOMMatrix(getComputedStyle(s).transform).b).map((b) => Math.round((Math.asin(b) * 180) / Math.PI));
+    const biggest = center.offsetWidth > Math.max(...sides.map((s) => s.offsetWidth));
+    const links = cards.map((c) => c.querySelector('a')?.getAttribute('href') ?? null);
+    const loaded = [...document.querySelectorAll('.fan img')].map((i) => i.complete && i.naturalWidth > 0);
+    const badges = [...document.querySelectorAll('.fan .badge')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.badge') === b;
     });
-    const off = beads.map((b, k) => Math.round(Math.abs(b - rows[k]) * 10) / 10);
-    // the lane is the row's second column: its last --lane px
-    const row = document.querySelector('.flow-row').getBoundingClientRect();
-    const lw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lane'));
-    const lane = innerWidth < 640 ? { left: Math.round(st.left), right: Math.round(st.right), laneFrom: Math.round(row.right - lw), laneTo: Math.round(row.right) } : null;
-    return { rows: rows.length, off, slot: [Math.round(seg.box.w), Math.round(seg.box.h)], lane };
+    const spill = Math.round(Math.max(0, ...cards.map((c) => box(c).right)) - document.querySelector('.decoded__intro .text').getBoundingClientRect().right);
+    const sec = Math.round(document.querySelector('#decoded').getBoundingClientRect().height);
+    return { steps: steps.length, oneLine, inside, scrolls, front, leaning, biggest, links, loaded, badges, spill, docW: document.documentElement.scrollWidth, height: sec };
   }));
-  r.ok = r.rows === 5 && r.off.every((o) => o <= 6) && (!r.lane || (r.lane.left >= r.lane.laneFrom && r.lane.right <= r.lane.laneTo));
-  log('flow', `${w}x${h}`, JSON.stringify(r));
+  const phone = w < 640;
+  r.ok = r.steps === 5 && r.oneLine && (phone ? r.scrolls : r.inside && !r.scrolls) && r.front && r.leaning[0] < -4 && r.leaning[1] > 4 && r.biggest
+    && r.links.every((l) => /^https:\/\/www\.instagram\.com\/bombaydecoded_\/reel\//.test(l ?? '')) && r.loaded.every(Boolean) && r.badges.every(Boolean)
+    && r.spill <= 0 && r.docW <= w && r.height <= (phone ? 1500 : 1200);
+  log('pipeline', `${w}x${h}`, JSON.stringify(r));
   await ctx.close();
 }
 

@@ -512,22 +512,6 @@ html:not(.scripted) .nav__theme {
   --wc: var(--wash-orange);
 }
 
-.station[data-draw='flow'] {
-  --wx: 0.05;
-  --wy: 0.006;
-  --ww: 1;
-  --wh: 1;
-  --wr: 0;
-  /* each disc in a tile one bead wide (the bead is min(56px, slot width - 4px)) and a fifth of the slot tall */
-  --wc: radial-gradient(circle closest-side, var(--wash-orange) 0 80%, transparent calc(80% + 0.5px)) center top / min(56px, calc(100cqw - 4px)) 20% repeat-y;
-  container-type: inline-size;
-}
-
-/* five discs in one tile: growing the wash would pull the outer ones off their beads, so this one only fades in */
-.station[data-draw='flow'] .wash {
-  transform: none;
-}
-
 /* v3: By night, a microphone (a pink disc behind its head) */
 .station[data-draw='mic'] {
   --wx: 0.3;
@@ -1206,123 +1190,171 @@ html:not(.scripted) .nav__theme {
   margin-top: 72px;
 }
 
-/* how a reel gets made: five equal rows, and beside them a slot exactly as tall as the list, so each bead sits beside
-   its step */
-.flow-row {
-  margin-top: 28px;
-}
-
-.flow {
-  display: grid;
-  grid-auto-rows: 1fr;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--hairline);
-}
-
-.flow li {
-  display: grid;
-  grid-template-columns: 24px 96px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 8px;
-  min-height: 72px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.flow__n {
-  color: var(--ink-faint);
-  font-size: 13px;
+/* v3.1: how a reel gets made, as a flowchart in one line: five cards and a chevron between each two. The first four are
+   Claude's (tinted); the last is his (outlined). On phones the line scrolls sideways, a card at a time. */
+.kicker {
+  margin-top: 36px;
+  color: var(--ink-muted);
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.flow__name {
-  font-size: 17px;
-  line-height: 24px;
   font-weight: 600;
 }
 
-.flow__line {
-  color: var(--ink-muted);
-  font-size: 15px;
-  line-height: 22px;
-}
-
-.row > .station--flow {
-  width: 72px;
-  aspect-ratio: auto;
-  align-self: stretch;
-  margin: 0;
-}
-
-/* Reel Studio: words on the left, one tall frame on the right */
-.studio {
+.pipe {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px;
-  gap: 40px;
-  align-items: start;
-}
-
-.studio__frame {
-  width: 200px;
-}
-
-/* top reels: the biggest first, two small ones stacked beside it */
-.reels {
-  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+  margin: 12px 0 0;
   padding: 0;
-  grid-template-columns: 2fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 12px;
-  max-width: 480px;
-  margin-top: 24px;
   list-style: none;
 }
 
-.reel-card--big {
-  grid-row: 1 / 3;
+.pipe__step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 11px 11px;
+  border-radius: 10px;
+  background: var(--tint-orange);
 }
 
-.reel-card__in {
+.pipe__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -12px;
+  width: 6px;
+  height: 6px;
+  border-top: 1.5px solid var(--ink-faint);
+  border-right: 1.5px solid var(--ink-faint);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.pipe__step--me {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.pipe__name {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 650;
+}
+
+.pipe__line {
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pipe__note {
+  margin-top: 10px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.decoded__studio {
+  margin-top: 20px;
+  max-width: 36em;
+  color: var(--ink-body);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.decoded__studio b {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* v3.1: the top reels as a fan. The biggest is in front, in the middle; the other two lean out behind it. Each card is
+   a link to its reel. --c and --s are the cards' widths, --edge keeps a leaning card's top corner inside the column. */
+.fan {
+  --c: 210px;
+  --s: 168px;
+  --tilt: 9deg;
+  --edge: 50px;
+  position: relative;
+  width: min(100%, 520px);
+  height: calc(var(--c) * 16 / 9 + 6px);
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fan__card {
+  position: absolute;
+  bottom: 0;
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.fan__card--center {
+  left: calc(50% - var(--c) / 2);
+  width: var(--c);
+  z-index: 3;
+}
+
+.fan__card--left,
+.fan__card--right {
+  bottom: 18px;
+  width: var(--s);
+  transform-origin: 50% 100%;
+}
+
+.fan__card--left {
+  left: var(--edge);
+  z-index: 1;
+  transform: rotate(calc(-1 * var(--tilt)));
+}
+
+.fan__card--right {
+  right: var(--edge);
+  z-index: 2;
+  transform: rotate(var(--tilt));
+}
+
+.fan__in {
   display: block;
   position: relative;
-  height: 100%;
   margin: 0;
+  border-radius: 12px;
   color: inherit;
   text-decoration: none;
+  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.35);
 }
 
-.reel-card--big .reel__cover {
+.fan__cover {
   aspect-ratio: 9 / 16;
 }
 
-.reel-card--small .reel__cover {
-  height: 100%;
-  aspect-ratio: auto;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .fan:hover .fan__card--left {
+    transform: translateX(-8px) rotate(calc(-1 * var(--tilt) - 3deg));
+  }
+
+  .fan:hover .fan__card--right {
+    transform: translateX(8px) rotate(calc(var(--tilt) + 3deg));
+  }
+
+  .fan:hover .fan__card--center {
+    transform: translateY(-4px);
+  }
 }
 
-@media (hover: hover) {
-  a.reel-card__in {
-    transition: transform 0.16s ease;
-  }
-
-  a.reel-card__in:hover {
-    transform: translateY(-2px);
-  }
+.decoded__link {
+  margin-top: 28px;
 }
 
 /* the badge: a white sticker on the cover, the loudest thing in the section */
 .badge {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
+  left: 8px;
+  bottom: 8px;
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
-  padding: 5px 12px 6px 10px;
+  gap: 4px;
+  padding: 4px 10px 5px 8px;
   border-radius: 999px;
   background: #fff;
   color: #000;
@@ -1333,7 +1365,7 @@ html:not(.scripted) .nav__theme {
 }
 
 .badge b {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -1342,13 +1374,21 @@ html:not(.scripted) .nav__theme {
   font-weight: 500;
 }
 
-.reel-card--big .badge {
-  padding: 7px 16px 8px 13px;
-  font-size: 17px;
+/* a leaning card shows its outer edge, so its badge sits there */
+.fan__card--right .badge {
+  left: auto;
+  right: 8px;
 }
 
-.reel-card--big .badge b {
-  font-size: 34px;
+.fan__card--center .badge {
+  left: 10px;
+  bottom: 10px;
+  padding: 7px 15px 8px 12px;
+  font-size: 15px;
+}
+
+.fan__card--center .badge b {
+  font-size: 32px;
 }
 
 .badge__tri {
@@ -1358,15 +1398,6 @@ html:not(.scripted) .nav__theme {
   border-top: 0.32em solid transparent;
   border-bottom: 0.32em solid transparent;
   border-left: 0.5em solid currentColor;
-}
-
-.reels__titles {
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-muted);
-  font-size: 15px;
-  line-height: 22px;
 }
 
 /* ---------------------------------------------------------------- v3: by night */
@@ -1868,74 +1899,63 @@ html:not(.scripted) .nav__theme {
     margin-top: 56px;
   }
 
-  .flow li {
-    grid-template-columns: 24px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-content: center;
-    row-gap: 2px;
+  /* the flowchart scrolls sideways, a card at a time, inside the text column */
+  .pipe {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 2px;
   }
 
-  .flow__n {
-    grid-row: 1 / 3;
-    align-self: start;
-    padding-top: 2px;
+  .pipe::-webkit-scrollbar {
+    display: none;
   }
 
-  .flow__line {
-    grid-column: 2;
+  .pipe__step {
+    flex: 0 0 118px;
+    scroll-snap-align: start;
   }
 
-  /* the one station that lives in the lane, beside its list */
-  .row > .station--flow {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: center;
-    width: 28px;
-    margin: 0;
+  .fan {
+    --c: 132px;
+    --s: 108px;
+    --tilt: 6deg;
+    --edge: 20px;
   }
 
-  .flow-row > .text {
-    grid-row: 1;
+  /* a leaning card shows only its outer edge on a phone: its badge is the number alone */
+  .fan__card--left .badge__views,
+  .fan__card--right .badge__views {
+    display: none;
   }
 
-  .studio {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+  .fan__card--center .badge {
+    left: 8px;
+    bottom: 8px;
+    padding: 5px 11px 6px 9px;
+    font-size: 12px;
   }
 
-  .studio__frame {
-    width: 150px;
+  .fan__card--center .badge b {
+    font-size: 24px;
   }
 
   .badge {
-    left: 8px;
-    bottom: 8px;
-    padding: 4px 9px 5px 8px;
+    left: 6px;
+    bottom: 6px;
+    padding: 3px 8px 4px 7px;
     font-size: 8px;
   }
 
+  .fan__card--right .badge {
+    left: auto;
+    right: 6px;
+  }
+
   .badge b {
-    font-size: 15px;
-  }
-
-  .reel-card--small .badge {
-    flex-wrap: wrap;
-    row-gap: 1px;
-  }
-
-  .reel-card--small .badge__views {
-    flex-basis: 100%;
-    padding-left: calc(0.5em + 5px);
-    font-size: 9px;
-  }
-
-  .reel-card--big .badge {
-    padding: 6px 12px 7px 10px;
-    font-size: 13px;
-  }
-
-  .reel-card--big .badge b {
-    font-size: 26px;
+    font-size: 14px;
   }
 }
 

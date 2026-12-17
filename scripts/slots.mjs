@@ -9,7 +9,6 @@ export const SLOTS = {
   'cs-request': { file: 'building/cs-request.webp', w: 1200, h: 720, kb: 130 },
   // v3.1: the dashboard from the README, and a loop through its four views (the repository has no GIF)
   macd: { file: 'building/macd.webp', w: 1300, h: 812, kb: 150, loop: 'building/macd.mp4', loopKb: 700, loopSeconds: 11 },
-  'studio-frame': { file: 'decoded/studio-frame.webp', w: 540, h: 960, kb: 80 },
   // the reel covers are Instagram's 360x640 grid covers, never enlarged
   'reel-1': { file: 'decoded/reel-1.webp', w: 360, h: 640, kb: 60 },
   'reel-2': { file: 'decoded/reel-2.webp', w: 360, h: 640, kb: 60 },

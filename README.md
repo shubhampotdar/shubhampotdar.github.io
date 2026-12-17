@@ -24,12 +24,13 @@ Static site: [Astro](https://astro.build), TypeScript, hand-written CSS, no UI f
   the system setting, and a small toggle in the nav pins day or night. Every motion ends exactly where scroll puts the
   thread; between movements, and once play has stopped, nothing moves and no frame is requested.
 - **v3** is being made on branch `v3` to `PLAN-v3.md` (words in `CONTENT-v3.md`), and is not live. Experience is
-  shorter, with internships as small grey cards apart from the full-time jobs. "Let's talk" moves to the middle as a
-  title card, where the signature is written while it is on screen; the paper plane then takes off, loops (on wide
-  screens) and lands as the first stroke of the next drawing. After it: Things I'm building right now (Countersign and
-  MACD Monitor, with a headline figure and a picture each), Bombay Decoded (how a reel gets made, as five beads strung
-  beside the steps; Reel Studio; the top reels), and By night (two music videos), and the thread ends in the footer.
-  Six new drawings: doc, chart, reel, flow, mic and end. v2 is kept as tag `v2.0` and `versions/v2/site` (port 4332).
+  shorter and sharper, with internships as small grey cards apart from the full-time jobs. "Let's talk" moves to the
+  middle as a title card, where the signature is written while it is on screen; the paper plane then takes off, arches
+  down the rail and lands as the first stroke of the next drawing. After it: What I'm working on right now (Countersign,
+  with its tour and a strip of screenshots, and MACD Monitor, with a tour of its dashboard), the content pipeline (Bombay
+  Decoded as its example: how a reel gets made as a flowchart, Reel Studio in a sentence, the top reels as a fan of
+  three), and By night (two music videos), and the thread ends in the footer. Five new drawings: doc, chart, reel, mic
+  and end. v2 is kept as tag `v2.0` and `versions/v2/site` (port 4332).
 
 ## Run it
 
@@ -105,7 +106,7 @@ missing. `node scripts/check.mjs --only=media --ship` fails while any shown slot
 
 ## Dev tools
 
-- `http://localhost:4321/drawings` (dev server only): a contact sheet of all the drawings (sixteen in v3) at their real sizes. It is
+- `http://localhost:4321/drawings` (dev server only): a contact sheet of all the drawings (fifteen in v3) at their real sizes. It is
   removed from the production build.
 - `node scripts/check.mjs` runs the acceptance checks against a running preview (`npm run preview` first): thread never
   touches text at four widths, scrubbing, reduced motion, no JavaScript, copy matches `CONTENT.md`, no phone number in
@@ -126,7 +127,7 @@ missing. `node scripts/check.mjs --only=media --ship` fails while any shown slot
   rest, every reaction back to its exact rest shape, reduced motion, motion budgets, the safety valve, the night
   toggle (and text contrast in both themes), play (the thread moves on its own, always back to rest, never with reduced
   motion), and v1 untouched. v3's add: words (Experience at most 320 words and 60% of its v2 height), split, rows,
-  sign, flight (the plane's path scrubbed in 16px steps), final, flow, media, video (with a stand-in clip) and frozen
+  sign, flight (the plane's path scrubbed in 16px steps), final, pipeline (the flowchart and the fan), media, video (with a stand-in clip) and frozen
   (v1 and v2 untouched, nothing pushed). Every screenshot check runs by day and by night
   (night shots in `checks/accept/<width>-dark/` and files ending `-dark`).
 

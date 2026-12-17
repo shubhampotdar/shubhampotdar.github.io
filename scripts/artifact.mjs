@@ -67,7 +67,10 @@ body = body
   .replace(/<button class="media__play"[\s\S]*?<\/button>/g, '')
   .replace(/<noscript>(?:(?!<\/noscript>)[\s\S])*?\/v3\/(?:(?!<\/noscript>)[\s\S])*<\/noscript>/g, '')
   .replace(/\s(?:data-loop|data-video)="\/v3\/[^"]+"/g, '')
-  .replace(/(src|poster)="\/v3\/([^"]+\.webp)"/g, (_, a, p) => `${a}="data:image/webp;base64,${readFileSync(join(DIST, 'v3', p)).toString('base64')}"`);
+  .replace(/(src|poster)="\/v3\/([^"]+\.webp)"/g, (_, a, p) => `${a}="data:image/webp;base64,${readFileSync(join(DIST, 'v3', p)).toString('base64')}"`)
+  // (inlined pictures are already in the page: loading them lazily only shows grey panels first, so they load at once)
+  .replace(/<img([^>]*?) loading="lazy"([^>]*?src="data:)/g, '<img$1$2')
+  .replace(/(<img[^>]*?src="data:[^"]*"[^>]*?) loading="lazy"/g, '$1');
 if (/\/v3\/[^"]+\.mp4/.test(body)) throw new Error('artifact: a video is still referenced; show its poster instead');
 
 // mailto: links do nothing for many people inside the artifact viewer, so the address is also shown as text there.

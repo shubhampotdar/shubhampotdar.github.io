@@ -183,61 +183,50 @@ v2’s closer, word for word, plus one line.
 
 `[CONFIRM]` the name. Shubham calls it “the MACD crossover report”; the app and its repository call it MACD Monitor, and the screenshot under the heading says so too.
 
-## 7. Bombay Decoded
+## 7. The content pipeline (Bombay Decoded)
 
-- **H2:** Bombay Decoded
-- **Lead:** I also run an Instagram page about Mumbai’s hidden stories. Claude agents research, write and build every reel.
+One compact row, opened like section 6, with the `reel` drawing beside it.
+
+- **H2:** I’m also building an automated content pipeline
+- **Lead:** Its first show is Bombay Decoded, an Instagram page about Mumbai’s hidden stories. Claude agents research, write and build every reel.
 - **Figures** (tiles):
 
 | Figure | Caption |
 | --- | --- |
 | Nov 2026 | started |
 | 8K+ | followers in the first month |
-| 500K+ | views on the top reel |
-
-- **Link:** `@bombaydecoded_ on Instagram` → https://www.instagram.com/bombaydecoded_/
 
 “8K+ in the first month” holds: the page showed 8,551 followers on 17 Dec 2026. `[CONFIRM]` “started Nov 2026”, Shubham’s words; the page’s own notes show about 6.3K followers on 11 Nov 2026, so the first reels may be a little older than November.
 
-### How a reel gets made
-
-- **H3:** How a reel gets made
-- **Line:** Five steps. Claude runs four. I press post.
-- **Steps** (an ordered list):
+- **Kicker** (small, muted): How a reel gets made
+- **Flowchart** (five cards in one line, a chevron between each two; the first four tinted, the last outlined; on phones the line scrolls sideways):
 
 | # | Step | Line |
 | --- | --- | --- |
-| 1 | Research | An agent finds a Mumbai story and sources every claim. |
-| 2 | Script | Sixty seconds, with the hook in the first one. |
-| 3 | Style | Picks the look: paper sets, stamps, evidence cards. |
-| 4 | Build | Reel Studio narrates, animates and renders it. |
-| 5 | Post | I watch it once, then post it to Instagram. |
+| 1 | Research | finds a Mumbai story, sources every claim |
+| 2 | Script | sixty seconds, the hook first |
+| 3 | Style | paper sets, stamps, evidence cards |
+| 4 | Build | Reel Studio animates and renders it |
+| 5 | Post | I watch it once, then post it |
 
-(These are the page’s real steps, shortened from its master prompt: pitch and research, script and beat table, style pick, build and check, render and hand over. Claude never posts to Instagram; that is the page’s own rule, so step 5 says “I”.)
+- **Under the flowchart** (13px, muted): Claude runs the first four. I press post.
+- **Reel Studio** (one sentence, its name in bold): Reel Studio is the kit behind the build. A reel is a web page, rendered frame by frame into video, from one shared set of paper sets, stamps, captions and narration, so every reel looks like the same show.
 
-### Reel Studio
+(The steps are the page’s real ones, shortened from its master prompt: pitch and research, script and beat table, style pick, build and check, render and hand over. Claude never posts to Instagram; that is the page’s own rule, so step 5 says “I”.)
 
-- **H3:** Reel Studio
-- **Line:** The kit behind every reel. A reel is a web page, rendered frame by frame into video.
-- **Points:**
-  - Paper sets, stamps, captions, narration and 3D, ready to mix.
-  - One look throughout, so every reel feels like the same show.
-- **Frame alt:** A frame from a Bombay Decoded reel: “Bombay went dry.” on a red banner over a 1940s living room.
+- **Kicker:** Top reels
+- **Fan of three** (the biggest in the middle, in front; the other two lean out behind it, ±9°, ±6° on phones; each card links to its reel):
 
-### Top reels
-
-- **H3:** Top reels
-- **Cards:**
-
-| Slot | Badge | Title under the card | Link |
+| Slot | Badge | Title (the card’s name and tooltip) | Link |
 | --- | --- | --- | --- |
-| `reel-1` (large) | `514K` `views` | Why Churchgate? | https://www.instagram.com/bombaydecoded_/reel/DfSBhWnSFqN/ |
-| `reel-2` | `104K` `views` | Bombay went dry. Aunty didn’t. | https://www.instagram.com/bombaydecoded_/reel/Dfjvlo1yf3s/ |
-| `reel-3` | `99.1K` `views` | Nala Sopara, Vasai Road | https://www.instagram.com/bombaydecoded_/reel/DfTlXw4IrCz/ |
+| `reel-1` (middle, front) | `514K` `views` | Why Churchgate? | https://www.instagram.com/bombaydecoded_/reel/DfSBhWnSFqN/ |
+| `reel-2` (left) | `104K` `views` | Bombay went dry. Aunty didn’t. | https://www.instagram.com/bombaydecoded_/reel/Dfjvlo1yf3s/ |
+| `reel-3` (right) | `99.1K` `views` | Nala Sopara, Vasai Road | https://www.instagram.com/bombaydecoded_/reel/DfTlXw4IrCz/ |
 
-- Until a title arrives, no title line shows (never “Reel 1”). Until a link arrives, the card is not a link.
+- On phones the leaning cards’ badges show the number alone.
 - **Card alt:** Cover of the Bombay Decoded reel “{title}”, {badge} views. Without a title: Cover of a Bombay Decoded reel, {badge} views.
-- Covers, views, titles and links are from the page itself (instagram.com/bombaydecoded_, 17 Dec 2026). Each card links to its reel.
+- Covers, views, titles and links are from the page itself (instagram.com/bombaydecoded_, 17 Dec 2026).
+- **Link** (last): `@bombaydecoded_ on Instagram` → https://www.instagram.com/bombaydecoded_/
 
 ## 8. By night
 

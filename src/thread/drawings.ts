@@ -628,75 +628,6 @@ function reel(t = 0): Pt[] {
 // slot is as tall as the list, so the drawing works in px of its slot: bead i is centred at (i + 0.5) / 5 of the
 // height and g px across. Each bead is a unit-box picture entered at its top centre and left at its bottom centre:
 // a magnifying glass, a page with two lines, a drop of paint, a clapperboard, a paper plane.
-const BEADS: (() => Pt[])[] = [
-  // research: a magnifying glass. Round the lens, back down its right side to the handle, out and back, on round to
-  // the foot of the lens, and down
-  () =>
-    join(
-      line([cx, 0], [cx, 0.08]),
-      arc(cx, 0.38, 0.3, 0.3, -90, 270, 1, 0),
-      arc(cx, 0.38, 0.3, 0.3, -90, 45, 1, 0),
-      path([[cx + 0.212, 0.592], [0.86, 0.86], [cx + 0.212, 0.592]], 0.01),
-      arc(cx, 0.38, 0.3, 0.3, 45, 90, 1, 0),
-      line([cx, 0.68], [cx, 1]),
-    ),
-  // script: a page with two lines, both drawn out from its left edge and back
-  () =>
-    path(
-      [[cx, 0], [cx, 0.06], [0.8, 0.06], [0.8, 0.94], [0.2, 0.94], [0.2, 0.06], [cx, 0.06], [0.2, 0.06], [0.2, 0.36], [0.64, 0.36], [0.2, 0.36], [0.2, 0.6], [0.56, 0.6], [0.2, 0.6], [0.2, 0.94], [cx, 0.94], [cx, 1]],
-      0.02,
-    ),
-  // style: a drop of paint. Down its right side from the point, round the foot and up the left to the point, then down
-  // the right side again and out of the foot
-  () => {
-    const right = cubic([cx, 0.04], [0.6, 0.2], [0.8, 0.38], [0.8, 0.62], 16);
-    const foot = arc(cx, 0.62, 0.3, 0.3, 0, 180, 1, 0);
-    const left = right.map(([x, y]) => [1 - x, y] as Pt).reverse();
-    return join(line([cx, 0], [cx, 0.04]), right, foot, left, right, arc(cx, 0.62, 0.3, 0.3, 0, 90, 1, 0), line([cx, 0.92], [cx, 1]));
-  },
-  // build: a clapperboard, its arm open
-  () => {
-    const H: Pt = [0.14, 0.44]; // the hinge
-    const H2: Pt = [0.12, 0.33];
-    const E1: Pt = [0.84, 0.08];
-    const E2: Pt = [0.87, 0.19];
-    const M: Pt = [cx, H2[1] + ((E1[1] - H2[1]) * (cx - H2[0])) / (E1[0] - H2[0])];
-    return path([[cx, 0], M, E1, E2, H, H2, M, H2, H, [0.86, 0.44], [0.86, 0.92], [0.14, 0.92], H, [0.14, 0.92], [cx, 0.92], [cx, 1]], 0.015);
-  },
-  // post: a paper plane, sent off
-  () => {
-    const N: Pt = [0.9, 0.1];
-    const Lw: Pt = [0.08, 0.46];
-    const F: Pt = [0.42, 0.58];
-    const Bt: Pt = [0.56, 0.9];
-    const M: Pt = [cx, Lw[1] + ((N[1] - Lw[1]) * (cx - Lw[0])) / (N[0] - Lw[0])];
-    return path([[cx, 0], M, N, Bt, F, Lw, M, Lw, F, N, Bt, [cx, 1]], 0.008);
-  },
-];
-
-function flow(t = 0, shape: Shape = { w: 72, h: 400 }): Pt[] {
-  const { w, h } = shape;
-  const x0 = w / 2;
-  const g = Math.min(56, w - 4);
-  const arrows = w >= 48;
-  const out: Pt[] = [[x0, 0]];
-  BEADS.forEach((bead, i) => {
-    // the reaction: the beads hop in turn, 1 to 5, like a signal passing down the line
-    const dy = live(t) ? -0.22 * g * hop((t - i * 0.13) / 0.36) : 0;
-    const cy = ((i + 0.5) / 5) * h + dy;
-    const top: Pt = [x0, cy - g / 2];
-    out.push(...line(out[out.length - 1], top, 3));
-    if (arrows) out.push(...rounded([top, [x0 - 6, top[1] - 6], top, [x0 + 6, top[1] - 6], top], 0.5, 1.5));
-    out.push(...bead().map(([u, v]) => [x0 + (u - 0.5) * g, cy + (v - 0.5) * g] as Pt));
-  });
-  out.push(...line(out[out.length - 1], [x0, h], 3));
-  return out.map(([x, y]) => [x / w, y / h] as Pt);
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// v3, By night: a handheld microphone, tilted. In at the top of its head, once round it, the two grille lines across
-// it, down one side of the handle and up the other, and out of its base as the cable, curving down to the bottom
-// centre: the cable is the thread, and it runs on to the end of the page.
 function mic(t = 0): Pt[] {
   const H: Pt = [0.6, 0.32]; // the head's centre
   const r = 0.15;
@@ -774,7 +705,6 @@ export const DRAWINGS: Record<string, Drawing> = {
   doc: { pts: doc, ms: 700, enter: 'top' },
   chart: { pts: chart, ms: 800, enter: 'top' },
   reel: { pts: reel, ms: 700, enter: 'top' },
-  flow: { pts: flow, ms: 900, enter: 'top' },
   mic: { pts: mic, ms: 800, enter: 'top' },
   // v3: no longer the end: the plane flies on from the middle of the page (engine.ts, fly)
   plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', wobble: 0.4, washFrom: 0.86 },

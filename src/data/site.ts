@@ -19,7 +19,6 @@ export type DrawingName =
   | 'doc'
   | 'chart'
   | 'reel'
-  | 'flow'
   | 'mic'
   | 'end';
 
@@ -356,38 +355,29 @@ export const site = {
   },
 
   decoded: {
-    title: 'Bombay Decoded',
-    lead: 'I also run an Instagram page about Mumbai’s hidden stories. Claude agents research, write and build every reel.',
+    title: 'I’m also building an automated content pipeline',
+    lead: 'Its first show is Bombay Decoded, an Instagram page about Mumbai’s hidden stories. Claude agents research, write and build every reel.',
     tint: 'orange' as Tint,
     // "8K+ in the first month": the page showed 8,551 followers on 17 Dec 2026. CONFIRM: "started Nov 2026" (Shubham's words; the page's notes show ~6.3K on 11 Nov 2026)
     figures: [
       { figure: 'Nov 2026', caption: 'started' },
       { figure: '8K+', caption: 'followers in the first month' },
-      { figure: '500K+', caption: 'views on the top reel' },
     ] satisfies Figure[],
     link: { label: '@bombaydecoded_ on Instagram', href: 'https://www.instagram.com/bombaydecoded_/' },
     flow: {
       title: 'How a reel gets made',
-      line: 'Five steps. Claude runs four. I press post.',
+      note: 'Claude runs the first four. I press post.',
       steps: [
-        { name: 'Research', line: 'An agent finds a Mumbai story and sources every claim.' },
-        { name: 'Script', line: 'Sixty seconds, with the hook in the first one.' },
-        { name: 'Style', line: 'Picks the look: paper sets, stamps, evidence cards.' },
-        { name: 'Build', line: 'Reel Studio narrates, animates and renders it.' },
-        { name: 'Post', line: 'I watch it once, then post it to Instagram.' },
+        { name: 'Research', line: 'finds a Mumbai story, sources every claim' },
+        { name: 'Script', line: 'sixty seconds, the hook first' },
+        { name: 'Style', line: 'paper sets, stamps, evidence cards' },
+        { name: 'Build', line: 'Reel Studio animates and renders it' },
+        { name: 'Post', line: 'I watch it once, then post it' },
       ],
     },
     studio: {
       title: 'Reel Studio',
-      line: 'The kit behind every reel. A reel is a web page, rendered frame by frame into video.',
-      points: [
-        'Paper sets, stamps, captions, narration and 3D, ready to mix.',
-        'One look throughout, so every reel feels like the same show.',
-      ],
-      media: {
-        slot: 'studio-frame',
-        alt: 'A frame from a Bombay Decoded reel: “Bombay went dry.” on a red banner over a 1940s living room.',
-      } satisfies Slot,
+      line: 'is the kit behind the build. A reel is a web page, rendered frame by frame into video, from one shared set of paper sets, stamps, captions and narration, so every reel looks like the same show.',
     },
     reels: {
       // switch the whole block off to ship before the covers arrive (scripts/check.mjs --ship skips a hidden block)

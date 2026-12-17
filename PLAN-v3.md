@@ -1,5 +1,7 @@
 # One thread, more of him: the v3 spec
 
+> **v3.1 (2026-12-17), changes on top of this spec at Shubham's word:** Experience points re-picked for impact, with a standout line for Toku; the section after the hint is "What I'm working on right now" and follows it at about 170px (the plane no longer loops: section 6's loop is dropped); Countersign gets a screenshot strip; MACD Monitor gets its NSE / F&O / Nifty 500 story and a dashboard tour loop; section 8 becomes one compact row, "I'm also building an automated content pipeline", with a one-line flowchart instead of the beads (the `flow` drawing is gone), Reel Studio in a sentence (no frame), and the top reels as a fan. `CONTENT-v3.md` has the words.
+
 v2 is a thread that draws his career and signs his name at the end. v3 keeps that thread and that page, and tells more of him. The career comes first, in half the words, with full-time jobs and internships clearly apart. The thread then signs his name **in the middle** of the page. The paper plane it folds into takes off and flies down into what he is building now, his Instagram page, and his music.
 
 - The brief, in Shubham’s words: `reference/v3-request.md`. Section 1 below maps its twelve points to this spec.
@@ -283,8 +285,8 @@ Everything the new sections show is in **`public/v3/`**, served from `/v3/…`. 
 | --- | --- | --- | --- | --- |
 | `countersign` | `building/countersign.webp` | 1200×720 WebP | 150 KB | **real** (90 KB) |
 | `countersign` loop | `building/countersign.mp4` | 1200×720 H.264, 12 s, silent | 1 MB | **real** (300 KB) |
-| `macd` | `building/macd.webp` | 1600×1000 WebP | 180 KB | **real** (86 KB) |
-| `studio-frame` | `decoded/studio-frame.webp` | 540×960 WebP | 80 KB | **real** (66 KB) |
+| `macd` | `building/macd.webp` (+ `macd.mp4`, a tour of the README's four dashboard views) | 1300×812 WebP | 150 KB | **real** (68 KB; loop 603 KB) |
+| ~~`studio-frame`~~ | removed in v3.1 (the section was cut down; Reel Studio is one sentence) | | | |
 | `reel-1` | `decoded/reel-1.webp` | 360×640 WebP | 60 KB | real: Instagram's grid cover (not enlarged) |
 | `reel-2` | `decoded/reel-2.webp` | 360×640 WebP | 60 KB | real: Instagram's grid cover (not enlarged) |
 | `reel-3` | `decoded/reel-3.webp` | 360×640 WebP | 60 KB | real: Instagram's grid cover (not enlarged) |

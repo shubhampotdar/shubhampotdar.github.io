@@ -15,7 +15,7 @@ import { dirname } from 'node:path';
 const [url = 'http://localhost:4331/', out = 'checks/v2/film', wArg = '1440', ...picked] = process.argv.slice(2);
 const W = Number(wArg);
 const H = W < 640 ? 812 : 900;
-const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart', 'reel', 'flow', 'mic'];
+const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blocks', 'cup', 'cap', 'plane', 'doc', 'chart', 'reel', 'mic'];
 const names = picked.length ? picked : ['sway', 'pluck', 'swing', 'sign', ...REACTIONS];
 mkdirSync(dirname(out), { recursive: true });
 const tmp = `${out}-frames`;
@@ -205,7 +205,7 @@ for (const name of names) {
     const y = await page.evaluate(() => scrollY);
     const pad = name === 'plane' ? 50 : 36;
     const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - y - pad), width: Math.min(W - Math.max(0, box.x - pad), box.w + pad * 2), height: box.h + pad * 2 };
-    const ms = await page.evaluate((n) => ({ coin: 700, table: 800, laptop: 700, padlock: 700, globe: 900, trophy: 800, blocks: 650, cup: 900, cap: 850, plane: 800, doc: 700, chart: 800, reel: 700, flow: 900, mic: 800 })[n], name);
+    const ms = await page.evaluate((n) => ({ coin: 700, table: 800, laptop: 700, padlock: 700, globe: 900, trophy: 800, blocks: 650, cup: 900, cap: 850, plane: 800, doc: 700, chart: 800, reel: 700, mic: 800 })[n], name);
     const step = 50;
     await film(name, clip, step, Math.ceil(ms / step) + 2, () => page.evaluate((n) => window.__thread.react(n), name), 8);
   } else if (name === 'sway' || name === 'pluck') {

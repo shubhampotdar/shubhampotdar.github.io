@@ -33,12 +33,6 @@
     "loopSeconds": 11,
     "placeholder": false
   },
-  "studio-frame": {
-    "file": "decoded/studio-frame.webp",
-    "w": 540,
-    "h": 960,
-    "placeholder": false
-  },
   "reel-1": {
     "file": "decoded/reel-1.webp",
     "w": 360,
