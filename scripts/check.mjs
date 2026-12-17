@@ -82,7 +82,9 @@ const REACTIONS = ['coin', 'table', 'laptop', 'padlock', 'globe', 'trophy', 'blo
 
 // The exact script from PLAN.md section 12, check 3.
 const THREAD_VS_TEXT = `(() => {
-  const rects = [...document.querySelectorAll('${TEXT_SEL}')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+  // (v3.1: a card of the sideways flowchart is only where its scroller shows it)
+  const clip = (e) => { const r = e.getBoundingClientRect(), k = e.parentElement && e.parentElement.closest('.pipe'); if (!k) return r; const q = k.getBoundingClientRect(), left = Math.max(r.left, q.left), right = Math.min(r.right, q.right), top = Math.max(r.top, q.top), bottom = Math.min(r.bottom, q.bottom); return { left, right, top, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }; };
+  const rects = [...document.querySelectorAll('${TEXT_SEL}')].map(clip).filter(r => r.width && r.height);
   let hits = 0;
   for (const p of document.querySelectorAll('#thread .lines path:not(.rider)')) {
     for (let d = 0, L = p.getTotalLength(); d <= L; d += 6) {
@@ -1314,7 +1316,7 @@ if (run('media')) {
         alt: i.closest('.shots__thumb') ? i.getAttribute('alt') === '' && !!i.closest('.shots__thumb').getAttribute('aria-label') : !!i.getAttribute('alt')?.trim() })),
     );
     v.tagsOk = v.tags.length > 0 && v.tags.every((t) => t.w && t.h && t.alt && t.lazy);
-    v.shiftFrames = await page.evaluate(() => [...document.querySelectorAll('.media')].filter((f) => !f.hidden && getComputedStyle(f).aspectRatio !== 'auto').every((f) => Math.abs(f.getBoundingClientRect().width / f.getBoundingClientRect().height - (getComputedStyle(f).aspectRatio.split('/').map(Number).reduce((a, b) => a / b))) < 0.02));
+    v.shiftFrames = await page.evaluate(() => [...document.querySelectorAll('.media')].filter((f) => !f.hidden && getComputedStyle(f).aspectRatio !== 'auto').every((f) => Math.abs(f.offsetWidth / f.offsetHeight - (getComputedStyle(f).aspectRatio.split('/').map(Number).reduce((a, b) => a / b))) < 0.02));
     // the chip: press it, play the loop (fast), and see the still come back
     const chip = page.locator('.media__play').first();
     if (await chip.count()) {
