@@ -5,6 +5,7 @@ import type { Project } from '../data/site';
 import Points from './Points.astro';
 import Media from './Media.astro';
 import Station from './Station.astro';
+import media from '../../public/v3/media.json';
 
 interface Props {
   project: Project;
@@ -12,6 +13,8 @@ interface Props {
 
 const { project: p } = Astro.props;
 const headId = `${p.id}-title`;
+const shots = p.shots ? [{ label: p.mediaLabel ?? p.name, media: p.media }, ...p.shots] : null;
+const srcOf = (slot: string) => `/v3/${(media as unknown as Record<string, { file: string }>)[slot].file}`;
 ---
 
 <article class="project row" aria-labelledby={headId}>
@@ -36,7 +39,26 @@ const headId = `${p.id}-title`;
         ))
       }
     </p>
-    <Media item={p.media} crop />
+    {
+      shots ? (
+        <div class="shots">
+          <div class="shots__frame">
+            {shots.map((s, i) => (
+              <Media item={s.media} crop hidden={i > 0} />
+            ))}
+          </div>
+          <div class="shots__thumbs" role="group" aria-label="Screenshots">
+            {shots.map((s, i) => (
+              <button type="button" class="shots__thumb" aria-pressed={i ? 'false' : 'true'} aria-label={s.label} title={s.label}>
+                <img src={srcOf(s.media.slot)} alt="" width="1200" height="720" loading="lazy" decoding="async" />
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <Media item={p.media} crop />
+      )
+    }
   </div>
   <Station draw={p.drawing} size="company" />
 </article>

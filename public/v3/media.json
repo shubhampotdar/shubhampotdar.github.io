@@ -7,10 +7,30 @@
     "loopSeconds": 12,
     "placeholder": false
   },
+  "cs-formula": {
+    "file": "building/cs-formula.webp",
+    "w": 1200,
+    "h": 720,
+    "placeholder": false
+  },
+  "cs-diff": {
+    "file": "building/cs-diff.webp",
+    "w": 1200,
+    "h": 720,
+    "placeholder": false
+  },
+  "cs-request": {
+    "file": "building/cs-request.webp",
+    "w": 1200,
+    "h": 720,
+    "placeholder": false
+  },
   "macd": {
     "file": "building/macd.webp",
-    "w": 1600,
-    "h": 1000,
+    "w": 1300,
+    "h": 812,
+    "loop": "building/macd.mp4",
+    "loopSeconds": 11,
     "placeholder": false
   },
   "studio-frame": {

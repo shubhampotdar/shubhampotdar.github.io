@@ -1997,3 +1997,54 @@ html:not(.scripted) .nav__theme {
 .standout__mark--blue { background: var(--wash-blue); }
 .standout__mark--purple { background: var(--wash-purple); }
 .standout__mark--orange { background: var(--wash-orange); }
+
+/* v3.1: a project's screenshots. The frame shows one at a time; the strip under it picks which (no script: no strip). */
+.media[hidden] {
+  display: none;
+}
+
+.shots__thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+html:not(.scripted) .shots__thumbs {
+  display: none;
+}
+
+.shots__thumb {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  aspect-ratio: 5 / 3;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--ph);
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.shots__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.shots__thumb:hover {
+  opacity: 0.9;
+}
+
+.shots__thumb[aria-pressed='true'] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink);
+}
+
+.shots__thumb:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}

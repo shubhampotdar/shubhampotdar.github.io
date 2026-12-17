@@ -10,9 +10,11 @@ interface Props {
   item: Slot;
   crop?: boolean;
   class?: string;
+  /** shown later (a screenshot behind its thumbnail): not fetched until then */
+  hidden?: boolean;
 }
 
-const { item: slot, crop = false, class: extra } = Astro.props;
+const { item: slot, crop = false, class: extra, hidden = false } = Astro.props;
 type Entry = { file?: string; poster?: string; w: number; h: number; loop?: string; loopSeconds?: number; video?: string | null; placeholder: boolean };
 const m = (media as Record<string, Entry>)[slot.slot];
 if (!m) throw new Error(`media.json has no slot ${slot.slot}`);
@@ -25,6 +27,7 @@ const loop = m.loop && slot.play ? `/v3/${m.loop}` : null;
   class:list={['media', { 'media--crop': crop, 'media--ph': m.placeholder }, extra]}
   style={`--ar: ${m.w} / ${m.h}; --fx: ${fx}; --fy: ${fy * 100}%`}
   data-slot={slot.slot}
+  hidden={hidden}
 >
   <img src={src} width={m.w} height={m.h} alt={slot.alt} loading="lazy" decoding="async" />
   {

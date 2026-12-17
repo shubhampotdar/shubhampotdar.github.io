@@ -13,6 +13,17 @@ import Project from './Project.astro';
 </section>
 
 <script>
+  // The screenshot strip: a thumbnail shows its picture in the frame (a tour playing there stops: its frame is hidden).
+  for (const g of document.querySelectorAll<HTMLElement>('.shots')) {
+    const frames = [...g.querySelectorAll<HTMLElement>('.shots__frame > .media')];
+    const thumbs = [...g.querySelectorAll<HTMLButtonElement>('.shots__thumb')];
+    thumbs.forEach((t, i) =>
+      t.addEventListener('click', () => {
+        frames.forEach((f, j) => (f.hidden = j !== i));
+        thumbs.forEach((u, j) => u.setAttribute('aria-pressed', String(j === i)));
+      }),
+    );
+  }
   // The Play chip: the loop plays once, silent, over the still, and the still comes back when it ends (or when the
   // reader scrolls it away). The video is made only when pressed, so nothing is fetched before.
   for (const chip of document.querySelectorAll<HTMLButtonElement>('.media__play')) {

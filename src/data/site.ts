@@ -84,6 +84,10 @@ export interface Project {
   finePrint?: string;
   links: { label: string; href: string }[];
   media: Slot;
+  /** more pictures, shown in the same frame from a strip of thumbnails under it (the first thumbnail is media's) */
+  shots?: { label: string; media: Slot }[];
+  /** the first thumbnail's name */
+  mediaLabel?: string;
   drawing: DrawingName;
 }
 
@@ -318,26 +322,33 @@ export const site = {
           focus: '0% 0%',
           play: { label: 'Play', name: 'Play the Countersign tour, 12 seconds' },
         },
+        mediaLabel: 'The tour',
+        shots: [
+          { label: "120 formulas, one change", media: { slot: 'cs-formula', alt: "A Countersign change request: a formula rewritten across 120 cells of a monthly cash flow, listed as one change, with the cell before and after.", focus: '0% 0%' } },
+          { label: "Every kind of change", media: { slot: 'cs-diff', alt: "Countersign’s list of every change in a workbook: formulas and inputs changed, rows and sheets added and removed, and a removed sheet shown in red.", focus: '0% 0%' } },
+          { label: "The change request", media: { slot: 'cs-request', alt: "A Countersign change request: what it does to the key outputs, its reviewers, its checks and the conversation.", focus: '0% 0%' } },
+        ],
         drawing: 'doc',
       },
       {
         id: 'macd',
         // CONFIRM: the name. Shubham calls it "the MACD crossover report"; the app and its repository say MACD Monitor
         name: 'MACD Monitor',
-        oneLiner: 'Scans every NSE stock for MACD crossovers, every few minutes.',
+        oneLiner: 'A live NSE scanner: every few minutes it checks F&O stocks, the Nifty 500 and the rest of NSE for fresh MACD crossovers.',
         figure: '₹3 lakh',
         caption: 'My father made this in a single week using it.',
         points: [
-          'Checks four timeframes before it calls a signal.',
-          'Covers 2,400+ stocks, with sector strength beside each one.',
-          'Sends a desktop alert the moment a crossover lands.',
+          'A 1-hour crossover counts only if the 4-hour, 2-day and weekly agree.',
+          'About 2,450 stocks, with each one’s sector strength beside it.',
+          'A desktop alert with a trade plan the moment one lands.',
         ],
         finePrint: 'Not investment advice. One good week isn’t a promise.',
         links: [{ label: 'GitHub', href: 'https://github.com/shubhampotdar/fno-macd-monitor' }],
         media: {
           slot: 'macd',
-          alt: 'The MACD Monitor dashboard: sector strength on top, then cards for three stocks with a fresh bullish crossover.',
+          alt: "The MACD Monitor dashboard on its NSE view: the F&O, Nifty 500 and NSE switch, the sector pulse, and cards for stocks with a fresh bullish crossover.",
           focus: '0% 0%',
+          play: { label: 'Play', name: "Play a tour of the MACD Monitor dashboard, 11 seconds" },
         },
         drawing: 'chart',
       },

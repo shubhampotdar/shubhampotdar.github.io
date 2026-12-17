@@ -3,7 +3,12 @@
 export const DIR = 'public/v3';
 export const SLOTS = {
   countersign: { file: 'building/countersign.webp', w: 1200, h: 720, kb: 150, loop: 'building/countersign.mp4', loopKb: 1024, loopSeconds: 12 },
-  macd: { file: 'building/macd.webp', w: 1600, h: 1000, kb: 180 },
+  // v3.1: Countersign's screenshots (shown in its frame from the strip under it), cut to the tour's 5:3
+  'cs-formula': { file: 'building/cs-formula.webp', w: 1200, h: 720, kb: 130 },
+  'cs-diff': { file: 'building/cs-diff.webp', w: 1200, h: 720, kb: 130 },
+  'cs-request': { file: 'building/cs-request.webp', w: 1200, h: 720, kb: 130 },
+  // v3.1: the dashboard from the README, and a loop through its four views (the repository has no GIF)
+  macd: { file: 'building/macd.webp', w: 1300, h: 812, kb: 150, loop: 'building/macd.mp4', loopKb: 700, loopSeconds: 11 },
   'studio-frame': { file: 'decoded/studio-frame.webp', w: 540, h: 960, kb: 80 },
   // the reel covers are Instagram's 360x640 grid covers, never enlarged
   'reel-1': { file: 'decoded/reel-1.webp', w: 360, h: 640, kb: 60 },

@@ -1286,7 +1286,8 @@ if (run('media')) {
     }
     m.files.push(row);
   }
-  const total = readdirSync('public/v3', { recursive: true }).filter((f) => !/^night\/rap-\d\.mp4$/.test(f)).map((f) => join('public/v3', f)).filter((f) => statSync(f).isFile()).reduce((a, f) => a + statSync(f).size, 0);
+  const total = readdirSync('public/v3', { recursive: true }).filter((f) => !/\.mp4$/.test(f)).map((f) => join('public/v3', f)).filter((f) => statSync(f).isFile()).reduce((a, f) => a + statSync(f).size, 0);
+  // (v3.1: the pictures, which load as the page is read; each loop and video has its own limit and loads only when pressed)
   m.publicV3KB = Math.round(total / 1024);
   m.placeholders = Object.entries(record).filter(([, v]) => v.placeholder).map(([k]) => k);
   for (const [w, h] of [[1440, 900], [375, 812]]) {
@@ -1299,10 +1300,12 @@ if (run('media')) {
     const k = `${w}x${h}`;
     const v = (m[k] = { requestsAtTop: early.slice() });
     v.tags = await page.evaluate(() =>
-      [...document.querySelectorAll('img[src*="/v3/"]')].map((i) => ({ src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), alt: !!i.getAttribute('alt')?.trim(), lazy: i.loading === 'lazy' })),
+      [...document.querySelectorAll('img[src*="/v3/"]')].map((i) => ({ src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.loading === 'lazy',
+        // a thumbnail's picture is decoration: its button carries the name
+        alt: i.closest('.shots__thumb') ? i.getAttribute('alt') === '' && !!i.closest('.shots__thumb').getAttribute('aria-label') : !!i.getAttribute('alt')?.trim() })),
     );
     v.tagsOk = v.tags.length > 0 && v.tags.every((t) => t.w && t.h && t.alt && t.lazy);
-    v.shiftFrames = await page.evaluate(() => [...document.querySelectorAll('.media')].filter((f) => getComputedStyle(f).aspectRatio !== 'auto').every((f) => Math.abs(f.getBoundingClientRect().width / f.getBoundingClientRect().height - (getComputedStyle(f).aspectRatio.split('/').map(Number).reduce((a, b) => a / b))) < 0.02));
+    v.shiftFrames = await page.evaluate(() => [...document.querySelectorAll('.media')].filter((f) => !f.hidden && getComputedStyle(f).aspectRatio !== 'auto').every((f) => Math.abs(f.getBoundingClientRect().width / f.getBoundingClientRect().height - (getComputedStyle(f).aspectRatio.split('/').map(Number).reduce((a, b) => a / b))) < 0.02));
     // the chip: press it, play the loop (fast), and see the still come back
     const chip = page.locator('.media__play').first();
     if (await chip.count()) {
@@ -1328,7 +1331,22 @@ if (run('media')) {
       v.chip = played;
       v.chipOk = played.video && !played.loopAttr && played.muted && played.ends === 1 && played.removed && played.stillShown && played.chipBack;
     } else v.chipOk = false;
-    v.ok = v.requestsAtTop.length === 0 && v.tagsOk && v.shiftFrames && v.chipOk;
+    // v3.1: a thumbnail shows its screenshot in the frame, alone, and the strip marks it
+    v.shots = await page.evaluate(async () => {
+      const g = document.querySelector('.shots');
+      if (!g) return { none: true, ok: true };
+      const thumbs = g.querySelectorAll('.shots__thumb');
+      thumbs[2].click();
+      await new Promise((r) => setTimeout(r, 400));
+      const shown = [...g.querySelectorAll('.shots__frame > .media')].map((m) => !m.hidden);
+      const img = g.querySelectorAll('.shots__frame > .media')[2].querySelector('img');
+      await img.decode().catch(() => {});
+      const res = { shown, pressed: [...thumbs].map((t) => t.getAttribute('aria-pressed')), loaded: img.complete && img.naturalWidth > 0 };
+      thumbs[0].click();
+      res.ok = shown.filter(Boolean).length === 1 && shown[2] && res.pressed[2] === 'true' && res.pressed.filter((p) => p === 'true').length === 1 && res.loaded;
+      return res;
+    });
+    v.ok = v.requestsAtTop.length === 0 && v.tagsOk && v.shiftFrames && v.chipOk && v.shots.ok;
     await ctx.close();
   }
   m.ok = m.files.every((f) => f.exists && f.ok !== false) && m.publicV3KB < 1024 && m['1440x900'].ok && m['375x812'].ok;

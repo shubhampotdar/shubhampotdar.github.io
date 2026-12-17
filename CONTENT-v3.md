@@ -159,22 +159,27 @@ v2’s closer, word for word, plus one line.
 - **Links:** `Live demo` → https://countersign-poc.vercel.app · `GitHub` → https://github.com/shubhampotdar/countersign
 - **Media alt:** A Countersign change request on a 12-sheet financial model: the list of changes, the sheet, and a formula before and after.
 - **Play chip on the media:** `Play` (accessible name: Play the Countersign tour, 12 seconds)
+- **Media strip** (thumbnails under the frame, a group named Screenshots; pressing one shows it in the frame): The tour · 120 formulas, one change · Every kind of change · The change request
+- **Media alt, screenshot 1:** A Countersign change request: a formula rewritten across 120 cells of a monthly cash flow, listed as one change, with the cell before and after.
+- **Media alt, screenshot 2:** Countersign’s list of every change in a workbook: formulas and inputs changed, rows and sheets added and removed, and a removed sheet shown in red.
+- **Media alt, screenshot 3:** A Countersign change request: what it does to the key outputs, its reviewers, its checks and the conversation.
 
 `[CONFIRM]` the headline figure. It is from the README (“120 formulas … one entry in the list, not 120”).
 
 ### MACD Monitor
 
 - **Name:** MACD Monitor
-- **One-liner:** Scans every NSE stock for MACD crossovers, every few minutes.
+- **One-liner:** A live NSE scanner: every few minutes it checks F&O stocks, the Nifty 500 and the rest of NSE for fresh MACD crossovers.
 - **Headline figure:** `₹3 lakh`
 - **Headline caption:** My father made this in a single week using it.
 - **Points:**
-  - Checks four timeframes before it calls a signal.
-  - Covers 2,400+ stocks, with sector strength beside each one.
-  - Sends a desktop alert the moment a crossover lands.
+  - A 1-hour crossover counts only if the 4-hour, 2-day and weekly agree.
+  - About 2,450 stocks, with each one’s sector strength beside it.
+  - A desktop alert with a trade plan the moment one lands.
 - **Fine print** (12px, muted): Not investment advice. One good week isn’t a promise.
 - **Link:** `GitHub` → https://github.com/shubhampotdar/fno-macd-monitor
-- **Media alt:** The MACD Monitor dashboard: sector strength on top, then cards for three stocks with a fresh bullish crossover.
+- **Media alt:** The MACD Monitor dashboard on its NSE view: the F&O, Nifty 500 and NSE switch, the sector pulse, and cards for stocks with a fresh bullish crossover.
+- **Play chip on the media:** `Play` (accessible name: Play a tour of the MACD Monitor dashboard, 11 seconds); the loop fades through the README’s four dashboard views (the repository has no GIF)
 
 `[CONFIRM]` the name. Shubham calls it “the MACD crossover report”; the app and its repository call it MACD Monitor, and the screenshot under the heading says so too.
 
