@@ -87,6 +87,8 @@ export interface Project {
   shots?: { label: string; media: Slot }[];
   /** the first thumbnail's name */
   mediaLabel?: string;
+  /** a long video with sound, after the screenshots: played with the browser's own controls, fetched only when pressed */
+  explainer?: { title: string; length: string; src: string; poster: string; w: number; h: number };
   drawing: DrawingName;
 }
 
@@ -313,7 +315,7 @@ export const site = {
         ],
         links: [
           { label: 'Live demo', href: 'https://countersign-poc.vercel.app' },
-          { label: 'GitHub', href: 'https://github.com/shubhampotdar/countersign' },
+          { label: 'Check out the GitHub repo for more', href: 'https://github.com/shubhampotdar/countersign' },
         ],
         media: {
           slot: 'countersign',
@@ -327,6 +329,14 @@ export const site = {
           { label: "Every kind of change", media: { slot: 'cs-diff', alt: "Countersign’s list of every change in a workbook: formulas and inputs changed, rows and sheets added and removed, and a removed sheet shown in red.", focus: '0% 0%' } },
           { label: "The change request", media: { slot: 'cs-request', alt: "A Countersign change request: what it does to the key outputs, its reviewers, its checks and the conversation.", focus: '0% 0%' } },
         ],
+        explainer: {
+          title: 'The explainer',
+          length: '7 min, sound on',
+          src: '/v3/building/countersign-explainer.mp4',
+          poster: '/v3/building/countersign-explainer.webp',
+          w: 1280,
+          h: 720,
+        },
         drawing: 'doc',
       },
       {
@@ -342,7 +352,7 @@ export const site = {
           'A desktop alert with a trade plan the moment one lands.',
         ],
         finePrint: 'Not investment advice. One good week isn’t a promise.',
-        links: [{ label: 'GitHub', href: 'https://github.com/shubhampotdar/fno-macd-monitor' }],
+        links: [{ label: 'Check out the GitHub repo for more', href: 'https://github.com/shubhampotdar/fno-macd-monitor' }],
         media: {
           slot: 'macd',
           alt: "The MACD Monitor dashboard on its NSE view: the F&O, Nifty 500 and NSE switch, the sector pulse, and cards for stocks with a fresh bullish crossover.",
@@ -364,6 +374,9 @@ export const site = {
       { figure: '8K+', caption: 'followers in the first month' },
     ] satisfies Figure[],
     link: { label: '@bombaydecoded_ on Instagram', href: 'https://www.instagram.com/bombaydecoded_/' },
+    cta: { pre: 'Check out', name: 'Bombay Decoded', href: 'https://www.instagram.com/bombaydecoded_/' },
+    // Instagram's own profile embed (header, follower count, latest reels); loaded only as the reader nears it
+    embed: { src: 'https://www.instagram.com/bombaydecoded_/embed/', title: 'Bombay Decoded on Instagram' },
     flow: {
       title: 'How a reel gets made',
       note: 'Claude runs the first four. I press post.',

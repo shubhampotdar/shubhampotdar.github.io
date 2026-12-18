@@ -24,40 +24,31 @@ import Project from './Project.astro';
       }),
     );
   }
-  // The Play chip: the loop plays once, silent, over the still, and the still comes back when it ends (or when the
-  // reader scrolls it away). The video is made only when pressed, so nothing is fetched before.
-  for (const chip of document.querySelectorAll<HTMLButtonElement>('.media__play')) {
-    const frame = chip.parentElement!;
-    let video: HTMLVideoElement | null = null;
-    let seen: IntersectionObserver | null = null;
-    const done = () => {
-      if (!video) return;
-      const v = video;
-      video = null;
-      seen?.disconnect();
-      frame.classList.remove('is-playing');
-      v.addEventListener('transitionend', () => v.remove(), { once: true });
-      setTimeout(() => v.remove(), 400);
-      v.classList.remove('is-on');
-    };
-    chip.addEventListener('click', () => {
-      if (video) return;
-      const v = document.createElement('video');
-      v.muted = true;
-      v.playsInline = true;
-      v.preload = 'none';
-      v.setAttribute('aria-hidden', 'true');
-      v.src = chip.dataset.loop!;
-      v.className = 'media__video';
-      v.addEventListener('ended', done, { once: true });
-      v.addEventListener('error', done, { once: true });
-      v.addEventListener('playing', () => v.classList.add('is-on'), { once: true });
-      frame.appendChild(v);
-      video = v;
-      frame.classList.add('is-playing');
-      v.play().catch(done);
-      seen = new IntersectionObserver(([e]) => !e.isIntersecting && done());
-      seen.observe(frame);
-    });
+  // The loops play on their own, silent and on repeat, while on screen; they are fetched only as they come near, and
+  // pause when scrolled away or hidden behind another thumbnail. Reduced motion keeps the still.
+  const loops = [...document.querySelectorAll<HTMLVideoElement>('.media__video[data-loop]')];
+  if (loops.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          const v = e.target as HTMLVideoElement;
+          if (e.isIntersecting) {
+            if (!v.src) {
+              v.src = v.dataset.loop!;
+              v.addEventListener('playing', () => v.classList.add('is-on'), { once: true });
+            }
+            v.play().catch(() => {});
+          } else v.pause();
+        }
+      },
+      { rootMargin: '200px 0px' },
+    );
+    loops.forEach((v) => io.observe(v));
+    // a frame shown from its thumbnail: observers do not fire for display:none, so nudge the newly shown loop
+    for (const t of document.querySelectorAll('.shots__thumb'))
+      t.addEventListener('click', () => requestAnimationFrame(() => loops.forEach((v) => { io.unobserve(v); io.observe(v); })));
   }
+  // one explainer plays at a time
+  for (const v of document.querySelectorAll<HTMLVideoElement>('.explainer__video'))
+    v.addEventListener('play', () => document.querySelectorAll<HTMLVideoElement>('.explainer__video').forEach((o) => o !== v && o.pause()));
 </script>

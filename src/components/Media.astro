@@ -1,7 +1,6 @@
 ---
 // A picture from public/v3/, in a frame sized from public/v3/media.json (so nothing shifts as it loads). A slot with a
-// loop gets a Play chip: pressing it plays the loop once, silently, then the still comes back (rule 6: nothing loops,
-// nothing plays on its own). With crop, phones show a wide screenshot zoomed to 170% in a 4:3 frame, anchored at the
+// loop plays it silently over the still, on repeat, while it is on screen (Shubham, 2026-12-18: no Play chip). With crop, phones show a wide screenshot zoomed to 170% in a 4:3 frame, anchored at the
 // slot's focus, since a whole dashboard shrunk to a phone column is unreadable.
 import media from '../../public/v3/media.json';
 import type { Slot } from '../data/site';
@@ -20,7 +19,7 @@ const m = (media as Record<string, Entry>)[slot.slot];
 if (!m) throw new Error(`media.json has no slot ${slot.slot}`);
 const src = `/v3/${m.file ?? m.poster}`;
 const [fx, fy] = (slot.focus ?? '0% 0%').split(/\s+/).map((v) => parseFloat(v) / 100);
-const loop = m.loop && slot.play ? `/v3/${m.loop}` : null;
+const loop = m.loop ? `/v3/${m.loop}` : null;
 ---
 
 <div
@@ -30,12 +29,5 @@ const loop = m.loop && slot.play ? `/v3/${m.loop}` : null;
   hidden={hidden}
 >
   <img src={src} width={m.w} height={m.h} alt={slot.alt} loading="lazy" decoding="async" />
-  {
-    loop && slot.play && (
-      <button class="media__play" type="button" aria-label={slot.play.name} data-loop={loop}>
-        <span class="media__tri" aria-hidden="true" />
-        {slot.play.label}
-      </button>
-    )
-  }
+  {loop && <video class="media__video" muted loop playsinline preload="none" poster={src} data-loop={loop} aria-hidden="true" />}
 </div>

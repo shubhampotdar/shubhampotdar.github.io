@@ -59,6 +59,16 @@ const srcOf = (slot: string) => `/v3/${(media as unknown as Record<string, { fil
         <Media item={p.media} crop />
       )
     }
+    {
+      p.explainer && (
+        <figure class="explainer">
+          <figcaption class="explainer__cap">
+            <b>{p.explainer.title}</b> <span>{p.explainer.length}</span>
+          </figcaption>
+          <video class="explainer__video" controls playsinline preload="none" poster={p.explainer.poster} width={p.explainer.w} height={p.explainer.h} src={p.explainer.src} aria-label={`${p.name}: ${p.explainer.title.toLowerCase()}`} />
+        </figure>
+      )
+    }
   </div>
   <Station draw={p.drawing} size="company" />
 </article>
