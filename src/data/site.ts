@@ -376,8 +376,25 @@ export const site = {
     ] satisfies Figure[],
     link: { label: '@bombaydecoded_ on Instagram', href: 'https://www.instagram.com/bombaydecoded_/' },
     cta: { pre: 'Check out', name: 'Bombay Decoded', href: 'https://www.instagram.com/bombaydecoded_/' },
-    // Instagram's own profile embed (header, follower count, latest reels); loaded only as the reader nears it
-    embed: { src: 'https://www.instagram.com/bombaydecoded_/embed/', title: 'Bombay Decoded on Instagram' },
+    // The page's profile card, built here rather than embedded: Instagram's own embed is often blank on phones
+    // (Safari, the Instagram app's browser). Avatar, figures and the six latest covers were taken from the public
+    // page on 18 Dec 2026; refresh them by hand now and then.
+    card: {
+      handle: 'bombaydecoded_',
+      name: 'Shubham Potdar',
+      followers: '8,614',
+      posts: '46',
+      href: 'https://www.instagram.com/bombaydecoded_/',
+      cta: 'View on Instagram',
+      grid: [
+        { file: '/v3/decoded/ig/g1.webp', alt: 'Reel cover: Sion means “border”.' },
+        { file: '/v3/decoded/ig/g2.webp', alt: 'Reel cover: One park, 20+ Test cricketers.' },
+        { file: '/v3/decoded/ig/g3.webp', alt: 'Reel cover: Banned in bars, not in hotels.' },
+        { file: '/v3/decoded/ig/g4.webp', alt: 'Reel cover: Cotton Green was in Colaba.' },
+        { file: '/v3/decoded/ig/g5.webp', alt: 'Reel cover: The Taj was once its front.' },
+        { file: '/v3/decoded/ig/g6.webp', alt: 'Reel cover: Marine Drive is a leftover.' },
+      ],
+    },
     flow: {
       title: 'How a reel gets made',
       note: 'Claude runs the first four. I press post.',

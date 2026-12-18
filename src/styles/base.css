@@ -1370,23 +1370,99 @@ html:not(.scripted) .nav__theme {
   font-weight: 700;
 }
 
-/* Instagram's own profile card (follower count and latest reels), framed like a screenshot */
+/* the page's profile card: avatar and figures over its six latest covers, the whole card a link to it */
 .ig {
+  display: block;
   margin-top: 36px;
-  max-width: 440px;
+  max-width: 420px;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--shadow);
-  background: #fff;
-  container-type: inline-size;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* the card is a fixed header over a grid of 3 × 2 square-ish covers, so its height follows its width */
-.ig__frame {
+.ig:hover {
+  transform: translateY(-2px);
+}
+
+.ig__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+
+.ig__avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex: none;
+  object-fit: cover;
+}
+
+.ig__who {
+  display: grid;
+  font-size: 14px;
+  line-height: 20px;
+  min-width: 0;
+}
+
+.ig__handle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ig__name,
+.ig__stats {
+  color: var(--ink-muted);
+}
+
+.ig__stats b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ig__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.ig__cell {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--ph);
+}
+
+.ig__cell img {
   display: block;
   width: 100%;
-  height: calc(152px + 66.7cqw);
-  border: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* the reel mark, top right, as on the grid */
+.ig__reel {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 10px solid #fff;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+}
+
+.ig__cta {
+  display: block;
+  padding: 12px 16px 14px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* the Countersign explainer: a long video with sound, under the screenshots */

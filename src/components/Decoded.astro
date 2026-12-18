@@ -71,15 +71,25 @@ const place = ['center', 'left', 'right'];
         )
       }
 
-      <div class="ig">
-        <iframe class="ig__frame" src={d.embed.src} title={d.embed.title} loading="lazy" referrerpolicy="strict-origin-when-cross-origin" />
-      </div>
-
-      <p class="project__links decoded__link">
-        <a href={d.link.href} rel="noopener">
-          {d.link.label}<span class="arrow" aria-hidden="true">{' →'}</span>
-        </a>
-      </p>
+      <a class="ig" href={d.card.href} target="_blank" rel="noopener" aria-label={`@${d.card.handle} on Instagram: ${d.card.followers} followers, ${d.card.posts} posts`}>
+        <span class="ig__head">
+          <img class="ig__avatar" src="/v3/decoded/ig/avatar.webp" width="56" height="56" alt="" loading="lazy" decoding="async" />
+          <span class="ig__who">
+            <b class="ig__handle">{d.card.handle}</b>
+            <span class="ig__name">{d.card.name}</span>
+            <span class="ig__stats"><b>{d.card.followers}</b> followers · <b>{d.card.posts}</b> posts</span>
+          </span>
+        </span>
+        <span class="ig__grid" aria-hidden="true">
+          {d.card.grid.map((g) => (
+            <span class="ig__cell">
+              <img src={g.file} width="270" height="360" alt="" loading="lazy" decoding="async" />
+              <span class="ig__reel" />
+            </span>
+          ))}
+        </span>
+        <span class="ig__cta">{d.card.cta}<span class="arrow" aria-hidden="true">{' →'}</span></span>
+      </a>
     </div>
     <Station draw="reel" size="company" />
   </div>
