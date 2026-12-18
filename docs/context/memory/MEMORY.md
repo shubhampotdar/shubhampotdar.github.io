@@ -1,0 +1,5 @@
+- [Astro 7 servers detach](astro7-servers-detach.md) — `astro dev`/`astro preview` daemonize without a TTY; stop with `npx astro dev stop`
+- [Hosting and git setup](hosting-and-git-setup.md) — GitHub Pages/Vercel addresses; push with `isogit`, Actions blocked by a billing lock
+- [Portfolio artifact link](portfolio-artifact-link.md) — Claude artifact copies for phone viewing: the v1 link is public and frozen, v2 and v3 each have their own; made with `scripts/artifact.mjs`
+- [Portfolio versions](v1-frozen-v2-branch.md) — v2 live (tag v2.0); v1, v2 kept in versions/; v3 + v3.1 built on branch v3 (2026-12-17), reel covers in, rap videos owed, not shipped; v3 pushed to origin as backup, context in docs/context (2026-12-18)
+- [ffmpeg location](ffmpeg-location.md) — no ffmpeg on PATH; a working one ships inside the reel-studio skill's node_modules
