@@ -1,7 +1,8 @@
 // Publishes the site: builds it here, then pushes dist/ to the gh-pages branch, which GitHub Pages serves at
 // https://shubhampotdar.github.io. (Built here, not on GitHub, because GitHub Actions jobs do not run on this account
 // while it has a billing lock; GitHub's own Pages publisher still does.)
-//   node scripts/publish.mjs
+//   node scripts/publish.mjs            (refuses while a placeholder, missing video or OWED is on the page)
+//   node scripts/publish.mjs --as-is    (Shubham's call: ship the page as it stands, placeholders included)
 // Needs the GitHub CLI signed in (`gh auth status`) and isomorphic-git in ~/.local/opt/isogit (no Xcode tools on this Mac).
 import { execFileSync, execSync } from "node:child_process";
 import { cpSync, mkdtempSync, writeFileSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -25,7 +26,7 @@ execSync("npm run build", { stdio: "inherit" });
 
 // v3: nothing fake ships (PLAN-v3.md section 11.4): no placeholder picture, no missing video, no OWED in the page.
 // Needs the preview running (npm run preview, http://localhost:4331/), which serves the dist/ just built.
-try {
+if (!process.argv.includes("--as-is")) try {
   execSync("node scripts/check.mjs --only=media --ship", { stdio: "inherit" });
 } catch {
   throw new Error("publish refused: the media check failed with --ship (a placeholder, a missing video or OWED). Hide the block in site.ts or send the files.");
