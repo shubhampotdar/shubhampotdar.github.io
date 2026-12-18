@@ -20,7 +20,19 @@ import Station from './Station.astro';
       <span class="dot" aria-hidden="true">·</span>
       <span class="nw">{site.footer.note}<span class="thread-len"></span>.</span>
     </p>
-    {/* v3: the end of the thread, beside the sentence that gives its length */}
-    <Station draw="end" size="end" />
+    {/* v3.2: the end of the thread writes "ciao", and under it where to find him */}
+    <div class="ciao">
+      <Station draw="ciao" size="ciao" />
+      <ul class="ciao__ids">
+        {
+          site.footer.ciao.map((c) => (
+            <li>
+              <span class="ciao__label">{c.label}</span>
+              <a href={c.href} rel="me noopener">{c.handle}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </div>
 </footer>

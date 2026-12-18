@@ -4,10 +4,10 @@ Everything a new Claude session (or a new laptop) needs beyond the code. Written
 
 ## Where things stand
 
-- **Live site:** v3.0 since 2026-12-18, at https://shubhampotdar.github.io (`main`, tag `v3.0`, `gh-pages`). Shipped as is; the rapper section shows placeholders.
-- **Next:** put in the rap videos when they arrive, then republish.
+- **Live site:** v3 since 2026-12-18, at https://shubhampotdar.github.io (`main`, tags `v3.0` and later commits, `gh-pages`). Rap videos are in; the thread ends in "ciao".
+- **Next:** optional titles for the two tracks (`site.ts`, `night.tracks`).
 - **Still owed by Shubham:**
-  - the two rap videos (9:16) with their titles;
+  - titles for the two rap videos (optional);
   - his word on the `CONFIRM` lines in `CONTENT-v3.md` ("MACD Monitor" as the name, "120 → 1", "started Nov 2026");
   - optionally, a better Countersign video or a real MACD GIF.
 - **How to ship, and the rules:** see `CLAUDE.md` in the repository root.

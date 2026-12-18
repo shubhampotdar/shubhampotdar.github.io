@@ -20,7 +20,8 @@ export type DrawingName =
   | 'chart'
   | 'reel'
   | 'mic'
-  | 'end';
+  | 'end'
+  | 'ciao';
 
 export interface Phase {
   id: string;
@@ -425,6 +426,11 @@ export const site = {
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/shubhampotdar' },
       { label: 'GitHub', href: 'https://github.com/shubhampotdar' },
       { label: 'Instagram', href: 'https://www.instagram.com/bombaydecoded_/' },
+    ],
+    // v3.2: the thread ends by writing "ciao", with these two under it
+    ciao: [
+      { label: 'LinkedIn', handle: 'linkedin.com/in/shubhampotdar', href: 'https://www.linkedin.com/in/shubhampotdar' },
+      { label: 'GitHub', handle: 'github.com/shubhampotdar', href: 'https://github.com/shubhampotdar' },
     ],
     copyright: '© 2026 Shubham Potdar',
     // the engine appends ", 7.4 m long" (the thread's real length on this screen); without JavaScript it ends here

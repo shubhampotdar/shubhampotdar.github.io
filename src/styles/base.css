@@ -1769,6 +1769,55 @@ html:not(.scripted) .nav__theme {
   grid-column: 1 / 8;
 }
 
+/* v3.2: the goodbye: "ciao" written by the thread, the two handles under it */
+.footer__in > .ciao {
+  grid-column: 9 / 13;
+  grid-row: 1 / 3;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.station--ciao {
+  width: 300px;
+  height: 130px;
+  aspect-ratio: auto;
+}
+
+.ciao__ids {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.ciao__ids li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.ciao__label {
+  width: 68px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.ciao__ids a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.ciao__ids a:hover {
+  text-decoration: underline;
+}
+
 .footer__in > .station--end {
   grid-column: 9 / 13;
   grid-row: 1 / 3;
@@ -1791,6 +1840,17 @@ html:not(.scripted) .nav__theme {
     flex-direction: column;
     align-items: flex-start;
     padding-right: var(--lane);
+  }
+
+  .footer__in > .ciao {
+    order: -1;
+    align-self: stretch;
+    margin-bottom: 24px;
+  }
+
+  .station--ciao {
+    width: 240px;
+    height: 110px;
   }
 
   .footer__in > .station--end {

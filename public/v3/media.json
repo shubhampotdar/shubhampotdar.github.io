@@ -55,14 +55,14 @@
     "poster": "night/rap-1.webp",
     "w": 540,
     "h": 960,
-    "video": null,
-    "placeholder": true
+    "video": "night/rap-1.mp4",
+    "placeholder": false
   },
   "rap-2": {
     "poster": "night/rap-2.webp",
     "w": 540,
     "h": 960,
-    "video": null,
-    "placeholder": true
+    "video": "night/rap-2.mp4",
+    "placeholder": false
   }
 }

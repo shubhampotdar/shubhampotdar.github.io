@@ -10,7 +10,7 @@
 
 import { join, rounded, smoothstep as ss, type Pt } from './kit';
 
-type Pen = [number, number] | [number, number, '|'];
+export type Pen = [number, number] | [number, number, '|'];
 
 // letter by letter, in writing order
 const S: Pen[] = [
@@ -61,7 +61,7 @@ const WORD: Pen[] = [...UNDER, ...[...S, ...H1, ...U, ...B, ...H2, ...A, ...M].m
  * not drawn: they are there only to bend the next one, so a later stretch of a stroke comes out exactly as it does
  * in the whole.
  */
-function spline(pts: Pen[], skip = 0): Pt[] {
+export function spline(pts: Pen[], skip = 0): Pt[] {
   const out: Pt[] = [];
   const runs: Pt[][] = [];
   let cur: Pt[] = [];

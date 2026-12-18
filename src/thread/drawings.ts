@@ -11,7 +11,7 @@
 // every motion is shaped to end in exactly the pose it started from.
 
 import { arc, cubic, join, line, rounded, smoothstep as ss, type Pt } from './kit';
-import { signature, signatureTail } from './signature';
+import { signature, signatureTail, spline, type Pen } from './signature';
 
 export interface Drawing {
   /**
@@ -491,6 +491,47 @@ function end(t = 0, shape: Shape = { w: 44, h: 64 }): Pt[] {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// v3.2, the footer: the thread's goodbye, "ciao" in the signature's hand, one joined stroke. In from the top, it dots
+// the i on its way down (a tiny loop), sweeps into the head of the c from above, writes the word, and ends in a small
+// upturned tail off the o. The reaction: the tail waves once.
+// Units: x-height = 1, y up from the baseline; laid out in px of the slot, the word centred in it.
+const CIAO: Pen[] = [
+  // the way in: down from above, round the i's dot, and on down into the head of the c
+  [1.62, 1.8], [1.44, 1.46], [1.36, 1.27], [1.24, 1.3], [1.27, 1.42], [1.38, 1.38], [1.2, 1.2], [0.98, 1.06],
+  // c: over its head, round the bowl, out low towards the i
+  [0.72, 1.0], [0.42, 0.96], [0.2, 0.74], [0.1, 0.36], [0.3, 0.04], [0.7, 0.0], [1.02, 0.3],
+  // i: up to the top of the stem, a corner, down, and on
+  [1.28, 0.82, '|'], [1.22, 0.3], [1.36, 0.02], [1.62, 0.12], [1.86, 0.5],
+  // a: over to its head, round the bowl, up the stem, a corner, down, and on
+  [2.3, 0.92], [1.98, 1.0], [1.74, 0.7], [1.77, 0.2], [2.0, 0.0], [2.3, 0.22], [2.45, 0.98, '|'], [2.4, 0.32], [2.55, 0.02], [2.82, 0.2],
+  // o: up to its head, round anticlockwise back to the top, and out in a small tail
+  [3.08, 0.72], [3.36, 0.98], [3.08, 0.94], [2.94, 0.58], [3.04, 0.14], [3.3, 0.0], [3.6, 0.24], [3.62, 0.7], [3.4, 0.98],
+  [3.3, 0.88], [3.52, 0.84], [3.86, 0.94], [4.15, 1.1],
+];
+const CIAO_TAIL: Pen = [3.52, 0.84]; // where the tail leaves the o: it waves about here
+function ciao(t = 0, shape: Shape = { w: 300, h: 130 }): Pt[] {
+  const { w, h } = shape;
+  const xh = Math.min(h * 0.42, w / 5.6);
+  const base = h * 0.9;
+  const slant = Math.tan((12 * Math.PI) / 180);
+  const x0 = w / 2 - (2.12 + 0.5 * slant) * xh; // the word, c to tail, centred in the slot
+  const px = (p: Pen): Pt => [x0 + (p[0] + p[1] * slant) * xh, base - p[1] * xh];
+  const first = px(CIAO[0]);
+  // from the slot's top centre, where the thread comes in, an easy curve down to the start of the way in
+  const lead: Pen[] = [[w / 2, 0], [w / 2 + (first[0] - w / 2) * 0.35, first[1] * 0.55]];
+  const word = spline([...lead, ...CIAO.map((p) => { const q = px(p); return (p[2] ? [q[0], q[1], '|'] : q) as Pen; })]);
+  // the reaction: the tail swings up and back once, like a wave goodbye
+  const th = live(t) ? -0.45 * Math.sin(3 * Math.PI * t) * (1 - t) ** 2 : 0;
+  const pivot = px(CIAO_TAIL);
+  const m = rigid(0, 0, th, pivot);
+  const tailFrom = word.length - Math.round(word.length * 0.035);
+  return word.map((p, i) => {
+    const q = th && i >= tailFrom && p[0] >= pivot[0] ? m(p) : p;
+    return [q[0] / w, q[1] / h] as Pt;
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // v3, Countersign: a document with its top-right corner folded, three lines of text, and at its foot a scribbled
 // signature beside a tick: the thread signs a second time. In along the top edge to the fold, round the folded flap,
 // once round the sheet, back along the flap's foot, then the text as one serpentine, the signature, the tick, and out
@@ -709,4 +750,5 @@ export const DRAWINGS: Record<string, Drawing> = {
   // v3: no longer the end: the plane flies on from the middle of the page (engine.ts, fly)
   plane: { pts: signature, moves: signatureTail, ms: 800, enter: 'right', wobble: 0.4, washFrom: 0.86 },
   end: { pts: end, ms: 700, enter: 'top', final: true },
+  ciao: { pts: ciao, ms: 900, enter: 'top', final: true, wobble: 0.45 },
 };
